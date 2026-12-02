@@ -7,7 +7,7 @@ use bump_scope_core::{
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
-use crate::BumpScope;
+use crate::{Bump, BumpScope, error_mode::ErrorMode};
 
 /// Returned from [`BumpScope::begin_scope`].
 ///
@@ -32,17 +32,21 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
 
 impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[inline(always)]
-    pub(crate) fn new(scope: &'a mut BumpScope<'_, C, A>) -> Self {
-        Self {
-            core: scope.as_mut().begin_scope(),
-        }
+    pub(crate) fn from_bump<E: ErrorMode>(scope: &'a mut Bump<C, A>) -> Result<Self, E> {
+        let core = scope.as_mut().begin_scope()?;
+        Ok(Self { core })
+    }
+
+    #[inline(always)]
+    pub(crate) fn from_bump_scope<E: ErrorMode>(scope: &'a mut BumpScope<'_, C, A>) -> Result<Self, E> {
+        let core = scope.as_mut().begin_scope()?;
+        Ok(Self { core })
     }
 
     /// Returns a new `BumpScope`.
     #[inline(always)]
-    pub fn scope(&mut self) -> &mut BumpScope<'_, C, A> {
-        // SAFETY: the allocation lifetime is our lifetime
-        unsafe { BumpScope::mut_from_core(&mut self.core) }
+    pub fn scope(&mut self) -> BumpScope<'_, C, A> {
+        self.core.scope().into()
     }
 
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.

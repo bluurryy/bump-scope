@@ -157,7 +157,7 @@ let mut vec: Vec<u8, &Bump> = Vec::new_in(&bump);
 
 bump.claim().scoped(|bump_scope| {
     // you can allocate in the scope as usual
-    let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(bump_scope);
+    let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(&bump_scope);
     vec2.reserve(456);
 
     // allocating on the `bump` outside the scope will fail

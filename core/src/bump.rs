@@ -2,19 +2,22 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
     fmt,
-    ops::{Deref, DerefMut},
     ptr::NonNull,
 };
 
 use crate::{
-    ErrorMode,
+    BumpScopeGuard, Checkpoint, ErrorMode,
     base_allocator_storage::BaseAllocatorStorage,
     bump_scope::BumpScope,
     chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk},
     config::{BumpConfig, config},
     destructure::destructure,
-    util::{const_assert_upwards_matches, transmute_mut, transmute_ref, transmute_value},
+    error_mode,
+    polyfill::hint::unlikely,
+    raw_bump::RawBump,
+    stats::Stats,
+    util::{const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
 /// The bump allocator.
@@ -36,7 +39,20 @@ use crate::{
 ///
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
 pub struct Bump<const C: BumpConfig, A: Allocator> {
-    scope: BumpScope<C, A>,
+    raw: RawBump<C, A>,
+}
+
+/// # Private methods.
+impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    #[inline(always)]
+    pub(crate) fn chunk(&self) -> Chunk<C> {
+        self.raw.chunk.get()
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_chunk(&self, chunk: Chunk<C>) {
+        self.raw.chunk.set(chunk);
+    }
 }
 
 /// Constructors.
@@ -64,7 +80,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         assert!(config!(const_constructible));
 
         Self {
-            scope: BumpScope {
+            raw: RawBump {
                 chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
                 allocator: BaseAllocatorStorage::new(allocator),
             },
@@ -159,7 +175,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     fn allocated_new<E: ErrorMode>(size: impl ChunkLayout, allocator: A) -> Result<Self, E> {
         Ok(Self {
-            scope: BumpScope {
+            raw: RawBump {
                 chunk: Cell::new(Chunk::from_allocated(AllocatedChunk::new_first::<E, A>(size, &allocator)?)),
                 allocator: BaseAllocatorStorage::new(allocator),
             },
@@ -180,13 +196,13 @@ impl<const C: BumpConfig, A: Allocator> Drop for Bump<C, A> {
         while let Some(next) = chunk.next() {
             let ptr = chunk.chunk_start();
             let layout = chunk.layout();
-            unsafe { self.allocator.deallocate(ptr, layout) };
+            unsafe { self.allocator().deallocate(ptr, layout) };
             chunk = next;
         }
 
         let ptr = chunk.chunk_start();
         let layout = chunk.layout();
-        unsafe { self.allocator.deallocate(ptr, layout) };
+        unsafe { self.allocator().deallocate(ptr, layout) };
     }
 }
 
@@ -196,8 +212,29 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
     }
 }
 
-/// # Checkpoint and reset.
+/// # Create child scopes.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.raw.begin_scope()
+    }
+
+    /// See [`BumpScope::checkpoint`].
+    #[must_use]
+    #[inline(always)]
+    pub fn checkpoint(&self) -> Checkpoint {
+        self.raw.checkpoint()
+    }
+
+    /// See [`BumpScope::reset_to`].
+    #[inline(always)]
+    #[expect(clippy::missing_safety_doc)]
+    pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { self.raw.reset_to(checkpoint) };
+    }
+
     /// Resets this bump allocator and deallocates all but the largest chunk.
     ///
     /// This deallocates all allocations at once by resetting
@@ -267,7 +304,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         while let Some(next) = chunk.next() {
             let ptr = chunk.chunk_start();
             let layout = chunk.layout();
-            unsafe { self.allocator.deallocate(ptr, layout) };
+            unsafe { self.allocator().deallocate(ptr, layout) };
             chunk = next;
         }
 
@@ -337,90 +374,201 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     pub fn reset_to_start(&mut self) {
         // SAFETY: by taking a mutable reference to self, we invalidate all memory blocks
         //         see: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#invalidating-memory-blocks
-        unsafe { self.scope.reset_to_start() }
+        unsafe { self.raw.reset_to_start() }
+    }
+}
+
+/// # Claim.
+impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// Returns true if the bump allocator is currently [claimed].
+    ///
+    /// [claimed]: crate::BumpScope::claim
+    #[must_use]
+    #[inline(always)]
+    pub fn is_claimed(&self) -> bool {
+        self.chunk().is_claimed()
+    }
+}
+
+/// # Miscellaneous.
+impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// Returns the amount of allocated bytes.
+    /// This includes padding and wasted space due to reallocations.
+    ///
+    /// Equivalent to `.[stats]\().[allocated]\()`.
+    ///
+    /// [stats]: BumpScope::stats
+    /// [allocated]: crate::stats::Stats::allocated
+    #[inline]
+    pub fn allocated(&self) -> usize {
+        self.stats().allocated()
+    }
+
+    /// Returns a type which provides statistics about the memory usage of the bump allocator.
+    #[must_use]
+    #[inline(always)]
+    pub fn stats(&self) -> Stats<'_, C> {
+        Stats::from_raw_chunk(self.chunk())
+    }
+
+    /// Returns a reference to the base allocator.
+    #[must_use]
+    #[inline(always)]
+    pub fn allocator(&self) -> &A {
+        &self.raw.allocator
+    }
+
+    /// See [`BumpScope::reserve`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        self.raw.reserve(additional)
     }
 }
 
 /// # Change config.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Converts this `Bump` into a `Bump` with a new config.
+    /// Changes this `Bump`'s `C: BumpConfig` parameter.
+    ///
+    /// With this method you can:
+    /// - toggle [`shrinks`]
+    /// - toggle [`deallocates`]
+    /// - toggle [`claimable`] *(see panics below)*
+    /// - toggle [`const_constructible`] *(see panics below)*
+    /// - change [`min_align`]
     ///
     /// # Panics
-    /// - Panics if [`claimable`] becomes false and [`self.is_claimed()`]
+    /// - Panics if [`claimable`] becomes false and <code>self.[is_claimed]\()</code>
     /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
     ///
+    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
+    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`self.is_claimed()`]: crate::BumpScope::is_claimed
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    ///
+    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// [is_claimed]: crate::Bump::is_claimed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> Bump<NEW_C, A> {
-        const_assert_upwards_matches::<C, NEW_C>();
+        const_assert_matches_upwards::<C, NEW_C>();
 
-        self.scope.assert_convertible_claimable::<NEW_C>();
-        self.scope.assert_convertible_const_constructible::<NEW_C>();
-        self.scope.align_to(config!(NEW_C, min_align));
+        if unlikely(!config!(NEW_C, claimable) && self.is_claimed()) {
+            error_mode::panic::claimed();
+        }
+
+        if unlikely(!config!(NEW_C, const_constructible) && self.stats().current_chunk().is_none()) {
+            error_mode::panic::unallocated();
+        }
+
+        self.raw.align_to(config!(NEW_C, min_align));
 
         unsafe { transmute_value(self) }
     }
 
-    /// Borrows this `Bump` with a new config.
-    ///
-    /// # Panics
-    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`min_align`] changes
-    ///
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// See [`BumpScope::ref_change_config`].
     #[inline]
     pub fn ref_change_config<const NEW_C: BumpConfig>(&self) -> &Bump<NEW_C, A> {
-        self.scope.ensure_satisfies_config_for_borrow::<NEW_C>();
+        self.raw.assert_valid_ref_change_config::<NEW_C>();
         unsafe { transmute_ref(self) }
     }
 
-    /// Borrows this `Bump` mutably with a new config.
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`const_constructible`] changes
-    /// - Fails to compile if [`min_align`] decreases
-    ///
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// See [`BumpScope::mut_change_config`].
     #[inline]
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<NEW_C, A> {
-        self.scope.ensure_satisfies_config_for_borrow_mut::<NEW_C>();
+        self.raw.assert_valid_mut_change_config::<NEW_C>();
         unsafe { transmute_mut(self) }
     }
 
-    /// Forwards to [`BumpScope::with_config`].
+    /// See [`BumpScope::scoped_with_config`].
     #[inline(always)]
-    pub fn with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<NEW_C, A>) -> R) -> R {
-        self.scope.with_config(f)
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn scoped_with_config<const NEW_C: BumpConfig, E: ErrorMode, R>(
+        &mut self,
+        f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R,
+    ) -> Result<R, E> {
+        self.raw.scoped_with_config::<NEW_C, E, R>(f)
+    }
+}
+
+/// # Specialized allocation methods.
+impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// See [`BumpScope::alloc`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        self.raw.alloc(layout)
     }
 
-    /// Forwards to [`BumpScope::scoped_with_config`].
+    /// See [`BumpScope::alloc_sized`].
     #[inline(always)]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<NEW_C, A>) -> R) -> R {
-        self.scope.scoped_with_config::<NEW_C, R>(f)
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.raw.alloc_sized()
+    }
+
+    /// See [`BumpScope::alloc_slice`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        self.raw.alloc_slice(len)
+    }
+
+    /// See [`BumpScope::alloc_slice_for`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        self.raw.alloc_slice_for(slice)
+    }
+
+    /// See [`BumpScope::prepare_slice`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        self.raw.prepare_slice(len)
+    }
+
+    /// See [`BumpScope::commit_slice`].
+    #[inline(always)]
+    #[expect(clippy::missing_safety_doc, reason = "forwarding")]
+    pub unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe { self.raw.commit_slice(ptr, len, cap) }
+    }
+
+    /// See [`BumpScope::shrink_slice`].
+    #[inline(always)]
+    #[expect(clippy::missing_safety_doc, reason = "forwarding")]
+    pub unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        unsafe { self.raw.shrink_slice(ptr, old_len, new_len) }
+    }
+
+    /// See [`BumpScope::prepare_sized_allocation`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.raw.prepare_sized_allocation()
     }
 }
 
 /// # Very low level apis.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// Returns the bump pointer.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub fn pos(&self) -> NonNull<u8> {
+        self.chunk().pos()
+    }
+
+    /// Sets the bump pointer.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn set_pos(&self, addr: usize) {
+        // SAFETY: callee must guarantee that the chunk is allocated
+        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
+    }
+
     /// Converts this `Bump` into a raw pointer.
     ///
     /// ```
@@ -438,8 +586,8 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline]
     #[must_use]
     pub fn into_raw_parts(self) -> (NonNull<()>, A) {
-        destructure!(let Self { scope } = self);
-        destructure!(let BumpScope<C, A> { chunk, allocator } = scope);
+        destructure!(let Self { raw } = self);
+        destructure!(let RawBump<C, A> { chunk, allocator } = raw);
         let ptr = chunk.get().as_ptr();
         // SAFETY: `Bump` does store the base allocator
         let alloc = unsafe { allocator.into_inner() };
@@ -458,7 +606,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[must_use]
     pub unsafe fn from_raw_parts(ptr: NonNull<()>, allocator: A) -> Self {
         Self {
-            scope: BumpScope {
+            raw: RawBump {
                 chunk: Cell::new(unsafe { Chunk::from_ptr(ptr.cast()) }),
                 allocator: BaseAllocatorStorage::new(allocator),
             },
@@ -466,36 +614,20 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> Deref for Bump<C, A> {
-    type Target = BumpScope<C, A>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.scope
-    }
-}
-
-impl<const C: BumpConfig, A: Allocator> DerefMut for Bump<C, A> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.scope
-    }
-}
-
 unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
     #[inline(always)]
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.scope.allocate(layout)
+        self.raw.allocate(layout)
     }
 
     #[inline(always)]
     unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-        unsafe {
-            self.scope.deallocate(ptr, layout);
-        };
+        unsafe { self.raw.deallocate(ptr, layout) };
     }
 
     #[inline(always)]
     unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.scope.grow(ptr, old_layout, new_layout) }
+        unsafe { self.raw.grow(ptr, old_layout, new_layout) }
     }
 
     #[inline(always)]
@@ -505,11 +637,11 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
         old_layout: Layout,
         new_layout: Layout,
     ) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.scope.grow_zeroed(ptr, old_layout, new_layout) }
+        unsafe { self.raw.grow_zeroed(ptr, old_layout, new_layout) }
     }
 
     #[inline(always)]
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.scope.shrink(ptr, old_layout, new_layout) }
+        unsafe { self.raw.shrink(ptr, old_layout, new_layout) }
     }
 }

@@ -38,7 +38,6 @@ up_and_down! {
     #[test]
     fn nothing_extra_mut() {
         let mut bump: Bump<C> = Bump::new();
-        let bump = bump.as_mut_bump_scope();
         let string = bump.mut_alloc_fmt(format_args!("ext{Nothing}ra")).into_box();
         assert_eq!(&*string, "extra");
         assert_eq!(Box::allocator(&string).allocated(), 5);

@@ -77,8 +77,8 @@ up_and_down! {
         let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
 
         bump.scoped(|scope| {
-            force_alloc_new_chunk(scope);
-            force_alloc_new_chunk(scope);
+            force_alloc_new_chunk(&scope);
+            force_alloc_new_chunk(&scope);
         });
 
         assert_chunk_sizes!(bump, [], 64, [128, 256]);
@@ -92,7 +92,7 @@ up_and_down! {
         force_alloc_new_chunk(bump.as_bump_scope());
 
         bump.scoped(|scope| {
-            force_alloc_new_chunk(scope);
+            force_alloc_new_chunk(&scope);
         });
 
         assert_chunk_sizes!(bump, [64], 128, [256]);
@@ -116,7 +116,7 @@ up_and_down! {
 
         {
             let mut child_guard = bump.begin_scope();
-            let child_scope = child_guard.scope();
+            let mut child_scope = child_guard.scope();
 
             let child_0 = child_scope.alloc_str("child_0").into_boxu();
             let child_1 = child_scope.alloc_str("child_1").into_boxu();
@@ -150,7 +150,7 @@ up_and_down! {
     fn scope_by_closures() {
         let mut bump = Bump::<C>::new();
 
-        bump.scoped(|child| {
+        bump.scoped(|mut child| {
             let child_0 = child.alloc_str("child_0").into_boxu();
             let child_1 = child.alloc_str("child_1").into_boxu();
 
@@ -185,25 +185,6 @@ up_and_down! {
     }
 
     #[test]
-    fn aligned() {
-        let mut bump: Bump<MIN_ALIGN_8> = Bump::new();
-
-        bump.scoped(|bump| {
-            bump.alloc(0xDEAD_BEEF_u64).into_boxu();
-            assert_eq!(bump.allocated(), 8);
-            bump.with_config::<C, ()>(|bump| {
-                bump.alloc(1u8).into_boxu();
-                assert_eq!(bump.allocated(), 9);
-                bump.alloc(2u8).into_boxu();
-                assert_eq!(bump.allocated(), 10);
-            });
-            assert_eq!(bump.allocated(), 16);
-        });
-
-        assert_eq!(bump.allocated(), 0);
-    }
-
-    #[test]
     fn as_aligned() {
         let mut bump: Bump<C> = Bump::new();
 
@@ -230,12 +211,12 @@ up_and_down! {
     fn as_aligned_scope() {
         let mut bump: Bump<C> = Bump::new();
 
-        bump.scoped(|bump| {
+        bump.scoped(|mut bump| {
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert_eq!(bump.allocated(), 0);
         });
 
-        bump.scoped(|bump| {
+        bump.scoped(|mut bump| {
             bump.alloc(1u8).into_boxu();
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert_eq!(bump.allocated(), 8);
@@ -299,16 +280,6 @@ up_and_down! {
             assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
-        }
-
-        // with_config
-        {
-            let mut bump = Bump::<C>::with_size(64);
-            bump.alloc(0u8).into_boxu();
-            assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            bump.with_config::<MIN_ALIGN_8, ()>(|bump| {
-                assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            });
         }
 
         // scoped_with_config
@@ -616,11 +587,12 @@ up_and_down! {
 
     #[test]
     fn generic_bump_scope() {
-        fn foo<A: Allocator, const C: BumpConfig>(bump: &mut BumpScope<C, A>) {
+        fn foo<A: Allocator, const C: BumpConfig>(bump: impl AsBumpScope<C, A>) {
+            let bump = bump.as_bump_scope();
             assert_eq!(bump.allocated(), 0);
             bump.alloc_str("good").into_boxu();
             assert_eq!(bump.allocated(), 4);
-            bump.scoped(|bump| {
+            bump.claim().scoped(|mut bump| {
                 bump.alloc_str("day").into_boxu();
                 assert_eq!(bump.allocated(), 7);
                 bump.scoped(|bump| {
@@ -632,12 +604,12 @@ up_and_down! {
             assert_eq!(bump.allocated(), 4);
         }
 
-        let mut bump: Bump<C> = Bump::new();
-        foo(bump.as_mut_bump_scope());
+        let bump: Bump<C> = Bump::new();
+        foo(&bump);
 
         let mut bump: Bump<C> = Bump::new();
         bump.scoped(|bump| {
-            foo(bump);
+            foo(&bump);
         });
     }
 

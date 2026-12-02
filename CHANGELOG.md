@@ -19,8 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** `bump-scope` becomes dependent on the `alloc` crate (`bump-scope-core` does not)
+- **Breaking:** `bump-scope` becomes dependent on the `alloc` crate (`bump-scope-core` is not)
 - **Breaking:** Rename `.scope_guard()` to `.begin_scope()`
+- **Breaking:** Change `.scope()` to always return `BumpScope`s by value
 - **Breaking:** Moved the `alloc_*` methods from `Bump(Scope)` to the `BumpAllocator` trait
 - **Breaking:** Change `alloc_*` methods to now return a `BumpAllocation<T, &Self>` type instead of `BumpBox<'_, T>`
 - **Breaking:** Replace `BumpSettings` type with `BumpConfig` const generic
@@ -34,17 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** The slice provided to `alloc_uninit_slice_for` no longer has to have the same element type as the allocated slice
 - **Breaking:** Change `Box`'s `OwnedSlice` implementation to use `BoxedArrayIntoIter` as its `Take` type
 - **Breaking:** Rename `alloc_*_mut` to `mut_alloc_*`
-- <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators didn't benefit from that, rather it lead to wasted space.</details>
+- <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators don't benefit from that, and it leads to wasted space.</details>
 
 ### Removed
 
 - **Breaking:** Remove `BumpBox`, `BumpVec`, `BumpString`, `MutBumpVec`, `MutBumpString`, `MutBumpVecRev` and associated types
 - **Breaking:** Remove `WithoutDealloc` and `WithoutShrink`
+- **Breaking:** Remove `as_scope` and `as_mut_scope`
 - **Breaking:** Remove allocator api polyfill at `bump_scope::alloc`
 - **Breaking:** Remove `allocator-api2-02`, `*-03` and `*-04` features and the corresponding compatibility
 - **Breaking:** Remove individual `nightly-*` features, there is now only the all-encompassing `nightly` feature
 - **Breaking:** Remove `BaseAllocator` trait, any `Allocator` can be used now
-- **Breaking:** Remove `BumpAllocator(Scope)` trait
 - **Breaking:** Remove bump allocator trait guarantee about allowing dealloc with a dangling pointer
 - **Breaking:** Remove `as_(mut_)scope`, use `as_(mut_)bump_scope` instead
 - **Breaking:** Remove `BumpScope`'s `From<&Bump>` and `From<&mut Bump>` implementations

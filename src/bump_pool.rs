@@ -1,7 +1,7 @@
 use std::{
     alloc::{AllocError, Allocator, Layout},
-    mem::{self, ManuallyDrop},
-    ops::{Deref, DerefMut},
+    mem::ManuallyDrop,
+    ops::Deref,
     sync::{Mutex, MutexGuard, PoisonError},
     vec::Vec,
 };
@@ -9,7 +9,7 @@ use std::{
 use alloc::alloc::Global;
 use bump_scope_core::config::{BumpConfig, DEFAULT_BUMP_CONFIG};
 
-use crate::{AsBumpScope as _, AsMutBumpScope as _, Bump, BumpAllocator, BumpScope};
+use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope};
 
 /// A pool of bump allocators.
 ///
@@ -292,6 +292,8 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
 
     #[inline(always)]
     fn deref(&self) -> &Self::Target {
+        let scope = self.bump.as_bump_scope();
+
         // SAFETY: We return allocations for the lifetime of the pool reference
         // instead of `bump`s own lifetime. This is fine because `BumpPool` and
         // `BumpPoolGuard` don't expose any api to invalidate an allocation for
@@ -304,14 +306,7 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
         // - `mem::forget(bump_pool_guard)` will not return the `Bump` to its pool,
         //   however the `Bump` won't be dropped either, so its allocations will
         //   live for `'static` which is compatible with `'a`.
-        unsafe { transmute_lifetime(self.bump.as_bump_scope()) }
-    }
-}
-
-impl<const C: BumpConfig, A: Allocator> DerefMut for BumpPoolGuard<'_, C, A> {
-    #[inline(always)]
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        unsafe { transmute_lifetime_mut(self.bump.as_mut_bump_scope()) }
+        unsafe { scope.ref_change_alloc_lifetime() }
     }
 }
 
@@ -320,20 +315,4 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpPoolGuard<'_, C, A> {
         let bump = unsafe { ManuallyDrop::take(&mut self.bump) };
         self.pool.lock().push(bump);
     }
-}
-
-// This exists as a "safer" transmute that only transmutes the `'a` lifetime parameter.
-#[expect(clippy::elidable_lifetime_names)]
-unsafe fn transmute_lifetime<'from, 'to, 'b, const C: BumpConfig, A: Allocator>(
-    scope: &'b BumpScope<'from, C, A>,
-) -> &'b BumpScope<'to, C, A> {
-    unsafe { mem::transmute(scope) }
-}
-
-// This exists as a "safer" transmute that only transmutes the `'a` lifetime parameter.
-#[expect(clippy::elidable_lifetime_names)]
-unsafe fn transmute_lifetime_mut<'from, 'to, 'b, const C: BumpConfig, A: Allocator>(
-    scope: &'b mut BumpScope<'from, C, A>,
-) -> &'b mut BumpScope<'to, C, A> {
-    unsafe { mem::transmute(scope) }
 }

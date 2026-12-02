@@ -27,7 +27,7 @@ macro_rules! up_and_down {
             use bump_scope::{
                 config::{BumpConfig, BumpConfigBuilder},
                 BumpAllocator, MutBumpAllocator, BumpAllocatorScope,
-                AsBumpScope, AsMutBumpScope,
+                AsBumpScope,
                 extra
             };
 
@@ -46,7 +46,7 @@ macro_rules! up_and_down {
             use bump_scope::{
                 config::{BumpConfig, BumpConfigBuilder},
                 BumpAllocator, MutBumpAllocator, BumpAllocatorScope,
-                AsBumpScope, AsMutBumpScope,
+                AsBumpScope,
                 extra
             };
 

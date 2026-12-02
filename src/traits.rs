@@ -13,7 +13,7 @@ use alloc::alloc::AllocatorNightly;
 use alloc::{alloc::Global, boxed::Box, vec::Vec};
 
 use bump_scope_core::{
-    BumpScope as CoreBumpScope,
+    Bump as CoreBump, BumpScope as CoreBumpScope,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
@@ -27,7 +27,7 @@ use crate::{
         boxed_slice_init_fill, boxed_slice_init_fill_with,
     },
     owned_slice::{OwnedSlice, TakeOwnedSlice as _},
-    util::{self, SizedTypeProperties, down_align_usize, transmute_mut, transmute_ref, up_align_usize_unchecked},
+    util::{self, SizedTypeProperties, down_align_usize, transmute_ref, up_align_usize_unchecked},
 };
 
 #[cfg(feature = "panic-on-alloc")]
@@ -64,7 +64,83 @@ pub(crate) trait CoreBumpScopeTrait {
     unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
 }
 
-impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<C, A> {
+impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBump<C, A> {
+    #[inline(always)]
+    fn allocated(&self) -> usize {
+        self.allocated()
+    }
+
+    #[inline(always)]
+    fn is_claimed(&self) -> bool {
+        self.is_claimed()
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Checkpoint {
+        self.checkpoint()
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { self.reset_to(checkpoint) };
+    }
+
+    #[inline(always)]
+    fn pos(&self) -> NonNull<u8> {
+        self.pos()
+    }
+
+    #[inline(always)]
+    unsafe fn set_pos(&self, addr: usize) {
+        unsafe { self.set_pos(addr) };
+    }
+
+    #[inline(always)]
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        self.reserve(additional)
+    }
+
+    #[inline(always)]
+    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        self.alloc(layout)
+    }
+
+    #[inline(always)]
+    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.alloc_sized()
+    }
+
+    #[inline(always)]
+    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        self.alloc_slice(len)
+    }
+
+    #[inline(always)]
+    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        self.alloc_slice_for(slice)
+    }
+
+    #[inline(always)]
+    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        unsafe { self.shrink_slice(ptr, old_len, new_len) }
+    }
+
+    #[inline(always)]
+    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        self.prepare_slice(len)
+    }
+
+    #[inline(always)]
+    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.prepare_sized_allocation()
+    }
+
+    #[inline(always)]
+    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe { self.commit_slice(ptr, len, cap) }
+    }
+}
+impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<'_, C, A> {
     #[inline(always)]
     fn allocated(&self) -> usize {
         self.allocated()
@@ -630,14 +706,16 @@ impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for Bump<C, A> {
     const CONFIG: BumpConfig = C;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
-        &*self.core
+        let core: &CoreBump<C, A> = self.as_ref();
+        core
     }
 }
 impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for BumpScope<'_, C, A> {
     const CONFIG: BumpConfig = C;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
-        &self.core
+        let core: &CoreBumpScope<C, A> = self.as_ref();
+        core
     }
 }
 impl BumpAllocatorPrivate for Unmanaged<'_> {
@@ -1844,6 +1922,9 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorPrivate {
     /// # Panics
     /// Panics if the allocation fails.
     ///
+    /// # Errors
+    /// Errors if the closure errors.
+    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
@@ -1865,7 +1946,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorPrivate {
     /// [`mut_alloc_try_with`]: MutBumpAllocator::mut_alloc_try_with
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    #[expect(clippy::missing_errors_doc)]
     fn alloc_try_with<T, E>(&self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
         match panic_on_error(self.imp_alloc_try_with(f)) {
             Ok(boxed) => Ok(BumpAllocation(boxed)),
@@ -2289,35 +2369,41 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     /// # Panics
     /// Panics if the allocation fails.
     ///
+    /// # Errors
+    /// Errors if the closure errors.
+    ///
     /// # Examples
     #[cfg_attr(feature = "nightly", doc = "```")]
     #[cfg_attr(not(feature = "nightly"), doc = "```ignore")]
     /// #![feature(offset_of_enum)]
     /// use core::mem::offset_of;
-    /// use bump_scope::{Bump, MutBumpAllocator, AsMutBumpScope};
+    /// use bump_scope::{Bump, BumpAllocator, MutBumpAllocator};
     /// let mut bump: Bump = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    /// let stats = bump.stats();
     ///
-    /// let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) });
-    /// assert_eq!(stats.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
-    /// assert_eq!(*result.unwrap().into_box(), 123);
+    /// {
+    ///     let mut guard = bump.begin_scope();
+    ///     let mut bump = guard.scope();
+    ///     let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) }).map(|a| a.into_boxu());
+    ///     assert_eq!(bump.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
+    ///     assert_eq!(*result.unwrap(), 123);
+    /// }
     /// ```
     /// ```
-    /// use bump_scope::{Bump, MutBumpAllocator, AsMutBumpScope};
+    /// use bump_scope::{Bump, BumpAllocator, MutBumpAllocator};
     /// let mut bump: Bump = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    /// let stats = bump.stats();
     ///
-    /// let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) });
-    /// assert_eq!(stats.allocated(), 0);
-    /// assert_eq!(result.unwrap_err(), 123);
+    /// {
+    ///     let mut guard = bump.begin_scope();
+    ///     let mut bump = guard.scope();
+    ///     let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) }).map(|a| a.into_boxu());
+    ///     assert_eq!(bump.allocated(), 0);
+    ///     assert_eq!(result.unwrap_err(), 123);
+    /// }
     /// ```
     ///
     /// [`alloc_try_with`]: BumpAllocator::alloc_try_with
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    #[expect(clippy::missing_errors_doc)]
     fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
         let boxed = panic_on_error(self.imp_mut_alloc_try_with(f))?;
         Ok(BumpAllocation(boxed))
@@ -2337,25 +2423,30 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     #[cfg_attr(not(feature = "nightly"), doc = "```ignore")]
     /// #![feature(offset_of_enum)]
     /// use core::mem::offset_of;
-    /// use bump_scope::{Bump, MutBumpAllocator, AsMutBumpScope};
+    /// use bump_scope::{Bump, BumpAllocator, MutBumpAllocator};
     /// let mut bump: Bump = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    /// let stats = bump.stats();
     ///
-    /// let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) })?;
-    /// assert_eq!(stats.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
-    /// assert_eq!(*result.unwrap().into_box(), 123);
+    /// {
+    ///     let mut guard = bump.try_begin_scope()?;
+    ///     let mut bump = guard.scope();
+    ///     let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) })?.map(|a| a.into_boxu());
+    ///     assert_eq!(bump.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
+    ///     assert_eq!(*result.unwrap(), 123);
+    /// }
+    ///
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     /// ```
-    /// use bump_scope::{Bump, MutBumpAllocator, AsMutBumpScope};
+    /// use bump_scope::{Bump, BumpAllocator, MutBumpAllocator};
     /// let mut bump: Bump = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    /// let stats = bump.stats();
     ///
-    /// let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) })?;
-    /// assert_eq!(stats.allocated(), 0);
-    /// assert_eq!(result.unwrap_err(), 123);
+    /// {
+    ///     let mut guard = bump.try_begin_scope()?;
+    ///     let mut bump = guard.scope();
+    ///     let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) })?.map(|a| a.into_boxu());
+    ///     assert_eq!(bump.allocated(), 0);
+    ///     assert_eq!(result.unwrap_err(), 123);
+    /// }
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     ///
@@ -2408,55 +2499,27 @@ pub trait AsBumpScope<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = 
     fn as_bump_scope(&self) -> &BumpScope<'_, C, A>;
 }
 
-impl<A: Allocator, const C: BumpConfig> AsBumpScope<C, A> for Bump<C, A> {
+impl<const C: BumpConfig, A: Allocator, T> AsBumpScope<C, A> for &T
+where
+    T: AsBumpScope<C, A>,
+{
+    #[inline(always)]
+    fn as_bump_scope(&self) -> &BumpScope<'_, C, A> {
+        T::as_bump_scope(self)
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> AsBumpScope<C, A> for Bump<C, A> {
+    #[inline(always)]
     fn as_bump_scope(&self) -> &BumpScope<'_, C, A> {
         unsafe { transmute_ref(self) }
     }
 }
 
-impl<A: Allocator, const C: BumpConfig> AsBumpScope<C, A> for BumpScope<'_, C, A> {
+impl<const C: BumpConfig, A: Allocator> AsBumpScope<C, A> for BumpScope<'_, C, A> {
+    #[inline(always)]
     fn as_bump_scope(&self) -> &BumpScope<'_, C, A> {
         self
-    }
-}
-
-/// Provides `as_mut_bump_scope` to be generic over `Bump` and `BumpScope`.
-///
-/// # Examples
-/// ```
-/// use bump_scope::AsMutBumpScope;
-///
-/// struct SomethingBuilder<B> {
-///     bump: B,
-/// }
-///
-/// impl<B> SomethingBuilder<B>
-/// where
-///     B: AsMutBumpScope
-/// {
-///     # #[expect(unused)]
-///     fn something(&mut self) {
-///         self.bump.as_mut_bump_scope().scoped(|bump| {
-///             # _ = bump;
-///             // ...
-///         });
-///     }
-/// }
-/// ```
-pub trait AsMutBumpScope<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    /// Returns the bump allocator scope.
-    fn as_mut_bump_scope(&mut self) -> &mut BumpScope<'_, C, A>;
-}
-
-impl<A: Allocator, const C: BumpConfig> AsMutBumpScope<C, A> for Bump<C, A> {
-    fn as_mut_bump_scope(&mut self) -> &mut BumpScope<'_, C, A> {
-        unsafe { transmute_mut(self) }
-    }
-}
-
-impl<A: Allocator, const C: BumpConfig> AsMutBumpScope<C, A> for BumpScope<'_, C, A> {
-    fn as_mut_bump_scope(&mut self) -> &mut BumpScope<'_, C, A> {
-        unsafe { transmute_mut(self) }
     }
 }
 

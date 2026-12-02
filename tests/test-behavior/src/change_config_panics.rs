@@ -1,7 +1,7 @@
 use std::{alloc::Global, mem::forget};
 
 use bump_scope::{
-    AsMutBumpScope as _, Bump, BumpScope,
+    Bump, BumpScope,
     config::{BumpConfig, BumpConfigBuilder},
 };
 
@@ -11,7 +11,7 @@ mod test_bump {
     use super::*;
 
     #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+    #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -20,7 +20,7 @@ mod test_bump {
     }
 
     #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+    #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -31,7 +31,7 @@ mod test_bump {
     }
 
     #[test]
-    #[should_panic = "can't change config: `claimable` becomes false and `self.is_claimed()`"]
+    #[should_panic = "bump allocator is claimed"]
     fn disable_claimable() {
         const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
@@ -46,14 +46,18 @@ mod test_bump_scope {
     use super::*;
 
     #[test]
-    #[should_panic = "can't change config: `claimable` becomes false and `self.is_claimed()`"]
+    #[should_panic = "bump allocator is claimed"]
     fn disable_claimable() {
         const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
         let mut input_bump: Bump<IN> = Bump::new();
-        let input: BumpScope<IN> = input_bump.as_mut_bump_scope().by_value();
-        forget(input.claim());
-        let _: BumpScope<OUT> = input.change_config();
+
+        {
+            let mut guard = input_bump.begin_scope();
+            let input: BumpScope<IN> = guard.scope();
+            forget(input.claim());
+            let _: BumpScope<OUT> = input.change_config();
+        }
     }
 }
 
@@ -61,7 +65,7 @@ mod test_borrow {
     use super::*;
 
     #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+    #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -70,7 +74,7 @@ mod test_borrow {
     }
 
     #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+    #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -87,16 +91,7 @@ mod test_scoped_with_config {
     use super::*;
 
     #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
-    fn disable_const_constructible() {
-        const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
-        const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
-        let mut input: Bump<IN> = Bump::const_new();
-        input.scoped_with_config::<OUT, _>(|_| ());
-    }
-
-    #[test]
-    #[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+    #[should_panic = "bump allocator is claimed"]
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -107,7 +102,7 @@ mod test_scoped_with_config {
     }
 
     #[test]
-    #[should_panic = "can't change config: `claimable` becomes false and `self.is_claimed()`"]
+    #[should_panic = "bump allocator is claimed"]
     fn disable_claimable() {
         const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();

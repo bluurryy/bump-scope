@@ -8,7 +8,7 @@ use bump_scope::{
 use crate::common::InstrumentedAllocator;
 
 #[test]
-#[should_panic = "can't change config: `const_constructible` becomes false and `self` has no chunks"]
+#[should_panic = "bump allocator has no chunks"]
 fn test_panic_change_config_unallocated() {
     const OLD_C: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
     const NEW_C: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
@@ -17,7 +17,7 @@ fn test_panic_change_config_unallocated() {
 }
 
 #[test]
-#[should_panic = "can't change config: `claimable` becomes false and `self.is_claimed()`"]
+#[should_panic = "bump allocator is claimed"]
 fn test_panic_change_config_claimed() {
     const OLD_C: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
     const NEW_C: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
@@ -42,8 +42,7 @@ fn test_panic_scope_change_config_claimed() {
     const NEW_C: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
     let bump: Bump<OLD_C> = Bump::new();
 
-    bump.claim().scoped(|bump| {
-        let bump: BumpScope<OLD_C> = bump.by_value();
+    bump.claim().scoped(|bump: BumpScope<OLD_C>| {
         mem::forget(bump.claim());
         let _: BumpScope<NEW_C> = bump.change_config();
     });

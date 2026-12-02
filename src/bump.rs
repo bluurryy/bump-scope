@@ -14,7 +14,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope as _, AsMutBumpScope as _, BumpClaimGuard, BumpScope, BumpScopeGuard,
+    AsBumpScope as _, BumpClaimGuard, BumpScope, BumpScopeGuard,
     global_or_system::GlobalOrSystem,
     util::{config, transmute_mut, transmute_ref},
 };
@@ -44,7 +44,7 @@ use crate::error_mode::panic_on_error;
 /// - reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
-/// - [`with_config`], [`change_config`], [`ref_change_config`], [`mut_change_config`]
+/// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`scoped_with_config`]
 ///
 /// # Gotcha
 ///
@@ -65,22 +65,22 @@ use crate::error_mode::panic_on_error;
 /// });
 /// # _ = one;
 /// ```
-/// But you can make the code work by converting the `Bump` it to a [`BumpScope`] first using [`as_mut_bump_scope`]:
+/// But this does work on a [`BumpScope`]:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, AsMutBumpScope};
+/// use bump_scope::{Bump, BumpAllocator};
 /// let mut bump: Bump = Bump::new();
-/// let bump = bump.as_mut_bump_scope();
 ///
-/// let one = bump.alloc(1).into_ref();
-///
-/// bump.scoped(|bump| {
-///     // whatever
-///     # _ = bump;
+/// bump.scoped(|mut bump| {
+///     let one = bump.alloc(1).into_ref();
+///     
+///     bump.scoped(|bump| {
+///         // whatever
+///         # _ = bump;
+///     });
+///     # _ = one;
 /// });
-/// # _ = one;
 /// ```
 ///
-/// [`as_mut_bump_scope`]: Bump::as_mut_bump_scope
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
 /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
 /// [`BumpAllocator`]: crate::BumpAllocator
@@ -105,7 +105,6 @@ use crate::error_mode::panic_on_error;
 /// [`reset`]: Bump::reset
 /// [`reset_to_start`]: Bump::reset_to_start
 ///
-/// [`with_config`]: Bump::with_config
 /// [`change_config`]: Bump::change_config
 /// [`ref_change_config`]: Bump::ref_change_config
 /// [`mut_change_config`]: Bump::ref_change_config
@@ -155,6 +154,26 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<C, A> {
                 }
             },
         }
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> From<CoreBump<C, A>> for Bump<C, A> {
+    fn from(core: CoreBump<C, A>) -> Self {
+        Self { core }
+    }
+}
+
+impl<'a, const C: BumpConfig, A: Allocator> From<&'a CoreBump<C, A>> for &'a Bump<C, A> {
+    fn from(core: &'a CoreBump<C, A>) -> Self {
+        // SAFETY: we are repr(transparent) and have the same invariants
+        unsafe { transmute_ref(core) }
+    }
+}
+
+impl<'a, const C: BumpConfig, A: Allocator> From<&'a mut CoreBump<C, A>> for &'a mut Bump<C, A> {
+    fn from(core: &'a mut CoreBump<C, A>) -> Self {
+        // SAFETY: we are repr(transparent) and have the same invariants
+        unsafe { transmute_mut(core) }
     }
 }
 
@@ -551,35 +570,39 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
 
 /// # Create a child scope.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Forwards to [`BumpScope::scoped`].
+    /// See [`BumpScope::scoped`].
     #[inline(always)]
-    pub fn scoped<R>(&mut self, f: impl FnOnce(&mut BumpScope<C, A>) -> R) -> R {
-        self.as_mut_bump_scope().scoped(f)
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
+        let mut guard = self.begin_scope();
+        f(guard.scope())
     }
 
-    /// Forwards to [`BumpScope::begin_scope`].
+    /// See [`BumpScope::try_scoped`].
     #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
+        let mut guard = self.try_begin_scope()?;
+        Ok(f(guard.scope()))
+    }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
     pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
-        self.as_mut_bump_scope().begin_scope()
+        panic_on_error(BumpScopeGuard::from_bump(self))
+    }
+
+    /// See [`BumpScope::try_begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        BumpScopeGuard::from_bump(self)
     }
 }
 
 /// # Miscellaneous.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    pub(crate) fn from_core(core: CoreBump<C, A>) -> Self {
-        Self { core }
-    }
-
-    pub(crate) fn ref_from_core(core: &CoreBump<C, A>) -> &Self {
-        // SAFETY: we are repr(transparent)
-        unsafe { transmute_ref(core) }
-    }
-
-    pub(crate) fn mut_from_core(core: &mut CoreBump<C, A>) -> &mut Self {
-        // SAFETY: we are repr(transparent)
-        unsafe { transmute_mut(core) }
-    }
-
     /// Forwards to [`BumpScope::claim`].
     #[inline(always)]
     pub fn claim(&self) -> BumpClaimGuard<'_, '_, C, A> {
@@ -763,74 +786,61 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
 
 /// # Change config parameters.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Converts this `Bump` into a `Bump` with a new config.
+    /// Changes this `Bump`'s `C: BumpConfig` parameter.
+    ///
+    /// With this method you can:
+    /// - toggle [`shrinks`]
+    /// - toggle [`deallocates`]
+    /// - toggle [`claimable`] *(see panics below)*
+    /// - toggle [`const_constructible`] *(see panics below)*
+    /// - change [`min_align`]
     ///
     /// # Panics
-    /// - Panics if [`claimable`] becomes false and [`self.is_claimed()`]
+    /// - Panics if [`claimable`] becomes false and <code>self.[is_claimed]\()</code>
     /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
     ///
+    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
+    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`self.is_claimed()`]: crate::traits::BumpAllocator::is_claimed
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    ///
+    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// [is_claimed]: crate::BumpAllocator::is_claimed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> Bump<NEW_C, A> {
-        let core = self.core.change_config();
-        Bump::from_core(core)
+        self.core.change_config().into()
     }
 
-    /// Borrows this `Bump` with a new config.
-    ///
-    /// # Panics
-    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`min_align`] changes
-    ///
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// See [`BumpScope::ref_change_config`].
     #[inline]
     pub fn ref_change_config<const NEW_C: BumpConfig>(&self) -> &Bump<NEW_C, A> {
-        let core = self.core.ref_change_config();
-        Bump::ref_from_core(core)
+        self.core.ref_change_config().into()
     }
 
-    /// Borrows this `Bump` mutably with a new config.
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`const_constructible`] changes
-    /// - Fails to compile if [`min_align`] decreases
-    ///
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
+    /// See [`BumpScope::mut_change_config`].
     #[inline]
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<NEW_C, A> {
-        let core = self.core.mut_change_config();
-        Bump::mut_from_core(core)
-    }
-
-    /// Forwards to [`BumpScope::with_config`].
-    #[inline(always)]
-    pub fn with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<'_, NEW_C, A>) -> R) -> R {
-        self.as_mut_bump_scope().with_config(f)
+        self.core.mut_change_config().into()
     }
 
     /// Forwards to [`BumpScope::scoped_with_config`].
     #[inline(always)]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<NEW_C, A>) -> R) -> R {
-        self.as_mut_bump_scope().scoped_with_config::<NEW_C, R>(f)
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(BumpScope<NEW_C, A>) -> R) -> R {
+        panic_on_error(self.core.scoped_with_config(move |core| f(core.into())))
+    }
+
+    /// Forwards to [`BumpScope::try_scoped_with_config`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_scoped_with_config<const NEW_C: BumpConfig, R>(
+        &mut self,
+        f: impl FnOnce(BumpScope<NEW_C, A>) -> R,
+    ) -> Result<R, AllocError> {
+        self.core.scoped_with_config(move |core| f(core.into()))
     }
 }
 

@@ -2,7 +2,7 @@ use bump_scope::{Bump, BumpAllocator, BumpScope};
 
 #[expect(unused_assignments)]
 fn multiple_scopes(bump: &mut Bump) {
-    fn use_scope<'a>(scope: &'_ mut BumpScope<'a>) -> &'a str {
+    fn use_scope<'a>(scope: BumpScope<'a>) -> &'a str {
         scope.alloc_str("foo").into_ref()
     }
 

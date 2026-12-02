@@ -23,12 +23,7 @@
     rustdoc::missing_crate_level_docs
 )]
 #![deny(unconditional_recursion)]
-#![expect(
-    clippy::inline_always,
-    clippy::module_name_repetitions,
-    clippy::copy_iterator,
-    clippy::items_after_statements
-)]
+#![expect(clippy::inline_always, clippy::module_name_repetitions, clippy::copy_iterator)]
 //! A fast bump allocator that supports allocation scopes / checkpoints. Aka an arena for values of arbitrary types.
 //!
 //! This crate provides just the core bump allocation facilities. Its goal is to provide a stable and simple if inconvenient api.
@@ -178,7 +173,9 @@ extern crate alloc;
 mod allocator_impl;
 mod base_allocator_storage;
 mod bump;
+mod bump_claim_guard;
 mod bump_scope;
+mod bump_scope_guard;
 mod bumping;
 mod checkpoint;
 mod chunk_size;
@@ -188,11 +185,8 @@ mod destructure;
 mod error_mode;
 mod layout;
 mod polyfill;
+mod raw_bump;
 mod util;
-
-mod bump_align_guard;
-mod bump_claim_guard;
-mod bump_scope_guard;
 
 pub mod config;
 pub mod stats;

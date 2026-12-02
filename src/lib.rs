@@ -195,7 +195,7 @@
 //!
 //! bump.claim().scoped(|bump_scope| {
 //!     // you can allocate in the scope as usual
-//!     let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(bump_scope);
+//!     let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(&bump_scope);
 //!     vec2.reserve(456);
 //!
 //!     // allocating on the `bump` outside the scope will fail
@@ -287,7 +287,7 @@ pub use bump_pool::{BumpPool, BumpPoolGuard};
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
 pub use no_drop::NoDrop;
-pub use traits::{AsBumpScope, AsMutBumpScope, BumpAllocator, BumpAllocatorScope, MutBumpAllocator, MutBumpAllocatorScope};
+pub use traits::{AsBumpScope, BumpAllocator, BumpAllocatorScope, MutBumpAllocator, MutBumpAllocatorScope};
 pub use unmanaged::Unmanaged;
 
 #[cfg(feature = "bytemuck")]

@@ -64,7 +64,7 @@ up_and_down! {
         fn inner() {
             let mut bump = Bump::<C>::new();
             let mut guard = bump.begin_scope();
-            let mut scope = guard.scope().by_value();
+            let mut scope = guard.scope();
             forget(scope.claim());
 
             {

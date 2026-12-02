@@ -1,18 +1,18 @@
-use core::{
-    alloc::Allocator,
-    fmt,
-    ops::{Deref, DerefMut},
-};
+use core::{alloc::Allocator, fmt, num::NonZeroUsize};
 
-use crate::{BumpScope, Checkpoint, config::BumpConfig};
+use crate::{BumpScope, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
 /// Returned from [`BumpScope::begin_scope`].
 ///
 /// [`BumpScope::begin_scope`]: crate::BumpScope::begin_scope
+#[repr(C)] // we put the hot field at the start
 #[must_use]
 pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {
-    scope: &'a mut BumpScope<C, A>,
-    checkpoint: Checkpoint,
+    parent: &'a mut RawBump<C, A>,
+
+    // The `scope` already stores the parent chunk, so here we only
+    // need to store the address within that chunk.
+    checkpoint: NonZeroUsize,
 }
 
 impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
@@ -22,36 +22,36 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> Deref for BumpScopeGuard<'_, C, A> {
-    type Target = BumpScope<C, A>;
-
-    fn deref(&self) -> &Self::Target {
-        self.scope
-    }
-}
-
-impl<const C: BumpConfig, A: Allocator> DerefMut for BumpScopeGuard<'_, C, A> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.scope
-    }
-}
-
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuard<'_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.scope.fmt(f)
+        self.parent.stats().debug_format("BumpScopeGuard", f)
     }
 }
 
 impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[inline(always)]
-    pub(crate) fn new(scope: &'a mut BumpScope<C, A>) -> Self {
-        let checkpoint = scope.checkpoint();
-        Self { scope, checkpoint }
+    pub(crate) fn new<E: ErrorMode>(parent: &'a mut RawBump<C, A>) -> Result<Self, E> {
+        parent.make_allocated::<E>()?;
+        let checkpoint = parent.chunk().pos().addr();
+        Ok(Self { parent, checkpoint })
+    }
+
+    /// Returns a new `BumpScope`.
+    pub fn scope(&mut self) -> BumpScope<'_, C, A> {
+        let parent = BumpScope::from_raw_mut(&mut *self.parent);
+
+        // SAFETY: We ensured in the constructor that the scope points to an allocated chunk.
+        // An allocated scope cannot become unallocated and we provide no api that would allow
+        // a user to claim our scope.
+        unsafe { parent.by_value_unchecked() }
     }
 
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.
     #[inline(always)]
     pub fn reset(&mut self) {
-        unsafe { self.scope.reset_to(self.checkpoint) }
+        // SAFETY: We ensured in the constructor that the scope points to an allocated chunk.
+        // An allocated scope cannot become unallocated and we provide no api that would allow
+        // a user to claim our scope.
+        self.parent.chunk().set_pos(self.checkpoint);
     }
 }

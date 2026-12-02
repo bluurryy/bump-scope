@@ -3,13 +3,21 @@ use core::{mem::ManuallyDrop, num::NonZeroUsize, ptr};
 use crate::config::{BumpConfig, config};
 
 #[inline(always)]
-pub(crate) const fn const_assert_upwards_matches<const C: BumpConfig, const NEW_C: BumpConfig>() {
+pub(crate) const fn const_assert_matches_upwards<const C: BumpConfig, const NEW_C: BumpConfig>() {
     const {
         let old = config!(upwards);
         let new = config!(NEW_C, upwards);
         assert!(old == new, "can't change bump direction");
     }
 }
+
+macro_rules! const_assert {
+    ($($tt:tt)*) => {
+        const { assert!($($tt)*) }
+    };
+}
+
+pub(crate) use const_assert;
 
 /// A version of [`std::mem::transmute`] that can transmute between generic types.
 #[allow(clippy::manual_assert_eq, reason = "wouldn't be const otherwise")]

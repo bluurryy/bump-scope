@@ -155,11 +155,6 @@ up_and_down! {
         bump.ref_change_config()
     }
 
-    #[inline(never)]
-    pub fn bump_ref_change_config_enable_const_constructible(bump: &Bump<NO_DUMMIES>) -> &Bump<CONST_CONSTRUCTIBLE> {
-        bump.ref_change_config()
-    }
-
     // MUT CHANGE CONFIG
 
     #[inline(never)]
@@ -233,23 +228,23 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_scope_guard(bump: &mut Bump<DEFAULT>) -> BumpScopeGuard<'_, DEFAULT> {
-        bump.begin_scope()
+    pub fn bump_scope_guard(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
+        bump.try_begin_scope()
     }
 
     #[inline(never)]
-    pub fn bump_scoped(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(&mut BumpScope<DEFAULT>)>) {
-        bump.scoped(f)
+    pub fn bump_scoped(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(BumpScope<DEFAULT>)>) -> Result<(), AllocError> {
+        bump.try_scoped(f)
     }
 
     #[inline(never)]
-    pub fn bump_scoped_with_config_increase_align(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(&mut BumpScope<MIN_ALIGN_4>)>) {
-        bump.scoped_with_config(f)
+    pub fn bump_scoped_with_config_increase_align(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(BumpScope<MIN_ALIGN_4>)>) -> Result<(), AllocError> {
+        bump.try_scoped_with_config(f)
     }
 
     #[inline(never)]
-    pub fn bump_scoped_with_config_decrease_align(bump: &mut Bump<MIN_ALIGN_4>, f: Box<dyn FnOnce(&mut BumpScope<DEFAULT>)>) {
-        bump.scoped_with_config(f)
+    pub fn bump_scoped_with_config_decrease_align(bump: &mut Bump<MIN_ALIGN_4>, f: Box<dyn FnOnce(BumpScope<DEFAULT>)>) -> Result<(), AllocError> {
+        bump.try_scoped_with_config(f)
     }
 
     // BUMP ALLOCATOR

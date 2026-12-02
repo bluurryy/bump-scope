@@ -55,15 +55,34 @@ impl Sealed for AllocError {
 }
 
 impl Sealed for ! {
+    #[inline(always)]
+    fn capacity_overflow() -> Self {
+        panic::capacity_overflow()
+    }
+
+    #[inline(always)]
+    fn allocation(layout: Layout) -> Self {
+        panic::allocation(layout)
+    }
+
+    #[inline(always)]
+    fn claimed() -> Self {
+        panic::claimed()
+    }
+}
+
+pub(crate) mod panic {
+    use core::alloc::Layout;
+
     #[cold]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    fn capacity_overflow() -> Self {
+    pub(crate) fn capacity_overflow() -> ! {
         panic!("capacity overflow");
     }
 
     #[cold]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    fn allocation(layout: Layout) -> Self {
+    pub(crate) fn allocation(layout: Layout) -> ! {
         cfg_select! {
             feature = "alloc" => alloc::alloc::handle_alloc_error(layout),
             _ => {
@@ -75,7 +94,13 @@ impl Sealed for ! {
 
     #[cold]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    fn claimed() -> Self {
+    pub(crate) fn claimed() -> ! {
         panic!("bump allocator is claimed");
+    }
+
+    #[cold]
+    #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
+    pub(crate) fn unallocated() -> ! {
+        panic!("bump allocator has no chunks");
     }
 }

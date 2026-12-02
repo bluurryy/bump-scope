@@ -1,7 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
     fmt,
-    marker::PhantomData,
     panic::{RefUnwindSafe, UnwindSafe},
     ptr::NonNull,
 };
@@ -28,20 +27,16 @@ use crate::error_mode::panic_on_error;
 ///
 /// This type is provided as a parameter to the closure of [`scoped`], or created
 /// by [`BumpScopeGuard::scope`]. A [`Bump`] can also be turned into a `BumpScope` using
-/// [`as_bump_scope`] and [`as_mut_bump_scope`].
+/// [`as_bump_scope`].
 ///
 /// [`scoped`]: crate::BumpScope::scoped
 /// [`BumpScopeGuard::scope`]: crate::BumpScopeGuard::scope
 /// [`Bump`]: crate::Bump
 /// [`as_bump_scope`]: crate::AsBumpScope::as_bump_scope
-/// [`as_mut_bump_scope`]: crate::AsMutBumpScope::as_mut_bump_scope
 /// [`reset`]: crate::Bump::reset
 #[repr(transparent)]
 pub struct BumpScope<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    pub(crate) core: CoreBumpScope<C, A>,
-
-    /// Marks the lifetime of the mutably borrowed `BumpScopeGuard`.
-    pub(crate) marker: PhantomData<&'a u8>,
+    core: CoreBumpScope<'a, C, A>,
 }
 
 impl<const C: BumpConfig, A: Allocator + UnwindSafe + RefUnwindSafe> UnwindSafe for BumpScope<'_, C, A> {}
@@ -53,21 +48,56 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> AsRef<CoreBumpScope<C, A>> for BumpScope<'_, C, A> {
-    fn as_ref(&self) -> &CoreBumpScope<C, A> {
+impl<'a, const C: BumpConfig, A: Allocator> From<CoreBumpScope<'a, C, A>> for BumpScope<'a, C, A> {
+    fn from(core: CoreBumpScope<'a, C, A>) -> Self {
+        Self { core }
+    }
+}
+
+impl<'b, 'a, const C: BumpConfig, A: Allocator> From<&'b CoreBumpScope<'a, C, A>> for &'b BumpScope<'a, C, A> {
+    fn from(core: &'b CoreBumpScope<'a, C, A>) -> Self {
+        // SAFETY: we are repr(transparent) and have the same invariants
+        unsafe { transmute_ref(core) }
+    }
+}
+
+impl<'b, 'a, const C: BumpConfig, A: Allocator> From<&'b mut CoreBumpScope<'a, C, A>> for &'b mut BumpScope<'a, C, A> {
+    fn from(core: &'b mut CoreBumpScope<'a, C, A>) -> Self {
+        // SAFETY: we are repr(transparent) and have the same invariants
+        unsafe { transmute_mut(core) }
+    }
+}
+
+impl<'a, const C: BumpConfig, A: Allocator> AsRef<CoreBumpScope<'a, C, A>> for BumpScope<'a, C, A> {
+    fn as_ref(&self) -> &CoreBumpScope<'a, C, A> {
         &self.core
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> AsMut<CoreBumpScope<C, A>> for BumpScope<'_, C, A> {
-    fn as_mut(&mut self) -> &mut CoreBumpScope<C, A> {
+impl<'a, const C: BumpConfig, A: Allocator> AsMut<CoreBumpScope<'a, C, A>> for BumpScope<'a, C, A> {
+    fn as_mut(&mut self) -> &mut CoreBumpScope<'a, C, A> {
         &mut self.core
+    }
+}
+
+/// # Private methods
+impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
+    #[cfg(feature = "std")]
+    pub(crate) unsafe fn ref_change_alloc_lifetime<'new_a>(&self) -> &BumpScope<'new_a, C, A> {
+        unsafe { transmute_ref(self) }
+    }
+
+    pub(crate) unsafe fn mut_change_alloc_lifetime<'new_a>(&mut self) -> &mut BumpScope<'new_a, C, A> {
+        unsafe { transmute_mut(self) }
     }
 }
 
 /// # Create a child scope.
 impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// Calls `f` with a new child scope.
+    ///
+    /// # Panics
+    /// Panics if the allocation fails.
     ///
     /// # Examples
     /// ```
@@ -84,17 +114,43 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
-    pub fn scoped<R>(&mut self, f: impl FnOnce(&mut BumpScope<'_, C, A>) -> R) -> R {
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> R {
         let mut guard = self.begin_scope();
         f(guard.scope())
     }
 
-    /// Creates a new [`BumpScopeGuard`].
+    /// Calls `f` with a new child scope.
     ///
-    /// This allows for creation of child scopes.
+    /// # Errors
+    /// Errors if the allocation fails.
     ///
     /// # Examples
+    /// ```
+    /// use bump_scope::{Bump, BumpAllocator};
+    /// let mut bump: Bump = Bump::new();
     ///
+    /// bump.scoped(|bump| {
+    ///     bump.alloc_str("Hello, world!").into_ref();
+    ///     assert_eq!(bump.allocated(), 13);
+    /// });
+    ///
+    /// assert_eq!(bump.allocated(), 0);
+    /// ```
+    ///
+    /// [claimed]: crate::BumpScope::claim
+    #[inline(always)]
+    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> Result<R, AllocError> {
+        let mut guard = self.try_begin_scope()?;
+        Ok(f(guard.scope()))
+    }
+
+    /// Creates a new child scope.
+    ///
+    /// # Panics
+    /// Panics on allocation failure.
+    ///
+    /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
     /// let mut bump: Bump = Bump::new();
@@ -111,30 +167,44 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
     pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
-        BumpScopeGuard::new(unsafe { transmute_mut(self) })
+        let scope = unsafe { self.mut_change_alloc_lifetime() };
+        panic_on_error(BumpScopeGuard::from_bump_scope(scope))
+    }
+
+    /// Creates a new child scope.
+    ///
+    /// # Errors
+    /// Panics on allocation failure.
+    ///
+    /// # Examples
+    /// ```
+    /// # extern crate alloc;
+    /// use bump_scope::{Bump, BumpAllocator};
+    /// let mut bump: Bump = Bump::new();
+    ///
+    /// {
+    ///     let mut guard = bump.try_begin_scope()?;
+    ///     let bump = guard.scope();
+    ///     bump.alloc_str("Hello, world!").into_ref();
+    ///     assert_eq!(bump.allocated(), 13);
+    /// }
+    ///
+    /// assert_eq!(bump.allocated(), 0);
+    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// ```
+    ///
+    /// [claimed]: crate::BumpScope::claim
+    #[inline(always)]
+    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        let scope = unsafe { self.mut_change_alloc_lifetime() };
+        BumpScopeGuard::from_bump_scope(scope)
     }
 }
 
 /// # Miscellaneous.
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-    pub(crate) unsafe fn from_core(core: CoreBumpScope<C, A>) -> Self {
-        Self {
-            core,
-            marker: PhantomData,
-        }
-    }
-
-    pub(crate) unsafe fn ref_from_core(core: &CoreBumpScope<C, A>) -> &Self {
-        // SAFETY: we are repr(transparent)
-        unsafe { transmute_ref(core) }
-    }
-
-    pub(crate) unsafe fn mut_from_core(core: &mut CoreBumpScope<C, A>) -> &mut Self {
-        // SAFETY: we are repr(transparent)
-        unsafe { transmute_mut(core) }
-    }
-
     /// Claims exclusive access to the bump allocator from a shared reference.
     ///
     /// This makes it possible to enter scopes while a there are still outstanding
@@ -207,7 +277,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     pub fn by_value(&mut self) -> BumpScope<'_, C, A> {
         BumpScope {
             core: panic_on_error(self.core.by_value()),
-            marker: PhantomData,
         }
     }
 
@@ -230,31 +299,46 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     pub fn try_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
         Ok(BumpScope {
             core: self.core.by_value()?,
-            marker: PhantomData,
         })
     }
 }
 
 /// # Change config parameters.
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-    /// Converts this `BumpScope` into a `BumpScope` with a new config.
+    /// Changes this `BumpScope`'s `C: BumpConfig` parameter.
+    ///
+    /// With this method you can:
+    /// - toggle [`shrinks`]
+    /// - toggle [`deallocates`]
+    /// - toggle [`claimable`] *(see panics below)*
+    /// - toggle [`const_constructible`]
+    /// - increase [`min_align`]
     ///
     /// # Panics
-    /// - Panics if [`claimable`] becomes false and [`self.is_claimed()`]
+    /// - Panics if [`claimable`] becomes false and <code>self.[is_claimed]\()</code>
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
+    /// - Fails to compile if [`min_align`] decreases
     ///
+    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
+    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
+    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`self.is_claimed()`]: crate::traits::BumpAllocator::is_claimed
+    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
+    /// [is_claimed]: crate::BumpAllocator::is_claimed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> BumpScope<'a, NEW_C, A> {
-        // SAFETY: the allocation lifetime stays the same
-        unsafe { BumpScope::from_core(self.core.change_config()) }
+        self.core.change_config().into()
     }
 
-    /// Borrows this `BumpScope` with a new config.
+    /// Changes this `&BumpScope`'s `C: BumpConfig` parameter.
+    ///
+    /// With this method you can:
+    /// - toggle [`shrinks`]
+    /// - toggle [`deallocates`]
+    /// - disable [`const_constructible`] *(see panics below)*
     ///
     /// # Panics
     /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
@@ -264,17 +348,23 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// - Fails to compile if [`claimable`] changes
     /// - Fails to compile if [`min_align`] changes
     ///
+    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
+    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     #[inline]
     pub fn ref_change_config<const NEW_C: BumpConfig>(&self) -> &BumpScope<'a, NEW_C, A> {
-        // SAFETY: the allocation lifetime stays the same
-        unsafe { BumpScope::ref_from_core(self.core.ref_change_config()) }
+        self.core.ref_change_config().into()
     }
 
-    /// Borrows this `BumpScope` mutably with a new config.
+    /// Changes this `&mut BumpScope`'s `C: BumpConfig` parameter.
+    ///
+    /// With this method you can:
+    /// - toggle [`shrinks`]
+    /// - toggle [`deallocates`]
+    /// - increase [`min_align`]
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
@@ -282,104 +372,15 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// - Fails to compile if [`const_constructible`] changes
     /// - Fails to compile if [`min_align`] decreases
     ///
+    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
+    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     #[inline]
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut BumpScope<'a, NEW_C, A> {
-        // SAFETY: the allocation lifetime stays the same
-        unsafe { BumpScope::mut_from_core(self.core.mut_change_config()) }
-    }
-
-    /// Calls `f` with this scope but with a new config.
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`const_constructible`] changes
-    ///
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    ///
-    /// # Examples
-    ///
-    /// Increase the minimum alignment:
-    /// ```
-    /// use bump_scope::{Bump, BumpAllocator, AsMutBumpScope, config::{BumpConfig, BumpConfigBuilder}};
-    ///
-    /// const MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new().min_align(8).build();
-    ///
-    /// let mut bump: Bump = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    ///
-    /// // here we're allocating with a `MIN_ALIGN` of `1`
-    /// let foo = bump.alloc_str("foo").into_ref();
-    /// assert_eq!(bump.allocated(), 3);
-    ///
-    /// let bar = bump.with_config::<MIN_ALIGN_8, _>(|bump| {
-    ///     // in here the bump position has been aligned to `8`
-    ///     assert_eq!(bump.allocated(), 8);
-    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
-    ///
-    ///     // make some allocations that benefit from the higher `MIN_ALIGN` of `8`
-    ///     let bar = bump.alloc(0u64).into_ref();
-    ///     assert_eq!(bump.allocated(), 16);
-    ///  
-    ///     // the bump position will stay aligned to `8`
-    ///     bump.alloc(0u8).into_ref();
-    ///     assert_eq!(bump.allocated(), 24);
-    ///
-    ///     bar
-    /// });
-    ///
-    /// assert_eq!(bump.allocated(), 24);
-    ///
-    /// // continue making allocations with a `MIN_ALIGN` of `1`
-    /// let baz = bump.alloc_str("baz").into_ref();
-    /// assert_eq!(bump.allocated(), 24 + 3);
-    ///
-    /// dbg!(foo, bar, baz);
-    /// ```
-    ///
-    /// Decrease the minimum alignment:
-    /// ```
-    /// use bump_scope::{Bump, BumpAllocator, AsMutBumpScope, config::{BumpConfig, BumpConfigBuilder}};
-    ///
-    /// const MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new().min_align(8).build();
-    /// const MIN_ALIGN_1: BumpConfig = BumpConfigBuilder::new().build();
-    ///
-    /// let mut bump: Bump<MIN_ALIGN_8> = Bump::new();
-    /// let bump = bump.as_mut_bump_scope();
-    ///
-    /// // make some allocations that benefit from the `MIN_ALIGN` of `8`
-    /// let foo = bump.alloc(0u64).into_ref();
-    ///
-    /// let bar = bump.with_config::<MIN_ALIGN_1, _>(|bump| {
-    ///     // make some allocations that benefit from the lower `MIN_ALIGN` of `1`
-    ///     let bar = bump.alloc(0u8).into_ref();
-    ///
-    ///     // the bump position will not get aligned to `8` in here
-    ///     assert_eq!(bump.allocated(), 8 + 1);
-    ///
-    ///     bar
-    /// });
-    ///
-    /// // after `with_config()`, the bump position will be aligned to `8` again
-    /// // to satisfy our `MIN_ALIGN`
-    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
-    /// assert_eq!(bump.allocated(), 16);
-    ///
-    /// // continue making allocations that benefit from the `MIN_ALIGN` of `8`
-    /// let baz = bump.alloc(0u64);
-    ///
-    /// dbg!(foo, bar, baz);
-    /// ```
-    #[inline(always)]
-    pub fn with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<'a, NEW_C, A>) -> R) -> R {
-        self.core
-            .with_config(move |scope| unsafe { f(BumpScope::mut_from_core(scope)) })
+        self.core.mut_change_config().into()
     }
 
     /// Calls `f` on a child scope with a new config.
@@ -388,9 +389,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// - Fails to compile if [`upwards`] changes
     ///
     /// # Panics
-    ///
-    /// - Panics if [`claimable`] becomes false and [`self.is_claimed()`]
-    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
+    /// - Panics if the allocation fails
     ///
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
@@ -442,9 +441,78 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(&mut BumpScope<NEW_C, A>) -> R) -> R {
-        self.core
-            .scoped_with_config(move |scope| unsafe { f(BumpScope::mut_from_core(scope)) })
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R) -> R {
+        panic_on_error(self.core.scoped_with_config(move |core| f(core.into())))
+    }
+
+    /// Calls `f` on a child scope with a new config.
+    ///
+    /// # Compile-Time Assertions
+    /// - Fails to compile if [`upwards`] changes
+    ///
+    /// # Panics
+    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
+    ///
+    /// # Errors
+    /// - Errors if the allocation fails.
+    ///
+    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
+    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+    /// [`self.is_claimed()`]: crate::traits::BumpAllocator::is_claimed
+    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
+    ///
+    /// # Examples
+    /// ```
+    /// # extern crate alloc;
+    /// use bump_scope::{Bump, BumpAllocator, config::{BumpConfig, BumpConfigBuilder}};
+    ///
+    /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
+    ///     .min_align(8)
+    ///     .build();
+    ///
+    /// let mut bump: Bump = Bump::new();
+    ///
+    /// // bump starts off by being aligned to 16
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
+    ///
+    /// // allocate one byte
+    /// bump.alloc(1u8).into_ref();
+    ///
+    /// // now the bump is only aligned to 1
+    /// // (if our `MIN_ALIGN` was higher, it would be that)
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 2 == 1);
+    /// assert_eq!(bump.allocated(), 1);
+    ///
+    /// bump.try_scoped_with_config::<CONFIG_MIN_ALIGN_8, ()>(|bump| {
+    ///    // in here, the bump will have the specified minimum alignment of 8
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 8);
+    ///
+    ///    // allocating a value with its size being a multiple of 8 will no longer have
+    ///    // to align the bump pointer before allocation
+    ///    bump.alloc(1u64).into_ref();
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 16);
+    ///    
+    ///    // allocating a value smaller than the minimum alignment must align the bump pointer
+    ///    // after the allocation, resulting in some wasted space
+    ///    bump.alloc(1u8).into_ref();
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 24);
+    /// })?;
+    ///
+    /// assert_eq!(bump.allocated(), 1);
+    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// ```
+    ///
+    /// [claimed]: crate::BumpScope::claim
+    #[inline(always)]
+    pub fn try_scoped_with_config<const NEW_C: BumpConfig, R>(
+        &mut self,
+        f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R,
+    ) -> Result<R, AllocError> {
+        self.core.scoped_with_config(move |core| f(core.into()))
     }
 }
 

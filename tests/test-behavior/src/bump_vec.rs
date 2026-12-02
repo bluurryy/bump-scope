@@ -377,7 +377,8 @@ up_and_down! {
         test::<&Bump>(&Bump::new());
         test::<&mut Bump>(&mut Bump::new());
 
-        Bump::new().scoped(|bump| test::<&BumpScope>(bump));
-        Bump::new().scoped(|bump| test::<&mut BumpScope>(bump));
+        Bump::new().scoped(|bump| test::<BumpScope>(bump));
+        Bump::new().scoped(|bump| test::<&BumpScope>(&bump));
+        Bump::new().scoped(|mut bump| test::<&mut BumpScope>(&mut bump));
     }
 }
