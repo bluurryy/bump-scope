@@ -632,6 +632,9 @@ impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
     }
 }
 
+trait Sealed: BumpAllocatorPrivate {}
+impl<T: BumpAllocatorPrivate> Sealed for T {}
+
 /// A bump allocator.
 ///
 /// Provides methods for [`Bump`] and [`BumpScope`].
@@ -684,7 +687,7 @@ impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
 /// [equivalent]: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#equivalent-allocators
 #[expect(private_bounds)]
 #[cfg_attr(feature = "nightly", doc(notable_trait(color = "green")))]
-pub unsafe trait BumpAllocator: Allocator + BumpAllocatorPrivate {
+pub unsafe trait BumpAllocator: Allocator + Sealed {
     /// Allocate an object.
     ///
     /// # Panics
