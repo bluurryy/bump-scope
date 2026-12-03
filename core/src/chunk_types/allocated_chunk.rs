@@ -211,7 +211,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
 
     #[inline(always)]
     pub(crate) fn new_first<E: ErrorMode, A: Allocator>(chunk_size: impl ChunkLayout, allocator: &A) -> Result<Self, E> {
-        let chunk_layout = chunk_size.layout::<C, A>().ok_or_else(E::capacity_overflow)?;
+        let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
         Self::new_chunk_with_layout(chunk_layout, None, allocator)
     }
 
@@ -223,7 +223,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
         // We only add chunks at the end of the list.
         debug_assert!(prev.next().is_none());
 
-        let required_size = ChunkSizeCapacity(layout).to_hint::<C, A>().ok_or_else(E::capacity_overflow)?;
+        let required_size = ChunkSizeCapacity(layout).to_hint::<C>().ok_or_else(E::capacity_overflow)?;
 
         let grown_size = match prev.size().get().checked_mul(2) {
             Some(size) => ChunkSize(size),
@@ -231,7 +231,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
         };
 
         let chunk_size = required_size.max(grown_size);
-        let chunk_layout = chunk_size.layout::<C, A>().ok_or_else(E::capacity_overflow)?;
+        let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
         let new_chunk = Self::new_chunk_with_layout(chunk_layout, Some(prev), allocator)?;
         prev.set_next(Some(new_chunk));
         Ok(new_chunk)
@@ -261,7 +261,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
         // so we need to align it first.
         //
         // Follow this method for details.
-        let size = align_allocation_size::<C, A>(size);
+        let size = align_allocation_size::<C>(size);
 
         debug_assert!(size >= layout.size());
         debug_assert_eq!(size % MIN_CHUNK_ALIGN, 0);

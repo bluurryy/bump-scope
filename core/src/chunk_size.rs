@@ -1,4 +1,4 @@
-use core::{alloc::Layout, fmt, marker::PhantomData};
+use core::{alloc::Layout, fmt};
 
 use crate::{
     chunk_size_config::ChunkSizeConfig,
@@ -7,8 +7,8 @@ use crate::{
 };
 
 /// See [`ChunkSizeConfig::align_size`].
-pub(crate) const fn align_allocation_size<const C: BumpConfig, A>(size: usize) -> usize {
-    Constants::<C, A>::CONFIG.align_size(size)
+pub(crate) const fn align_allocation_size<const C: BumpConfig>(size: usize) -> usize {
+    Constants::<C>::CONFIG.align_size(size)
 }
 
 macro_rules! attempt {
@@ -21,15 +21,15 @@ macro_rules! attempt {
 }
 
 pub(crate) trait ChunkLayout: Copy + fmt::Debug {
-    fn layout<const C: BumpConfig, A>(self) -> Option<Layout>;
+    fn layout<const C: BumpConfig>(self) -> Option<Layout>;
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ChunkSizeDefault;
 
 impl ChunkLayout for ChunkSizeDefault {
-    fn layout<const C: BumpConfig, A>(self) -> Option<Layout> {
-        Some(Constants::<C, A>::DEFAULT_LAYOUT)
+    fn layout<const C: BumpConfig>(self) -> Option<Layout> {
+        Some(Constants::<C>::DEFAULT_LAYOUT)
     }
 }
 
@@ -43,8 +43,8 @@ impl ChunkSize {
 }
 
 impl ChunkLayout for ChunkSize {
-    fn layout<const C: BumpConfig, A>(self) -> Option<Layout> {
-        let config = Constants::<C, A>::CONFIG;
+    fn layout<const C: BumpConfig>(self) -> Option<Layout> {
+        let config = Constants::<C>::CONFIG;
         let hint = self.0;
         let size = attempt!(config.calc_layout_size(hint)).get();
         let align = AllocatedChunk::<C>::HEADER_LAYOUT.align();
@@ -56,14 +56,14 @@ impl ChunkLayout for ChunkSize {
 pub(crate) struct ChunkSizeCapacity(pub(crate) Layout);
 
 impl ChunkSizeCapacity {
-    pub(crate) const fn to_hint<const C: BumpConfig, A>(self) -> Option<ChunkSize> {
-        Some(ChunkSize(attempt!(Constants::<C, A>::CONFIG.calc_size_from_capacity(self.0))))
+    pub(crate) const fn to_hint<const C: BumpConfig>(self) -> Option<ChunkSize> {
+        Some(ChunkSize(attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0))))
     }
 }
 
 impl ChunkLayout for ChunkSizeCapacity {
-    fn layout<const C: BumpConfig, A>(self) -> Option<Layout> {
-        self.to_hint::<C, A>()?.layout::<C, A>()
+    fn layout<const C: BumpConfig>(self) -> Option<Layout> {
+        self.to_hint::<C>()?.layout::<C>()
     }
 }
 
@@ -71,19 +71,18 @@ impl ChunkLayout for ChunkSizeCapacity {
 pub(crate) struct ChunkSizeCapacityFirst(pub(crate) Layout);
 
 impl ChunkLayout for ChunkSizeCapacityFirst {
-    fn layout<const C: BumpConfig, A>(self) -> Option<Layout> {
-        let config = Constants::<C, A>::CONFIG;
-        let hint =
-            attempt!(Constants::<C, A>::CONFIG.calc_size_from_capacity(self.0)).max(config!(default_initial_chunk_size));
+    fn layout<const C: BumpConfig>(self) -> Option<Layout> {
+        let config = Constants::<C>::CONFIG;
+        let hint = attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0)).max(config!(default_initial_chunk_size));
         let size = attempt!(config.calc_layout_size(hint)).get();
         let align = AllocatedChunk::<C>::HEADER_LAYOUT.align();
         Layout::from_size_align(size, align).ok()
     }
 }
 
-struct Constants<const C: BumpConfig, A>(PhantomData<fn() -> A>);
+struct Constants<const C: BumpConfig>;
 
-impl<const C: BumpConfig, A> Constants<C, A> {
+impl<const C: BumpConfig> Constants<C> {
     const CONFIG: ChunkSizeConfig = ChunkSizeConfig {
         up: config!(upwards),
         chunk_header_layout: AllocatedChunk::<C>::HEADER_LAYOUT,
