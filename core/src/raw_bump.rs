@@ -611,6 +611,14 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
     }
 
     #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        let ptr = self.allocate(layout)?;
+        // SAFETY: `alloc` returns a valid memory block
+        unsafe { ptr.cast::<u8>().write_bytes(0, ptr.len()) }
+        Ok(ptr)
+    }
+
+    #[inline(always)]
     unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         unsafe { allocator_impl::grow(self, ptr, old_layout, new_layout) }
     }
