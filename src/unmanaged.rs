@@ -4,6 +4,19 @@ use core::{
     ptr::NonNull,
 };
 
+#[cfg(feature = "nightly")]
+use alloc::alloc::AllocatorNightly;
+use bump_scope_core::{
+    Checkpoint,
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG},
+};
+
+use crate::{
+    BumpAllocator, BumpAllocatorScope,
+    error_mode::ErrorMode,
+    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
+};
+
 /// A zero sized dummy allocator.
 ///
 /// It carries only the lifetime for the bump allocation.
@@ -57,3 +70,80 @@ unsafe impl Allocator for Unmanaged<'_> {
         }
     }
 }
+
+#[cfg(feature = "nightly")]
+impl AllocatorNightly for Unmanaged<'_> {}
+
+impl CoreBumpScopeTrait for Unmanaged<'_> {
+    fn allocated(&self) -> usize {
+        0
+    }
+
+    fn is_claimed(&self) -> bool {
+        false
+    }
+
+    fn checkpoint(&self) -> Checkpoint {
+        Checkpoint::INVALID
+    }
+
+    unsafe fn reset_to(&self, _: Checkpoint) {
+        // nothing to do
+    }
+
+    fn pos(&self) -> NonNull<u8> {
+        NonNull::dangling()
+    }
+
+    unsafe fn set_pos(&self, _: usize) {
+        // nothing to do
+    }
+
+    fn reserve<E: ErrorMode>(&self, _: usize) -> Result<(), E> {
+        Err(E::unmanaged())
+    }
+
+    fn alloc<E: ErrorMode>(&self, _: Layout) -> Result<NonNull<u8>, E> {
+        Err(E::unmanaged())
+    }
+
+    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        Err(E::unmanaged())
+    }
+
+    fn alloc_slice<E: ErrorMode, T>(&self, _: usize) -> Result<NonNull<T>, E> {
+        Err(E::unmanaged())
+    }
+
+    fn alloc_slice_for<E: ErrorMode, T>(&self, _: &[T]) -> Result<NonNull<T>, E> {
+        Err(E::unmanaged())
+    }
+
+    unsafe fn shrink_slice<T>(&self, _: NonNull<T>, _: usize, _: usize) -> Option<NonNull<T>> {
+        None
+    }
+
+    fn prepare_slice<E: ErrorMode, T>(&self, _: usize) -> Result<NonNull<[T]>, E> {
+        Err(E::unmanaged())
+    }
+
+    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        Err(E::unmanaged())
+    }
+
+    unsafe fn commit_slice<T>(&self, _: NonNull<T>, _: usize, _: usize) -> NonNull<[T]> {
+        NonNull::slice_from_raw_parts(NonNull::dangling(), 0)
+    }
+}
+
+impl BumpAllocatorPrivate for Unmanaged<'_> {
+    const CONFIG: BumpConfig = DEFAULT_BUMP_CONFIG;
+
+    fn core(&self) -> &impl CoreBumpScopeTrait {
+        self
+    }
+}
+
+unsafe impl BumpAllocator for Unmanaged<'_> {}
+
+unsafe impl<'a> BumpAllocatorScope<'a> for Unmanaged<'a> {}

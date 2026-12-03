@@ -5,6 +5,8 @@ use core::{
     ptr::NonNull,
 };
 
+#[cfg(feature = "nightly")]
+use alloc::alloc::AllocatorNightly;
 use alloc::alloc::Global;
 
 use bump_scope_core::{
@@ -14,7 +16,8 @@ use bump_scope_core::{
 };
 
 use crate::{
-    BumpClaimGuard, BumpScopeGuard, NoDrop,
+    BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuard, MutBumpAllocator, NoDrop,
+    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
     util::{transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -554,3 +557,19 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScope<'_, C, A>
         unsafe { self.core.shrink(ptr, old_layout, new_layout) }
     }
 }
+
+#[cfg(feature = "nightly")]
+impl<const C: BumpConfig, A: Allocator> AllocatorNightly for BumpScope<'_, C, A> {}
+
+impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for BumpScope<'_, C, A> {
+    const CONFIG: BumpConfig = C;
+
+    fn core(&self) -> &impl CoreBumpScopeTrait {
+        let core: &CoreBumpScope<C, A> = self.as_ref();
+        core
+    }
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {}
+unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {}
+unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {}

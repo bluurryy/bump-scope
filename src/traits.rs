@@ -8,8 +8,6 @@ use core::{
     ptr::{self, NonNull},
 };
 
-#[cfg(feature = "nightly")]
-use alloc::alloc::AllocatorNightly;
 use alloc::{alloc::Global, boxed::Box, vec::Vec};
 
 use bump_scope_core::{
@@ -18,7 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    Bump, BumpAllocation, BumpClaimGuard, BumpScope, Checkpoint, Unmanaged,
+    Bump, BumpAllocation, BumpScope, Checkpoint,
     bump_allocation::IntoRef,
     containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
@@ -32,13 +30,6 @@ use crate::{
 
 #[cfg(feature = "panic-on-alloc")]
 use crate::error_mode::panic_on_error;
-
-#[cfg(feature = "nightly")]
-impl<A: Allocator, const C: BumpConfig> AllocatorNightly for Bump<C, A> {}
-#[cfg(feature = "nightly")]
-impl<A: Allocator, const C: BumpConfig> AllocatorNightly for BumpScope<'_, C, A> {}
-#[cfg(feature = "nightly")]
-impl AllocatorNightly for Unmanaged<'_> {}
 
 macro_rules! config {
     ($name:ident) => {
@@ -214,68 +205,6 @@ impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<'_,
     #[inline(always)]
     unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
         unsafe { self.commit_slice(ptr, len, cap) }
-    }
-}
-
-impl CoreBumpScopeTrait for Unmanaged<'_> {
-    fn allocated(&self) -> usize {
-        0
-    }
-
-    fn is_claimed(&self) -> bool {
-        false
-    }
-
-    fn checkpoint(&self) -> Checkpoint {
-        Checkpoint::INVALID
-    }
-
-    unsafe fn reset_to(&self, _: Checkpoint) {
-        // nothing to do
-    }
-
-    fn pos(&self) -> NonNull<u8> {
-        NonNull::dangling()
-    }
-
-    unsafe fn set_pos(&self, _: usize) {
-        // nothing to do
-    }
-
-    fn reserve<E: ErrorMode>(&self, _: usize) -> Result<(), E> {
-        Err(E::unmanaged())
-    }
-
-    fn alloc<E: ErrorMode>(&self, _: Layout) -> Result<NonNull<u8>, E> {
-        Err(E::unmanaged())
-    }
-
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        Err(E::unmanaged())
-    }
-
-    fn alloc_slice<E: ErrorMode, T>(&self, _: usize) -> Result<NonNull<T>, E> {
-        Err(E::unmanaged())
-    }
-
-    fn alloc_slice_for<E: ErrorMode, T>(&self, _: &[T]) -> Result<NonNull<T>, E> {
-        Err(E::unmanaged())
-    }
-
-    unsafe fn shrink_slice<T>(&self, _: NonNull<T>, _: usize, _: usize) -> Option<NonNull<T>> {
-        None
-    }
-
-    fn prepare_slice<E: ErrorMode, T>(&self, _: usize) -> Result<NonNull<[T]>, E> {
-        Err(E::unmanaged())
-    }
-
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        Err(E::unmanaged())
-    }
-
-    unsafe fn commit_slice<T>(&self, _: NonNull<T>, _: usize, _: usize) -> NonNull<[T]> {
-        NonNull::slice_from_raw_parts(NonNull::dangling(), 0)
     }
 }
 
@@ -700,37 +629,6 @@ impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
         A::core(self)
-    }
-}
-impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for Bump<C, A> {
-    const CONFIG: BumpConfig = C;
-
-    fn core(&self) -> &impl CoreBumpScopeTrait {
-        let core: &CoreBump<C, A> = self.as_ref();
-        core
-    }
-}
-impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for BumpScope<'_, C, A> {
-    const CONFIG: BumpConfig = C;
-
-    fn core(&self) -> &impl CoreBumpScopeTrait {
-        let core: &CoreBumpScope<C, A> = self.as_ref();
-        core
-    }
-}
-impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for BumpClaimGuard<'_, '_, C, A> {
-    const CONFIG: BumpConfig = C;
-
-    fn core(&self) -> &impl CoreBumpScopeTrait {
-        let core: &CoreBumpScope<C, A> = self.as_ref();
-        core
-    }
-}
-impl BumpAllocatorPrivate for Unmanaged<'_> {
-    const CONFIG: BumpConfig = DEFAULT_BUMP_CONFIG;
-
-    fn core(&self) -> &impl CoreBumpScopeTrait {
-        self
     }
 }
 
@@ -2140,10 +2038,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorPrivate {
 }
 unsafe impl<T: BumpAllocator> BumpAllocator for &T {}
 unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {}
-unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for Bump<C, A> {}
-unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for BumpScope<'_, C, A> {}
-unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {}
-unsafe impl BumpAllocator for Unmanaged<'_> {}
 
 /// A bump allocator scope.
 ///
@@ -2167,11 +2061,6 @@ unsafe impl BumpAllocator for Unmanaged<'_> {}
 pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator + BumpAllocatorPrivate {}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &T {}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut T {}
-unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a Bump<C, A> {}
-unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a mut Bump<C, A> {}
-unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {}
-unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpClaimGuard<'_, 'a, C, A> {}
-unsafe impl<'a> BumpAllocatorScope<'a> for Unmanaged<'a> {}
 
 /// Provides optimized `alloc` methods that require exclusive access.
 #[expect(private_bounds, clippy::missing_safety_doc)]
@@ -2473,9 +2362,6 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     }
 }
 unsafe impl<T: MutBumpAllocator> MutBumpAllocator for &mut T {}
-unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for Bump<C, A> {}
-unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpScope<'_, C, A> {}
-unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {}
 
 /// A shorthand for <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
 #[expect(private_bounds, clippy::missing_safety_doc)]
