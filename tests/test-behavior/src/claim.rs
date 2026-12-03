@@ -39,7 +39,7 @@ up_and_down! {
         {
             let mut guard = bump.claim();
             let mut guard = guard.mut_begin_scope();
-            let bump = guard.scope();
+            let bump = guard.scope_by_value();
 
             let mut both = Vec::new_in(&bump);
             both.extend(vec1.iter().copied());
@@ -64,7 +64,7 @@ up_and_down! {
         fn inner() {
             let mut bump = Bump::<C>::new();
             let mut guard = bump.mut_begin_scope();
-            let mut scope = guard.scope();
+            let mut scope = guard.scope_by_value();
             forget(scope.claim());
 
             {
@@ -85,7 +85,7 @@ up_and_down! {
 
             {
                 let mut guard = bump.mut_begin_scope();
-                let scope = guard.scope();
+                let scope = guard.scope_by_value();
                 forget(scope.claim());
                 // this will call `reset_to` on a claimed bump allocator
                 // that should be fine, the bump allocator is thereby reclaimed

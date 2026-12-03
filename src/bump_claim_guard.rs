@@ -59,7 +59,7 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
     #[cfg(feature = "panic-on-alloc")]
     pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
         let mut guard = self.mut_begin_scope();
-        f(guard.scope())
+        f(guard.scope_by_value())
     }
 
     /// See [`BumpScope::try_scoped`].
@@ -67,7 +67,7 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
     pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
         let mut guard = self.try_mut_begin_scope()?;
-        Ok(f(guard.scope()))
+        Ok(f(guard.scope_by_value()))
     }
 
     /// See [`BumpScope::mut_begin_scope`].

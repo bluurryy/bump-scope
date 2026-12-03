@@ -50,8 +50,8 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
 
     /// Returns a new `BumpScope`.
     #[inline(always)]
-    pub fn scope(&mut self) -> BumpScope<'_, C, A> {
-        self.core.scope().into()
+    pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
+        self.core.scope_by_value().into()
     }
 
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.

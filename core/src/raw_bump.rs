@@ -87,7 +87,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         // The scope guard will reset the bump pointer to the current position,
         // which is aligned to the current `min_align`.
         let mut guard = self.mut_begin_scope()?;
-        let scope = guard.scope();
+        let scope = guard.scope_by_value();
         scope.align_to(config!(NEW_C, min_align));
         Ok(f(unsafe { scope.change_config_unchecked() }))
     }

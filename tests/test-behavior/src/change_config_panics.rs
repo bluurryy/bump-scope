@@ -54,7 +54,7 @@ mod test_bump_scope {
 
         {
             let mut guard = input_bump.mut_begin_scope();
-            let input: BumpScope<IN> = guard.scope();
+            let input: BumpScope<IN> = guard.scope_by_value();
             forget(input.claim());
             let _: BumpScope<OUT> = input.change_config();
         }

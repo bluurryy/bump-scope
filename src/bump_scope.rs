@@ -29,11 +29,11 @@ use crate::error_mode::panic_on_error;
 /// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuardMut` or `scoped` closure.
 ///
 /// This type is provided as a parameter to the closure of [`scoped`], or created
-/// by [`BumpScopeGuardMut::scope`]. A [`Bump`] can also be turned into a `BumpScope` using
+/// by [`BumpScopeGuardMut::scope_by_value`]. A [`Bump`] can also be turned into a `BumpScope` using
 /// [`as_bump_scope`].
 ///
 /// [`scoped`]: crate::BumpScope::scoped
-/// [`BumpScopeGuardMut::scope`]: crate::BumpScopeGuardMut::scope
+/// [`BumpScopeGuardMut::scope_by_value`]: crate::BumpScopeGuardMut::scope_by_value
 /// [`Bump`]: crate::Bump
 /// [`as_bump_scope`]: crate::AsBumpScope::as_bump_scope
 /// [`reset`]: crate::Bump::reset
@@ -120,7 +120,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[cfg(feature = "panic-on-alloc")]
     pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> R {
         let mut guard = self.mut_begin_scope();
-        f(guard.scope())
+        f(guard.scope_by_value())
     }
 
     /// Calls `f` with a new child scope.
@@ -145,7 +145,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[inline(always)]
     pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> Result<R, AllocError> {
         let mut guard = self.try_mut_begin_scope()?;
-        Ok(f(guard.scope()))
+        Ok(f(guard.scope_by_value()))
     }
 
     /// Creates a new child scope.
@@ -209,7 +209,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// {
     ///     let mut guard = bump.mut_begin_scope();
-    ///     let bump = guard.scope();
+    ///     let bump = guard.scope_by_value();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }
@@ -238,7 +238,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// {
     ///     let mut guard = bump.try_mut_begin_scope()?;
-    ///     let bump = guard.scope();
+    ///     let bump = guard.scope_by_value();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }

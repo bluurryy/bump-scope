@@ -121,14 +121,14 @@
 //! // or you can use scope guards
 //! {
 //!     let mut guard = bump.mut_begin_scope();
-//!     let mut bump = guard.scope();
+//!     let mut bump = guard.scope_by_value();
 //!
 //!     let hello = bump.alloc_str("hello").into_ref();
 //!     assert_eq!(bump.allocated(), 5);
 //!
 //!     {
 //!         let mut guard = bump.mut_begin_scope();
-//!         let bump = guard.scope();
+//!         let bump = guard.scope_by_value();
 //!
 //!         let world = bump.alloc_str("world").into_ref();
 //!
