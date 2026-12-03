@@ -37,6 +37,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
     }
 
     /// Returns a new `BumpScope`.
+    #[inline(always)]
     pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
         let parent = BumpScope::from_raw_mut(&mut *self.parent);
 
