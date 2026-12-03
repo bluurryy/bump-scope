@@ -2,9 +2,9 @@ use core::{alloc::Allocator, fmt, num::NonZeroUsize};
 
 use crate::{BumpScope, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
-/// Returned from [`BumpScope::begin_scope`].
+/// Returned from [`BumpScope::mut_begin_scope`].
 ///
-/// [`BumpScope::begin_scope`]: crate::BumpScope::begin_scope
+/// [`BumpScope::mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 #[repr(C)] // we put the hot field at the start
 #[must_use]
 pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {

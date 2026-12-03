@@ -214,11 +214,11 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
 
 /// # Create child scopes.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// See [`BumpScope::begin_scope`].
+    /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.raw.begin_scope()
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.raw.mut_begin_scope()
     }
 
     /// See [`BumpScope::checkpoint`].

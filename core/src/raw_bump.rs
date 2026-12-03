@@ -64,9 +64,9 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
 
 /// # Scopes
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    /// See [`BumpScope::begin_scope`].
+    /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
-    pub(crate) fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
         BumpScopeGuard::new(self)
     }
 
@@ -80,7 +80,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
         // The scope guard will reset the bump pointer to the current position,
         // which is aligned to the current `min_align`.
-        let mut guard = self.begin_scope()?;
+        let mut guard = self.mut_begin_scope()?;
         let scope = guard.scope();
         scope.align_to(config!(NEW_C, min_align));
         Ok(f(unsafe { scope.change_config_unchecked() }))

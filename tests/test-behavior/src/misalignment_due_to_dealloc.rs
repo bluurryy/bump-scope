@@ -13,7 +13,7 @@ up_and_down! {
         let mut bump = Bump::<C>::new();
 
         {
-            let mut guard = bump.begin_scope();
+            let mut guard = bump.mut_begin_scope();
             let mut bump = guard.scope();
 
             let _three = bump.alloc([0u8; 3]).into_boxu();
@@ -32,7 +32,7 @@ up_and_down! {
         let mut bump = Bump::<C>::new();
 
         {
-            let mut guard = bump.begin_scope();
+            let mut guard = bump.mut_begin_scope();
             let mut bump = guard.scope();
 
                     let _three = bump.allocate(Layout::new::<[u8; 3]>()).unwrap();
@@ -50,7 +50,7 @@ up_and_down! {
         let mut bump = Bump::<C>::new();
 
         {
-                        let mut guard = bump.begin_scope();
+                        let mut guard = bump.mut_begin_scope();
             let mut bump = guard.scope();
 
             let _three = bump.alloc([0u8; 3]).into_boxu();
@@ -69,7 +69,7 @@ up_and_down! {
         let mut bump = Bump::<C>::new();
 
         {
-                                    let mut guard = bump.begin_scope();
+                                    let mut guard = bump.mut_begin_scope();
             let mut bump = guard.scope();
 
             let _three = bump.allocate(Layout::new::<[u8; 3]>()).unwrap();

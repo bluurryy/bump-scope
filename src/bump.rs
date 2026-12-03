@@ -42,7 +42,7 @@ use crate::error_mode::panic_on_error;
 /// using the `alloc` methods of [`BumpAllocator`], which `Bump` implements.
 ///
 /// # Free memory using ...
-/// - scopes: [`scoped`], [`begin_scope`], [`scoped_with_config`]
+/// - scopes: [`scoped`], [`mut_begin_scope`], [`scoped_with_config`]
 /// - checkpoints: [`checkpoint`], [`reset_to`]
 /// - reset: [`reset`], [`reset_to_start`]
 ///
@@ -100,7 +100,7 @@ use crate::error_mode::panic_on_error;
 ///
 /// [`scoped`]: crate::BumpScope::scoped
 /// [`scoped_with_config`]: crate::BumpScope::scoped_with_config
-/// [`begin_scope`]: crate::BumpScope::begin_scope
+/// [`mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 ///
 /// [`checkpoint`]: crate::traits::BumpAllocator::checkpoint
 /// [`reset_to`]: crate::traits::BumpAllocator::reset_to
@@ -569,7 +569,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
-        let mut guard = self.begin_scope();
+        let mut guard = self.mut_begin_scope();
         f(guard.scope())
     }
 
@@ -577,21 +577,21 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
     pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
-        let mut guard = self.try_begin_scope()?;
+        let mut guard = self.try_mut_begin_scope()?;
         Ok(f(guard.scope()))
     }
 
-    /// See [`BumpScope::begin_scope`].
+    /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
         panic_on_error(BumpScopeGuard::from_bump(self))
     }
 
-    /// See [`BumpScope::try_begin_scope`].
+    /// See [`BumpScope::try_mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         BumpScopeGuard::from_bump(self)
     }
 }

@@ -229,7 +229,7 @@ up_and_down! {
 
     #[inline(never)]
     pub fn bump_scope_guard(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
-        bump.try_begin_scope()
+        bump.try_mut_begin_scope()
     }
 
     #[inline(never)]

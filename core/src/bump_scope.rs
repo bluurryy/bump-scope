@@ -71,7 +71,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.begin_scope();
+    ///     let mut guard = bump.mut_begin_scope();
     ///     let bump = guard.scope();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
@@ -82,8 +82,8 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// [claimed]: BumpScope::is_claimed
     #[inline(always)]
-    pub fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.raw.begin_scope()
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.raw.mut_begin_scope()
     }
 
     /// Creates a checkpoint of the current bump position.

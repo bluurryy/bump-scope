@@ -119,7 +119,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> R {
-        let mut guard = self.begin_scope();
+        let mut guard = self.mut_begin_scope();
         f(guard.scope())
     }
 
@@ -144,7 +144,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> Result<R, AllocError> {
-        let mut guard = self.try_begin_scope()?;
+        let mut guard = self.try_mut_begin_scope()?;
         Ok(f(guard.scope()))
     }
 
@@ -159,7 +159,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.begin_scope();
+    ///     let mut guard = bump.mut_begin_scope();
     ///     let bump = guard.scope();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
@@ -171,7 +171,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
         panic_on_error(BumpScopeGuard::from_bump_scope(scope))
     }
@@ -188,7 +188,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.try_begin_scope()?;
+    ///     let mut guard = bump.try_mut_begin_scope()?;
     ///     let bump = guard.scope();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
@@ -200,7 +200,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
-    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
         BumpScopeGuard::from_bump_scope(scope)
     }

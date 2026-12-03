@@ -9,9 +9,9 @@ use bump_scope_core::{
 
 use crate::{Bump, BumpScope, error_mode::ErrorMode};
 
-/// Returned from [`BumpScope::begin_scope`].
+/// Returned from [`BumpScope::mut_begin_scope`].
 ///
-/// [`BumpScope::begin_scope`]: crate::BumpScope::begin_scope
+/// [`BumpScope::mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 #[must_use]
 pub struct BumpScopeGuard<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     core: CoreBumpScopeGuard<'a, C, A>,
@@ -38,13 +38,13 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
 
     #[inline(always)]
     pub(crate) fn from_bump<E: ErrorMode>(scope: &'a mut Bump<C, A>) -> Result<Self, E> {
-        let core = scope.as_mut().begin_scope()?;
+        let core = scope.as_mut().mut_begin_scope()?;
         Ok(Self { core })
     }
 
     #[inline(always)]
     pub(crate) fn from_bump_scope<E: ErrorMode>(scope: &'a mut BumpScope<'_, C, A>) -> Result<Self, E> {
-        let core = scope.as_mut().begin_scope()?;
+        let core = scope.as_mut().mut_begin_scope()?;
         Ok(Self { core })
     }
 
