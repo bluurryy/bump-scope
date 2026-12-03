@@ -7,7 +7,7 @@ use core::{
 };
 
 use crate::{
-    BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
+    BumpScopeGuardMut, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
@@ -66,8 +66,8 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
-    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        BumpScopeGuard::new(self)
+    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
+        BumpScopeGuardMut::new(self)
     }
 
     /// See [`BumpScope::scoped_with_config`].

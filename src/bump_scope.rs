@@ -16,7 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuard, MutBumpAllocator, NoDrop,
+    BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuardMut, MutBumpAllocator, NoDrop,
     traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
     util::{transmute_mut, transmute_ref, transmute_value},
 };
@@ -26,14 +26,14 @@ use crate::error_mode::panic_on_error;
 
 /// A bump allocation scope.
 ///
-/// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuard` or `scoped` closure.
+/// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuardMut` or `scoped` closure.
 ///
 /// This type is provided as a parameter to the closure of [`scoped`], or created
-/// by [`BumpScopeGuard::scope`]. A [`Bump`] can also be turned into a `BumpScope` using
+/// by [`BumpScopeGuardMut::scope`]. A [`Bump`] can also be turned into a `BumpScope` using
 /// [`as_bump_scope`].
 ///
 /// [`scoped`]: crate::BumpScope::scoped
-/// [`BumpScopeGuard::scope`]: crate::BumpScopeGuard::scope
+/// [`BumpScopeGuardMut::scope`]: crate::BumpScopeGuardMut::scope
 /// [`Bump`]: crate::Bump
 /// [`as_bump_scope`]: crate::AsBumpScope::as_bump_scope
 /// [`reset`]: crate::Bump::reset
@@ -171,9 +171,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuardMut<'_, C, A> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
-        panic_on_error(BumpScopeGuard::from_bump_scope(scope))
+        panic_on_error(BumpScopeGuardMut::from_bump_scope(scope))
     }
 
     /// Creates a new child scope.
@@ -200,9 +200,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
-        BumpScopeGuard::from_bump_scope(scope)
+        BumpScopeGuardMut::from_bump_scope(scope)
     }
 }
 

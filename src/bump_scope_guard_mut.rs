@@ -3,7 +3,7 @@ use core::{alloc::Allocator, fmt::Debug};
 use alloc::alloc::Global;
 
 use bump_scope_core::{
-    BumpScopeGuard as CoreBumpScopeGuard,
+    BumpScopeGuardMut as CoreBumpScopeGuardMut,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
@@ -13,26 +13,26 @@ use crate::{Bump, BumpScope, error_mode::ErrorMode};
 ///
 /// [`BumpScope::mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 #[must_use]
-pub struct BumpScopeGuard<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    core: CoreBumpScopeGuard<'a, C, A>,
+pub struct BumpScopeGuardMut<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
+    core: CoreBumpScopeGuardMut<'a, C, A>,
 }
 
-impl<const C: BumpConfig, A: Allocator> Debug for BumpScopeGuard<'_, C, A> {
+impl<const C: BumpConfig, A: Allocator> Debug for BumpScopeGuardMut<'_, C, A> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         self.core.fmt(f)
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
+impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuardMut<'_, C, A> {
     #[inline(always)]
     fn drop(&mut self) {
         self.reset();
     }
 }
 
-impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
+impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
     #[inline(always)]
-    pub(crate) fn from_core(core: CoreBumpScopeGuard<'a, C, A>) -> Self {
+    pub(crate) fn from_core(core: CoreBumpScopeGuardMut<'a, C, A>) -> Self {
         Self { core }
     }
 

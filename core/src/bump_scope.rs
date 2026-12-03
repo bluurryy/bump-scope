@@ -6,7 +6,7 @@ use core::{
 };
 
 use crate::{
-    BumpClaimGuard, BumpScopeGuard, ErrorMode,
+    BumpClaimGuard, BumpScopeGuardMut, ErrorMode,
     checkpoint::Checkpoint,
     chunk_types::Chunk,
     config::{BumpConfig, config},
@@ -19,7 +19,7 @@ use crate::{
 
 /// A bump allocation scope.
 ///
-/// [`Bump`] and [`BumpScopeGuard`] dereference to this type.
+/// [`Bump`] and [`BumpScopeGuardMut`] dereference to this type.
 ///
 /// [`Bump`]: crate::Bump
 #[repr(transparent)]
@@ -82,7 +82,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// [claimed]: BumpScope::is_claimed
     #[inline(always)]
-    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
         self.raw.mut_begin_scope()
     }
 

@@ -7,7 +7,7 @@ use crate::{BumpScope, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 /// [`BumpScope::mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 #[repr(C)] // we put the hot field at the start
 #[must_use]
-pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {
+pub struct BumpScopeGuardMut<'a, const C: BumpConfig, A: Allocator> {
     parent: &'a mut RawBump<C, A>,
 
     // The `scope` already stores the parent chunk, so here we only
@@ -15,20 +15,20 @@ pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {
     checkpoint: NonZeroUsize,
 }
 
-impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
+impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuardMut<'_, C, A> {
     #[inline(always)]
     fn drop(&mut self) {
         self.reset();
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuard<'_, C, A> {
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuardMut<'_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.parent.stats().debug_format("BumpScopeGuard", f)
+        self.parent.stats().debug_format("BumpScopeGuardMut", f)
     }
 }
 
-impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
+impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
     #[inline(always)]
     pub(crate) fn new<E: ErrorMode>(parent: &'a mut RawBump<C, A>) -> Result<Self, E> {
         parent.make_allocated::<E>()?;
