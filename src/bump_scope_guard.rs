@@ -51,7 +51,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         Self { core }
     }
 
-    /// Returns a new `BumpScope`.
+    /// Returns the `BumpScope` by value.
     #[inline(always)]
     pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
         self.core.scope_by_value().into()

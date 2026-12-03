@@ -55,7 +55,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         })
     }
 
-    /// Returns a new `BumpScope`.
+    /// Returns the `BumpScope` by value.
     pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
         let scope = BumpScope::from_raw_mut(&mut self.scope);
 
