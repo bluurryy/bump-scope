@@ -15,7 +15,8 @@ use crate::{BumpScope, BumpScopeGuard};
 
 #[cfg(feature = "panic-on-alloc")]
 use crate::error_mode::panic_on_error;
-// For docs.
+
+/// For docs.
 #[allow(unused_imports)]
 use crate::traits::*;
 

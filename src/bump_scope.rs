@@ -222,19 +222,24 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope::{Bump, extra};
+    /// use bump_scope::{Bump, MutBumpAllocator, extra};
     ///
     /// let bump: Bump = Bump::new();
     /// let vec1: Vec<u8, _> = extra::vec![in &bump; 1, 2, 3];
     /// let vec2: Vec<u8, _> = extra::vec![in &bump; 4, 5, 6];
     ///
+    /// // you can use `claim` to enter scopes
     /// bump.claim().scoped(|bump| {
     ///     // ...
     ///     # _ = bump;
     /// });
     ///
+    /// // or to use methods from `MutBumpAllocator`
+    /// let vec3: &[u8] = bump.claim().mut_alloc_iter([7, 8, 9]).into_ref();
+    ///
     /// assert_eq!(vec1, [1, 2, 3]);
     /// assert_eq!(vec2, [4, 5, 6]);
+    /// assert_eq!(vec3, [7, 8, 9]);
     /// ```
     ///
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
