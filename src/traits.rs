@@ -1525,7 +1525,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
 
     /// Allocate a `str` from format arguments.
     ///
-    /// If you have a `&mut self` you can use [`try_mut_alloc_fmt`](MutBumpAllocator::try_mut_alloc_fmt)
+    /// If you have a `&mut self` you can use [`mut_try_alloc_fmt`](MutBumpAllocator::mut_try_alloc_fmt)
     /// instead for better performance.
     ///
     /// # Config
@@ -1688,7 +1688,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     ///
     /// If the string contains a `'\0'` then the `CStr` will stop at the first `'\0'`.
     ///
-    /// If you have a `&mut self` you can use [`try_mut_alloc_cstr_fmt`](MutBumpAllocator::try_mut_alloc_cstr_fmt)
+    /// If you have a `&mut self` you can use [`mut_try_alloc_cstr_fmt`](MutBumpAllocator::mut_try_alloc_cstr_fmt)
     /// instead for better performance.
     ///
     /// # Config
@@ -1755,7 +1755,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
 
     /// Allocate elements of an iterator into a slice.
     ///
-    /// If you have a `&mut self` you can get somewhat better performance by using [`try_mut_alloc_iter`].
+    /// If you have a `&mut self` you can get somewhat better performance by using [`mut_try_alloc_iter`].
     ///
     /// # Config
     /// When shrinking is turned off using [`shrinks(false)`][shrinks] then this may allocate
@@ -1776,7 +1776,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     ///
-    /// [`try_mut_alloc_iter`]: MutBumpAllocator::try_mut_alloc_iter
+    /// [`mut_try_alloc_iter`]: MutBumpAllocator::mut_try_alloc_iter
     #[inline(always)]
     fn try_alloc_iter<T>(&self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
         let boxed = self.imp_alloc_iter(iter)?;
@@ -1876,7 +1876,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     ///
     /// This can be more performant than allocating `T` after the fact, as `Result<T, E>` may be constructed in the bump allocators memory instead of on the stack and then copied over.
     ///
-    /// There is also [`try_mut_alloc_try_with`], optimized for a mutable reference.
+    /// There is also [`mut_try_alloc_try_with`], optimized for a mutable reference.
     ///
     /// # Errors
     /// Errors if the allocation fails.
@@ -1901,7 +1901,7 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     ///
-    /// [`try_mut_alloc_try_with`]: MutBumpAllocator::try_mut_alloc_try_with
+    /// [`mut_try_alloc_try_with`]: MutBumpAllocator::mut_try_alloc_try_with
     #[inline(always)]
     fn try_alloc_try_with<T, E>(
         &self,
@@ -2135,14 +2135,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     /// use bump_scope::{Bump, MutBumpAllocator};
     /// let mut bump: Bump = Bump::new();
     ///
-    /// let slice = bump.try_mut_alloc_iter([1, 2, 3])?.into_ref();
+    /// let slice = bump.mut_try_alloc_iter([1, 2, 3])?.into_ref();
     /// assert_eq!(slice, [1, 2, 3]);
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     ///
     /// [`try_alloc_iter`]: BumpAllocator::alloc_iter
     #[inline(always)]
-    fn try_mut_alloc_iter<T>(
+    fn mut_try_alloc_iter<T>(
         &mut self,
         iter: impl IntoIterator<Item = T>,
     ) -> Result<BumpAllocation<[T], &Self>, AllocError> {
@@ -2203,7 +2203,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     ///
     /// let one = 1;
     /// let two = 2;
-    /// let string = bump.try_mut_alloc_fmt(format_args!("{one} + {two} = {}", one + two))?.into_ref();
+    /// let string = bump.mut_try_alloc_fmt(format_args!("{one} + {two} = {}", one + two))?.into_ref();
     ///
     /// assert_eq!(string, "1 + 2 = 3");
     /// # Ok::<(), ::core::alloc::AllocError>(())
@@ -2211,7 +2211,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     ///
     /// [`try_alloc_fmt`]: BumpAllocator::try_alloc_fmt
     #[inline(always)]
-    fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
+    fn mut_try_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
         let boxed = self.imp_mut_alloc_fmt(args)?;
         Ok(BumpAllocation(boxed))
     }
@@ -2274,17 +2274,17 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     ///
     /// let one = 1;
     /// let two = 2;
-    /// let string = bump.try_mut_alloc_cstr_fmt(format_args!("{one} + {two} = {}", one + two))?.into_ref();
+    /// let string = bump.mut_try_alloc_cstr_fmt(format_args!("{one} + {two} = {}", one + two))?.into_ref();
     /// assert_eq!(string, c"1 + 2 = 3");
     ///
-    /// let one = bump.try_mut_alloc_cstr_fmt(format_args!("{one}\0{two}"))?.into_ref();
+    /// let one = bump.mut_try_alloc_cstr_fmt(format_args!("{one}\0{two}"))?.into_ref();
     /// assert_eq!(one, c"1");
     /// # Ok::<(), ::core::alloc::AllocError>(())
     /// ```
     ///
     /// [`try_alloc_cstr_fmt`]: BumpAllocator::try_alloc_cstr_fmt
     #[inline(always)]
-    fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
+    fn mut_try_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
         self.imp_mut_alloc_cstr_fmt(args)
     }
 
@@ -2357,7 +2357,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     /// {
     ///     let mut guard = bump.try_begin_scope()?;
     ///     let mut bump = guard.scope();
-    ///     let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) })?.map(|a| a.into_boxu());
+    ///     let result = bump.mut_try_alloc_try_with(|| -> Result<i32, i32> { Ok(123) })?.map(|a| a.into_boxu());
     ///     assert_eq!(bump.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
     ///     assert_eq!(*result.unwrap(), 123);
     /// }
@@ -2371,7 +2371,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     /// {
     ///     let mut guard = bump.try_begin_scope()?;
     ///     let mut bump = guard.scope();
-    ///     let result = bump.try_mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) })?.map(|a| a.into_boxu());
+    ///     let result = bump.mut_try_alloc_try_with(|| -> Result<i32, i32> { Err(123) })?.map(|a| a.into_boxu());
     ///     assert_eq!(bump.allocated(), 0);
     ///     assert_eq!(result.unwrap_err(), 123);
     /// }
@@ -2380,7 +2380,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
     ///
     /// [`try_alloc_try_with`]: BumpAllocator::try_alloc_try_with
     #[inline(always)]
-    fn try_mut_alloc_try_with<T, E>(
+    fn mut_try_alloc_try_with<T, E>(
         &mut self,
         f: impl FnOnce() -> Result<T, E>,
     ) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError> {
