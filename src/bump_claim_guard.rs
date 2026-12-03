@@ -134,6 +134,11 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for BumpClaimGuard<
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {
     const CONFIG: BumpConfig = C;
     type BaseAllocator = A;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        self.core.allocator()
+    }
 }
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpClaimGuard<'_, 'a, C, A> {}
 unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {}

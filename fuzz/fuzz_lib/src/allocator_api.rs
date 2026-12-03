@@ -7,7 +7,7 @@ use std::{
 
 use arbitrary::{Arbitrary, Unstructured};
 use bump_scope::{
-    Bump,
+    Bump, BumpAllocator,
     config::{BumpConfig, BumpConfigBuilder},
 };
 use core::fmt::Debug;

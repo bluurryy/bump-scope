@@ -147,6 +147,11 @@ impl BumpAllocatorPrivate for Unmanaged<'_> {
 unsafe impl BumpAllocator for Unmanaged<'_> {
     const CONFIG: BumpConfig = DEFAULT_BUMP_CONFIG;
     type BaseAllocator = Self;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        &Unmanaged(PhantomData)
+    }
 }
 
 unsafe impl<'a> BumpAllocatorScope<'a> for Unmanaged<'a> {}

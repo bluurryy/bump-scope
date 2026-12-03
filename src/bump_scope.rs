@@ -258,12 +258,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
         unsafe { transmute_value(self.core.stats()) }
     }
 
-    /// Returns a reference to the base allocator.
-    #[must_use]
-    pub fn allocator(&self) -> &A {
-        self.core.allocator()
-    }
-
     /// Converts this `&mut BumpScope` into an owned `BumpScope`.
     ///
     /// Allocates a chunk if none has been allocated yet.
@@ -576,6 +570,11 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for BumpScope<'_, C
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {
     const CONFIG: BumpConfig = C;
     type BaseAllocator = A;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        self.core.allocator()
+    }
 }
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {}
 unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpScope<'_, C, A> {}

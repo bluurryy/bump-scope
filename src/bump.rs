@@ -734,13 +734,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         self.core.stats()
     }
 
-    /// Forwards to [`BumpScope::allocator`].
-    #[must_use]
-    #[inline(always)]
-    pub fn allocator(&self) -> &A {
-        self.core.allocator()
-    }
-
     /// Converts this `Bump` into a raw pointer.
     ///
     /// ```
@@ -890,6 +883,11 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for Bump<C, A> {
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
     const CONFIG: BumpConfig = C;
     type BaseAllocator = A;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        self.core.allocator()
+    }
 }
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a Bump<C, A> {}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a mut Bump<C, A> {}

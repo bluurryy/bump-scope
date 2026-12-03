@@ -694,6 +694,10 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     /// The allocator used to allocate chunks.
     type BaseAllocator: Allocator;
 
+    /// Returns a reference to the base allocator.
+    #[must_use]
+    fn allocator(&self) -> &Self::BaseAllocator;
+
     /// Allocate an object.
     ///
     /// # Panics
@@ -2048,10 +2052,20 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
 unsafe impl<T: BumpAllocator> BumpAllocator for &T {
     const CONFIG: BumpConfig = T::CONFIG;
     type BaseAllocator = T::BaseAllocator;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        T::allocator(self)
+    }
 }
 unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {
     const CONFIG: BumpConfig = T::CONFIG;
     type BaseAllocator = T::BaseAllocator;
+
+    #[inline]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        T::allocator(self)
+    }
 }
 
 /// A bump allocator scope.
