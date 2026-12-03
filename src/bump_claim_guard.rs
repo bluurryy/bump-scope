@@ -1,6 +1,7 @@
 use core::{
-    alloc::Allocator,
-    ops::{Deref, DerefMut},
+    alloc::{AllocError, Allocator, Layout},
+    ops::Deref,
+    ptr::NonNull,
 };
 
 use alloc::alloc::Global;
@@ -10,8 +11,10 @@ use bump_scope_core::{
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
-use crate::BumpScope;
+use crate::{BumpScope, BumpScopeGuard};
 
+#[cfg(feature = "panic-on-alloc")]
+use crate::error_mode::panic_on_error;
 // For docs.
 #[allow(unused_imports)]
 use crate::traits::*;
@@ -20,6 +23,18 @@ use crate::traits::*;
 #[must_use]
 pub struct BumpClaimGuard<'b, 'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     core: CoreBumpClaimGuard<'b, 'a, C, A>,
+}
+
+impl<'b, 'a, const C: BumpConfig, A: Allocator> From<CoreBumpClaimGuard<'b, 'a, C, A>> for BumpClaimGuard<'b, 'a, C, A> {
+    fn from(core: CoreBumpClaimGuard<'b, 'a, C, A>) -> Self {
+        Self { core }
+    }
+}
+
+impl<'b, 'a, const C: BumpConfig, A: Allocator> From<BumpClaimGuard<'b, 'a, C, A>> for CoreBumpClaimGuard<'b, 'a, C, A> {
+    fn from(value: BumpClaimGuard<'b, 'a, C, A>) -> Self {
+        value.core
+    }
 }
 
 impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpClaimGuard<'_, 'a, C, A> {
@@ -31,17 +46,72 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpClaimGuard<'_, 'a, C, 
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> DerefMut for BumpClaimGuard<'_, '_, C, A> {
-    #[inline(always)]
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        (&mut *self.core).into()
-    }
-}
-
 impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
     #[inline(always)]
     pub(crate) fn new(original: &'b BumpScope<'a, C, A>) -> Self {
         let core = original.as_ref().claim();
         Self { core }
+    }
+
+    /// See [`BumpScope::scoped`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
+        let mut guard = self.begin_scope();
+        f(guard.scope())
+    }
+
+    /// See [`BumpScope::try_scoped`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
+        let mut guard = self.try_begin_scope()?;
+        Ok(f(guard.scope()))
+    }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+        BumpScopeGuard::from_core(panic_on_error(self.core.begin_scope()))
+    }
+
+    /// See [`BumpScope::try_begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        Ok(BumpScopeGuard::from_core(self.core.begin_scope()?))
+    }
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, '_, C, A> {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.core.allocate(layout)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { self.core.deallocate(ptr, layout) };
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.core.grow(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.core.grow_zeroed(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.core.shrink(ptr, old_layout, new_layout) }
     }
 }

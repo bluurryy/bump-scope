@@ -32,6 +32,11 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
 
 impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[inline(always)]
+    pub(crate) fn from_core(core: CoreBumpScopeGuard<'a, C, A>) -> Self {
+        Self { core }
+    }
+
+    #[inline(always)]
     pub(crate) fn from_bump<E: ErrorMode>(scope: &'a mut Bump<C, A>) -> Result<Self, E> {
         let core = scope.as_mut().begin_scope()?;
         Ok(Self { core })

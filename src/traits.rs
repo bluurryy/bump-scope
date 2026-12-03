@@ -18,7 +18,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    Bump, BumpAllocation, BumpScope, Checkpoint, Unmanaged,
+    Bump, BumpAllocation, BumpClaimGuard, BumpScope, Checkpoint, Unmanaged,
     bump_allocation::IntoRef,
     containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
@@ -711,6 +711,14 @@ impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for Bump<C, A> {
     }
 }
 impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for BumpScope<'_, C, A> {
+    const CONFIG: BumpConfig = C;
+
+    fn core(&self) -> &impl CoreBumpScopeTrait {
+        let core: &CoreBumpScope<C, A> = self.as_ref();
+        core
+    }
+}
+impl<A: Allocator, const C: BumpConfig> BumpAllocatorPrivate for BumpClaimGuard<'_, '_, C, A> {
     const CONFIG: BumpConfig = C;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
@@ -2134,6 +2142,7 @@ unsafe impl<T: BumpAllocator> BumpAllocator for &T {}
 unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {}
 unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for Bump<C, A> {}
 unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for BumpScope<'_, C, A> {}
+unsafe impl<A: Allocator, const C: BumpConfig> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {}
 unsafe impl BumpAllocator for Unmanaged<'_> {}
 
 /// A bump allocator scope.
@@ -2161,6 +2170,7 @@ unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut T {}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a Bump<C, A> {}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a mut Bump<C, A> {}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {}
+unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpClaimGuard<'_, 'a, C, A> {}
 unsafe impl<'a> BumpAllocatorScope<'a> for Unmanaged<'a> {}
 
 /// Provides optimized `alloc` methods that require exclusive access.
@@ -2465,6 +2475,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
 unsafe impl<T: MutBumpAllocator> MutBumpAllocator for &mut T {}
 unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for Bump<C, A> {}
 unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpScope<'_, C, A> {}
+unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {}
 
 /// A shorthand for <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
 #[expect(private_bounds, clippy::missing_safety_doc)]

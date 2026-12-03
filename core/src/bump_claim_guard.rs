@@ -1,10 +1,11 @@
 use core::{
-    alloc::Allocator,
-    ops::{Deref, DerefMut},
+    alloc::{AllocError, Allocator, Layout},
+    ops::Deref,
+    ptr::NonNull,
 };
 
 use crate::{
-    BumpScope,
+    BumpScope, BumpScopeGuard, ErrorMode,
     chunk_types::Chunk,
     config::{BumpConfig, config},
 };
@@ -33,13 +34,6 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpClaimGuard<'_, 'a, C, 
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> DerefMut for BumpClaimGuard<'_, '_, C, A> {
-    #[inline(always)]
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.claimant
-    }
-}
-
 impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
     #[inline(always)]
     pub(crate) fn new(original: &'b BumpScope<'a, C, A>) -> Self {
@@ -55,10 +49,49 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
 
         Self { claimant, original }
     }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.claimant.raw.begin_scope()
+    }
 }
 
 #[cold]
 #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
 fn already_claimed() {
     panic!("bump allocator is already claimed");
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, '_, C, A> {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.raw.allocate(layout)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { self.raw.deallocate(ptr, layout) };
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.raw.grow(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.raw.grow_zeroed(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.raw.shrink(ptr, old_layout, new_layout) }
+    }
 }
