@@ -9,7 +9,7 @@ use std::{
 use alloc::alloc::Global;
 use bump_scope_core::config::{BumpConfig, DEFAULT_BUMP_CONFIG};
 
-use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope};
+use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuard};
 
 /// A pool of bump allocators.
 ///
@@ -314,5 +314,35 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpPoolGuard<'_, C, A> {
     fn drop(&mut self) {
         let bump = unsafe { ManuallyDrop::take(&mut self.bump) };
         self.pool.lock().push(bump);
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A> {
+    /// See [`BumpScope::scoped`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
+        self.bump.scoped(f)
+    }
+
+    /// See [`BumpScope::try_scoped`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
+        self.bump.try_scoped(f)
+    }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+        self.bump.begin_scope()
+    }
+
+    /// See [`BumpScope::try_begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        self.bump.try_begin_scope()
     }
 }
