@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** The slice provided to `alloc_uninit_slice_for` no longer has to have the same element type as the allocated slice
 - **Breaking:** Change `Box`'s `OwnedSlice` implementation to use `BoxedArrayIntoIter` as its `Take` type
 - **Breaking:** Rename `alloc_*_mut` to `mut_alloc_*`
+- **Breaking:** Rename `BumpScopeGuard`'s `.scope()` to `.scope_by_value()`
 - <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators don't benefit from that, and it leads to wasted space.</details>
 
 ### Removed

@@ -51,6 +51,12 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         Self { core }
     }
 
+    /// Returns a new `BumpScope`.
+    #[inline(always)]
+    pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
+        self.core.scope_by_value().into()
+    }
+
     /// See [`BumpScope::scoped`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]

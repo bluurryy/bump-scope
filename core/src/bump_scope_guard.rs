@@ -55,6 +55,14 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         })
     }
 
+    /// Returns a new `BumpScope`.
+    pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
+        let scope = BumpScope::from_raw_mut(&mut self.scope);
+
+        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
+        unsafe { scope.clone_unchecked() }
+    }
+
     /// FIXME: remove this again?
     pub fn as_scope(&self) -> &BumpScope<'_, C, A> {
         BumpScope::from_raw_ref(&self.scope)
