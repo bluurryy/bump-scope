@@ -24,7 +24,7 @@ use crate::{
 /// [`Bump`]: crate::Bump
 #[repr(transparent)]
 pub struct BumpScope<'a, const C: BumpConfig, A> {
-    pub(crate) raw: RawBump<C, A>,
+    raw: RawBump<C, A>,
     marker: PhantomData<&'a ()>,
 }
 
@@ -50,6 +50,11 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
     #[inline(always)]
     pub(crate) fn set_chunk(&self, chunk: Chunk<C>) {
         self.raw.chunk.set(chunk);
+    }
+
+    #[inline(always)]
+    pub(crate) fn align_to(&self, align: usize) {
+        self.raw.align_to(align);
     }
 }
 

@@ -114,7 +114,7 @@ use crate::error_mode::panic_on_error;
 ///
 #[repr(transparent)]
 pub struct Bump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    pub(crate) core: CoreBump<C, A>,
+    core: CoreBump<C, A>,
 }
 
 /// There is no aliasing.

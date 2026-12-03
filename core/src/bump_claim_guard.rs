@@ -54,7 +54,7 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
     pub fn begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.claimant.raw.begin_scope()
+        self.claimant.begin_scope()
     }
 }
 
@@ -67,22 +67,22 @@ fn already_claimed() {
 unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, '_, C, A> {
     #[inline(always)]
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.raw.allocate(layout)
+        self.claimant.allocate(layout)
     }
 
     #[inline(always)]
     unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-        unsafe { self.raw.deallocate(ptr, layout) };
+        unsafe { self.claimant.deallocate(ptr, layout) };
     }
 
     #[inline(always)]
     fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.raw.allocate_zeroed(layout)
+        self.claimant.allocate_zeroed(layout)
     }
 
     #[inline(always)]
     unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.raw.grow(ptr, old_layout, new_layout) }
+        unsafe { self.claimant.grow(ptr, old_layout, new_layout) }
     }
 
     #[inline(always)]
@@ -92,11 +92,11 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
         old_layout: Layout,
         new_layout: Layout,
     ) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.raw.grow_zeroed(ptr, old_layout, new_layout) }
+        unsafe { self.claimant.grow_zeroed(ptr, old_layout, new_layout) }
     }
 
     #[inline(always)]
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.raw.shrink(ptr, old_layout, new_layout) }
+        unsafe { self.claimant.shrink(ptr, old_layout, new_layout) }
     }
 }

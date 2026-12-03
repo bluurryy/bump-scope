@@ -46,6 +46,20 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
     pub(crate) fn set_chunk(&self, chunk: Chunk<C>) {
         self.chunk.set(chunk);
     }
+
+    #[inline(always)]
+    pub(crate) fn align_to(&self, align: usize) {
+        assert!(align.is_power_of_two() && align <= 16);
+
+        if align > config!(min_align) {
+            // a dummy chunk is always aligned
+            if let Some(chunk) = self.chunk().as_allocated() {
+                let pos = chunk.pos().addr().get();
+                let addr = align_pos(config!(upwards), align, pos);
+                unsafe { chunk.set_pos_addr(addr) };
+            }
+        }
+    }
 }
 
 /// # Scopes
@@ -68,7 +82,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         // which is aligned to the current `min_align`.
         let mut guard = self.begin_scope()?;
         let scope = guard.scope();
-        scope.raw.align_to(config!(NEW_C, min_align));
+        scope.align_to(config!(NEW_C, min_align));
         Ok(f(unsafe { scope.change_config_unchecked() }))
     }
 }
@@ -308,20 +322,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
                 Ok(())
             }
             ChunkKind::Allocated(_) => Ok(()),
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn align_to(&self, align: usize) {
-        assert!(align.is_power_of_two() && align <= 16);
-
-        if align > config!(min_align) {
-            // a dummy chunk is always aligned
-            if let Some(chunk) = self.chunk().as_allocated() {
-                let pos = chunk.pos().addr().get();
-                let addr = align_pos(config!(upwards), align, pos);
-                unsafe { chunk.set_pos_addr(addr) };
-            }
         }
     }
 }
