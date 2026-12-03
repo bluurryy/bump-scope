@@ -56,6 +56,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     }
 
     /// Returns the `BumpScope` by value.
+    #[inline(always)]
     pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
         let scope = BumpScope::from_raw_mut(&mut self.scope);
 
@@ -63,7 +64,8 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         unsafe { scope.clone_unchecked() }
     }
 
-    /// FIXME: remove this again?
+    /// Returns a reference to the `BumpScope`.
+    #[inline(always)]
     pub fn as_scope(&self) -> &BumpScope<'_, C, A> {
         BumpScope::from_raw_ref(&self.scope)
     }
