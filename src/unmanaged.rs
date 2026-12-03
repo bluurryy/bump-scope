@@ -137,13 +137,16 @@ impl CoreBumpScopeTrait for Unmanaged<'_> {
 }
 
 impl BumpAllocatorPrivate for Unmanaged<'_> {
-    const CONFIG: BumpConfig = DEFAULT_BUMP_CONFIG;
+    const CONFIG_PRIVATE: BumpConfig = DEFAULT_BUMP_CONFIG;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
         self
     }
 }
 
-unsafe impl BumpAllocator for Unmanaged<'_> {}
+unsafe impl BumpAllocator for Unmanaged<'_> {
+    const CONFIG: BumpConfig = DEFAULT_BUMP_CONFIG;
+    type BaseAllocator = Self;
+}
 
 unsafe impl<'a> BumpAllocatorScope<'a> for Unmanaged<'a> {}

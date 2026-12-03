@@ -33,7 +33,7 @@ use crate::error_mode::panic_on_error;
 
 macro_rules! config {
     ($name:ident) => {
-        const { ::bump_scope_core::config::read::$name(<Self as BumpAllocatorPrivate>::CONFIG) }
+        const { ::bump_scope_core::config::read::$name(<Self as BumpAllocatorPrivate>::CONFIG_PRIVATE) }
     };
 }
 
@@ -209,7 +209,7 @@ impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<'_,
 }
 
 pub(crate) trait BumpAllocatorPrivate: Allocator + Sized {
-    const CONFIG: BumpConfig;
+    const CONFIG_PRIVATE: BumpConfig;
 
     fn core(&self) -> &impl CoreBumpScopeTrait;
 
@@ -618,14 +618,14 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + Sized {
     }
 }
 impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &A {
-    const CONFIG: BumpConfig = A::CONFIG;
+    const CONFIG_PRIVATE: BumpConfig = A::CONFIG_PRIVATE;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
         A::core(self)
     }
 }
 impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
-    const CONFIG: BumpConfig = A::CONFIG;
+    const CONFIG_PRIVATE: BumpConfig = A::CONFIG_PRIVATE;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
         A::core(self)
@@ -688,6 +688,12 @@ impl<T: BumpAllocatorPrivate> Sealed for T {}
 #[expect(private_bounds)]
 #[cfg_attr(feature = "nightly", doc(notable_trait(color = "green")))]
 pub unsafe trait BumpAllocator: Allocator + Sealed {
+    /// The bump allocator configuration.
+    const CONFIG: BumpConfig;
+
+    /// The allocator used to allocate chunks.
+    type BaseAllocator: Allocator;
+
     /// Allocate an object.
     ///
     /// # Panics
@@ -2039,8 +2045,14 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
         self.core().reserve(additional)
     }
 }
-unsafe impl<T: BumpAllocator> BumpAllocator for &T {}
-unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {}
+unsafe impl<T: BumpAllocator> BumpAllocator for &T {
+    const CONFIG: BumpConfig = T::CONFIG;
+    type BaseAllocator = T::BaseAllocator;
+}
+unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {
+    const CONFIG: BumpConfig = T::CONFIG;
+    type BaseAllocator = T::BaseAllocator;
+}
 
 /// A bump allocator scope.
 ///

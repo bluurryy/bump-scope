@@ -879,7 +879,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
 impl<const C: BumpConfig, A: Allocator> AllocatorNightly for Bump<C, A> {}
 
 impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for Bump<C, A> {
-    const CONFIG: BumpConfig = C;
+    const CONFIG_PRIVATE: BumpConfig = C;
 
     fn core(&self) -> &impl CoreBumpScopeTrait {
         let core: &CoreBump<C, A> = self.as_ref();
@@ -887,7 +887,10 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for Bump<C, A> {
     }
 }
 
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
+    const CONFIG: BumpConfig = C;
+    type BaseAllocator = A;
+}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a Bump<C, A> {}
 unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for &'a mut Bump<C, A> {}
 unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for Bump<C, A> {}
