@@ -16,7 +16,8 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
+    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuard, BumpScopeGuardMut,
+    MutBumpAllocator,
     global_or_system::GlobalOrSystem,
     traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
     util::{config, transmute_mut, transmute_ref},
@@ -42,7 +43,7 @@ use crate::error_mode::panic_on_error;
 /// using the `alloc` methods of [`BumpAllocator`], which `Bump` implements.
 ///
 /// # Free memory using ...
-/// - scopes: [`scoped`], [`mut_begin_scope`], [`scoped_with_config`]
+/// - scopes: [`scoped`], [`begin_scope`], [`mut_begin_scope`], [`scoped_with_config`]
 /// - checkpoints: [`checkpoint`], [`reset_to`]
 /// - reset: [`reset`], [`reset_to_start`]
 ///
@@ -100,6 +101,7 @@ use crate::error_mode::panic_on_error;
 ///
 /// [`scoped`]: crate::BumpScope::scoped
 /// [`scoped_with_config`]: crate::BumpScope::scoped_with_config
+/// [`begin_scope`]: crate::BumpScope::begin_scope
 /// [`mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 ///
 /// [`checkpoint`]: crate::traits::BumpAllocator::checkpoint
@@ -579,6 +581,20 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
         let mut guard = self.try_mut_begin_scope()?;
         Ok(f(guard.scope()))
+    }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn begin_scope(&self) -> BumpScopeGuard<'_, C, A> {
+        BumpScopeGuard::from_core(panic_on_error(self.core.begin_scope()))
+    }
+
+    /// See [`BumpScope::try_begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        Ok(BumpScopeGuard::from_core(self.core.begin_scope()?))
     }
 
     /// See [`BumpScope::mut_begin_scope`].

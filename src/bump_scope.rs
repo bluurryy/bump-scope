@@ -16,7 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuardMut, MutBumpAllocator, NoDrop,
+    BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuard, BumpScopeGuardMut, MutBumpAllocator, NoDrop,
     traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
     util::{transmute_mut, transmute_ref, transmute_value},
 };
@@ -156,6 +156,55 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
+    /// let bump: Bump = Bump::new();
+    ///
+    /// {
+    ///     let bump = bump.begin_scope();
+    ///     bump.alloc_str("Hello, world!").into_ref();
+    ///     assert_eq!(bump.allocated(), 13);
+    /// }
+    ///
+    /// assert_eq!(bump.allocated(), 0);
+    /// ```
+    #[inline(always)]
+    #[cfg(feature = "panic-on-alloc")]
+    pub fn begin_scope(&self) -> BumpScopeGuard<'_, C, A> {
+        BumpScopeGuard::from_core(panic_on_error(self.core.begin_scope()))
+    }
+
+    /// Creates a new child scope.
+    ///
+    /// # Errors
+    /// Errors on allocation failure.
+    ///
+    /// # Examples
+    /// ```
+    /// # extern crate alloc;
+    /// use bump_scope::{Bump, BumpAllocator};
+    /// let bump: Bump = Bump::new();
+    ///
+    /// {
+    ///     let bump = bump.try_begin_scope()?;
+    ///     bump.alloc_str("Hello, world!").into_ref();
+    ///     assert_eq!(bump.allocated(), 13);
+    /// }
+    ///
+    /// assert_eq!(bump.allocated(), 0);
+    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// ```
+    #[inline(always)]
+    pub fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        Ok(BumpScopeGuard::from_core(self.core.begin_scope()?))
+    }
+
+    /// Creates a new child scope.
+    ///
+    /// # Panics
+    /// Panics on allocation failure.
+    ///
+    /// # Examples
+    /// ```
+    /// use bump_scope::{Bump, BumpAllocator};
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
@@ -179,7 +228,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// Creates a new child scope.
     ///
     /// # Errors
-    /// Panics on allocation failure.
+    /// Errors on allocation failure.
     ///
     /// # Examples
     /// ```

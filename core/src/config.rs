@@ -355,7 +355,7 @@ bit_fields! {
 
     /// Enables the [`claim`] api.
     ///
-    /// When this is `false`, calling `claim` will fail to compile.
+    /// When this is `false`, calling `begin_scope` or `claim` will fail to compile.
     ///
     /// [`claim`]: crate::BumpScope::claim
     claimable: bool {

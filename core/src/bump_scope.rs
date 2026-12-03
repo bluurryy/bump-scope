@@ -6,7 +6,7 @@ use core::{
 };
 
 use crate::{
-    BumpClaimGuard, BumpScopeGuardMut, ErrorMode,
+    BumpClaimGuard, BumpScopeGuard, BumpScopeGuardMut, ErrorMode,
     checkpoint::Checkpoint,
     chunk_types::Chunk,
     config::{BumpConfig, config},
@@ -36,6 +36,12 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
 
 /// # Private methods.
 impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
+    pub(crate) fn from_raw_ref(raw: &'a RawBump<C, A>) -> &'a Self {
+        // SAFETY: `BumpScope` is repr transparent over `RawBump`.
+        // The lifetime being the one of the reference is always valid.
+        unsafe { transmute_ref(raw) }
+    }
+
     pub(crate) fn from_raw_mut(raw: &'a mut RawBump<C, A>) -> &'a mut Self {
         // SAFETY: `BumpScope` is repr transparent over `RawBump`.
         // The lifetime being the one of the reference is always valid.
@@ -65,6 +71,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// # Errors
     /// Errors on allocation failure.
     ///
+    /// # Compile-Time Assertions
+    /// Fails to compile when not [`claimable`].
+    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
@@ -80,7 +89,36 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// assert_eq!(bump.allocated(), 0);
     /// ```
     ///
-    /// [claimed]: BumpScope::is_claimed
+    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+    #[inline(always)]
+    pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.raw.begin_scope()
+    }
+
+    /// Creates a new child scope.
+    ///
+    /// # Errors
+    /// Errors on allocation failure.
+    ///
+    /// # Compile-Time Assertions
+    /// Fails to compile when not [`claimable`].
+    ///
+    /// # Examples
+    /// ```
+    /// use bump_scope::{Bump, BumpAllocator};
+    /// let mut bump: Bump = Bump::new();
+    ///
+    /// {
+    ///     let mut guard = bump.mut_begin_scope();
+    ///     let bump = guard.scope();
+    ///     bump.alloc_str("Hello, world!").into_ref();
+    ///     assert_eq!(bump.allocated(), 13);
+    /// }
+    ///
+    /// assert_eq!(bump.allocated(), 0);
+    /// ```
+    ///
+    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     #[inline(always)]
     pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
         self.raw.mut_begin_scope()

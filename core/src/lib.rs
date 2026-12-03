@@ -188,12 +188,14 @@ mod polyfill;
 mod raw_bump;
 mod util;
 
+mod bump_scope_guard;
 pub mod config;
 pub mod stats;
 
 pub use bump::Bump;
 pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_scope::BumpScope;
+pub use bump_scope_guard::BumpScopeGuard;
 pub use bump_scope_guard_mut::BumpScopeGuardMut;
 pub use checkpoint::Checkpoint;
 pub use error_mode::ErrorMode;
