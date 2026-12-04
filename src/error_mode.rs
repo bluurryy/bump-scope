@@ -15,7 +15,6 @@ pub(crate) fn panic_on_error<T>(result: Result<T, !>) -> T {
 
 pub(crate) trait ErrorMode: CoreErrorMode + Sized {
     const FALLIBLE: bool;
-    fn unmanaged() -> Self;
     fn format_trait_error() -> Self;
     fn vec_reserve<T, A: Allocator>(vec: &mut Vec<T, A>, additional: usize) -> Result<(), Self>;
     fn vec_reserve_if_fallible<T, A: Allocator>(vec: &mut Vec<T, A>, additional: usize) -> Result<(), Self>;
@@ -24,11 +23,6 @@ pub(crate) trait ErrorMode: CoreErrorMode + Sized {
 #[cfg(feature = "panic-on-alloc")]
 impl ErrorMode for ! {
     const FALLIBLE: bool = false;
-
-    #[inline(always)]
-    fn unmanaged() -> Self {
-        panic::unmanaged();
-    }
 
     #[inline(always)]
     fn format_trait_error() -> Self {
@@ -52,11 +46,6 @@ impl ErrorMode for AllocError {
     const FALLIBLE: bool = true;
 
     #[inline(always)]
-    fn unmanaged() -> Self {
-        Self
-    }
-
-    #[inline(always)]
     fn format_trait_error() -> Self {
         Self
     }
@@ -73,13 +62,6 @@ impl ErrorMode for AllocError {
 }
 
 pub(crate) mod panic {
-    #[cold]
-    #[cfg(feature = "panic-on-alloc")]
-    #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub(crate) fn unmanaged() -> ! {
-        panic!("can't allocate on an `Unmanaged` allocator")
-    }
-
     #[cold]
     #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]

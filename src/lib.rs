@@ -289,7 +289,10 @@ pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
 pub use bump_scope_guard_mut::BumpScopeGuardMut;
 pub use no_drop::NoDrop;
-pub use traits::{AsBumpScope, BumpAllocator, BumpAllocatorScope, MutBumpAllocator, MutBumpAllocatorScope};
+pub use traits::{
+    AsBumpScope, BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged,
+    MutBumpAllocator, MutBumpAllocatorScope,
+};
 pub use unmanaged::Unmanaged;
 
 #[cfg(feature = "bytemuck")]

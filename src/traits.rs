@@ -16,7 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    Bump, BumpAllocation, BumpScope, Checkpoint,
+    Bump, BumpAllocation, BumpClaimGuard, BumpScope, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, Unmanaged,
     bump_allocation::IntoRef,
     containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
@@ -208,7 +208,7 @@ impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<'_,
     }
 }
 
-pub(crate) trait BumpAllocatorPrivate: Allocator + Sized {
+pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Sized {
     const CONFIG_PRIVATE: BumpConfig;
 
     fn core(&self) -> &impl CoreBumpScopeTrait;
@@ -687,7 +687,7 @@ impl<T: BumpAllocatorPrivate> Sealed for T {}
 /// [equivalent]: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#equivalent-allocators
 #[expect(private_bounds)]
 #[cfg_attr(feature = "nightly", doc(notable_trait(color = "green")))]
-pub unsafe trait BumpAllocator: Allocator + Sealed {
+pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
     /// The bump allocator configuration.
     const CONFIG: BumpConfig;
 
@@ -2087,7 +2087,10 @@ unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {
 /// }
 /// ```
 #[expect(private_bounds, clippy::missing_safety_doc)]
-pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator + BumpAllocatorPrivate {}
+pub unsafe trait BumpAllocatorScope<'a>:
+    BumpAllocator + BumpAllocatorScopeOrUnmanaged<'a> + BumpAllocatorPrivate
+{
+}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &T {}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut T {}
 
@@ -2396,6 +2399,60 @@ unsafe impl<T: MutBumpAllocator> MutBumpAllocator for &mut T {}
 #[expect(private_bounds, clippy::missing_safety_doc)]
 pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> + BumpAllocatorPrivate {}
 unsafe impl<'a, T: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for T {}
+
+mod bump_allocator_or_unmanaged {
+    use super::*;
+
+    pub(super) trait Sealed {}
+    impl<T: Sealed> Sealed for &T {}
+    impl<T: Sealed> Sealed for &mut T {}
+    impl Sealed for Unmanaged<'_> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuardMut<'_, C, A> {}
+}
+
+/// Either a [`BumpAllocator<'_>`] or [`Unmanaged<'_>`].
+#[expect(private_bounds, clippy::missing_safety_doc)]
+pub unsafe trait BumpAllocatorOrUnmanaged: Allocator + bump_allocator_or_unmanaged::Sealed {}
+unsafe impl<T: BumpAllocatorOrUnmanaged> BumpAllocatorOrUnmanaged for &T {}
+unsafe impl<T: BumpAllocatorOrUnmanaged> BumpAllocatorOrUnmanaged for &mut T {}
+unsafe impl BumpAllocatorOrUnmanaged for Unmanaged<'_> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for Bump<C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScope<'_, C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpClaimGuard<'_, '_, C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScopeGuard<'_, C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScopeGuardMut<'_, C, A> {}
+
+mod bump_allocator_scope_or_unmanaged {
+    use super::*;
+
+    pub(super) trait Sealed {}
+    impl<T: Sealed> Sealed for &T {}
+    impl<T: Sealed> Sealed for &mut T {}
+    impl Sealed for Unmanaged<'_> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for &'_ Bump<C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for &'_ mut Bump<C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuardMut<'_, C, A> {}
+}
+
+/// Either a [`BumpAllocatorScope<'a>`] or [`Unmanaged<'a>`].
+#[expect(private_bounds, clippy::missing_safety_doc)]
+pub unsafe trait BumpAllocatorScopeOrUnmanaged<'a>: Allocator + bump_allocator_scope_or_unmanaged::Sealed {}
+unsafe impl<'a, T: BumpAllocatorScopeOrUnmanaged<'a>> BumpAllocatorScopeOrUnmanaged<'a> for &T {}
+unsafe impl<'a, T: BumpAllocatorScopeOrUnmanaged<'a>> BumpAllocatorScopeOrUnmanaged<'a> for &mut T {}
+unsafe impl<'a> BumpAllocatorScopeOrUnmanaged<'a> for Unmanaged<'a> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for &'a Bump<C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for &'a mut Bump<C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScope<'a, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpClaimGuard<'_, 'a, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScopeGuard<'a, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScopeGuardMut<'a, C, A> {}
 
 /// Provides `as_bump_scope` to be generic over `Bump` and `BumpScope`.
 ///

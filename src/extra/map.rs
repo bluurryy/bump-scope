@@ -7,7 +7,7 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    BumpAllocator,
+    BumpAllocatorOrUnmanaged,
     destructure::destructure,
     error_mode::ErrorMode,
     extra::{imp_vec_extend, vec_remove_allocator_unchecked},
@@ -71,7 +71,7 @@ use crate::error_mode::panic_on_error;
 #[cfg(feature = "panic-on-alloc")]
 pub fn vec_map<T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Vec<U, A>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     panic_on_error(imp_vec_map(vec, f))
 }
@@ -132,7 +132,7 @@ where
 #[inline]
 pub fn vec_try_map<T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Result<Vec<U, A>, AllocError>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     imp_vec_map(vec, f)
 }
@@ -199,7 +199,7 @@ where
 #[cfg(feature = "panic-on-alloc")]
 pub fn boxed_slice_map<T, U, A>(boxed: Box<[T], A>, f: impl FnMut(T) -> U) -> Box<[U], A>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     vec_map(boxed.into_vec(), f).into_boxed_slice()
 }
@@ -269,7 +269,7 @@ where
 #[inline]
 pub fn boxed_slice_try_map<T, U, A>(boxed: Box<[T], A>, f: impl FnMut(T) -> U) -> Result<Box<[U], A>, AllocError>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     Ok(vec_try_map(boxed.into_vec(), f)?.into_boxed_slice())
 }
@@ -278,7 +278,7 @@ where
 fn imp_vec_map<E, T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Result<Vec<U, A>, E>
 where
     E: ErrorMode,
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     // FIXME: if align or size increases we could do a grow instead
     if T::IS_ZST || U::IS_ZST || T::ALIGN < U::ALIGN || T::SIZE < U::SIZE {
@@ -290,7 +290,7 @@ where
 
 fn vec_map_no_grow<T, U, A>(vec: Vec<T, A>, mut f: impl FnMut(T) -> U) -> Vec<U, A>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     struct DropGuard<T, U, A: Allocator> {
         ptr: *mut T,

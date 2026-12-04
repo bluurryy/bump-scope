@@ -41,11 +41,8 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    NoDrop, Unmanaged, VecU,
-    containers::BoxedSliceInitializer,
-    error_mode::ErrorMode,
-    traits::{BumpAllocator, BumpAllocatorPrivate, BumpAllocatorScope},
-    util::SizedTypeProperties,
+    BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged, NoDrop, Unmanaged, VecU, containers::BoxedSliceInitializer,
+    error_mode::ErrorMode, util::SizedTypeProperties,
 };
 
 pub use crate::owned_slice::{OwnedSlice, TakeOwnedSlice};
@@ -91,7 +88,7 @@ pub(crate) fn ptr_from_utf8(ptr: *mut [u8]) -> *mut str {
 /// Consumes and leaks the `Box`, returning a mutable reference, `&'a mut T`.
 ///
 /// Unlike [`Box::leak`] this function returns a mutable reference with the lifetime of the bump allocator scope.
-pub fn box_leak<'a, T: ?Sized, A: BumpAllocatorScope<'a>>(boxed: Box<T, A>) -> &'a mut T {
+pub fn box_leak<'a, T: ?Sized, A: BumpAllocatorScopeOrUnmanaged<'a>>(boxed: Box<T, A>) -> &'a mut T {
     // We can't use `Box::leak` here, since that requires a 'static Allocator.
     // SAFETY: The `BumpAllocatorScope<'a>` trait guarantees that allocations live for `'a`.
     unsafe { &mut *Box::into_raw_with_allocator(boxed).0 }
@@ -318,7 +315,7 @@ where
 #[must_use]
 pub fn boxed_slice_init_fill_iter<T, A>(boxed: Box<[MaybeUninit<T>], A>, iter: impl IntoIterator<Item = T>) -> Box<[T], A>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     let len = boxed.len();
     let mut vec = vec_from_uninit_boxed_slice(boxed);
@@ -424,7 +421,7 @@ where
 pub fn box_into_ref<'a, T, A>(boxed: Box<T, A>) -> &'a T
 where
     T: NoDrop + ?Sized,
-    A: BumpAllocatorScope<'a>,
+    A: BumpAllocatorScopeOrUnmanaged<'a>,
 {
     box_leak(boxed)
 }
@@ -436,7 +433,7 @@ where
 pub fn box_into_mut<'a, T, A>(boxed: Box<T, A>) -> &'a mut T
 where
     T: NoDrop + ?Sized,
-    A: BumpAllocatorScope<'a>,
+    A: BumpAllocatorScopeOrUnmanaged<'a>,
 {
     box_leak(boxed)
 }
@@ -537,14 +534,14 @@ where
 /// Turns a vector into a boxed slice without attempting to shrink the allocation.
 pub fn vec_into_boxed_slice_without_shrink<T, A>(vec: Vec<T, A>) -> Box<[T], A>
 where
-    A: BumpAllocator,
+    A: BumpAllocatorOrUnmanaged,
 {
     imp_vec_into_boxed_slice_without_shrink(vec)
 }
 
 pub(crate) fn imp_vec_into_boxed_slice_without_shrink<T, A>(vec: Vec<T, A>) -> Box<[T], A>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocatorOrUnmanaged,
 {
     let (ptr, len, _, alloc) = Vec::into_raw_parts_with_allocator(vec);
     let slice = ptr::slice_from_raw_parts_mut(ptr, len);

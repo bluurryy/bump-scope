@@ -6,7 +6,7 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    BumpAllocator,
+    BumpAllocatorOrUnmanaged,
     extra::{
         assert_char_boundary, box_empty_slice_in, box_empty_str_in, box_set_len, box_set_ptr, ptr_from_utf8,
         vec_replace_buffer,
@@ -56,7 +56,7 @@ use crate::{
 #[inline]
 pub fn vec_split_off<T, A>(vec: &mut Vec<T, A>, range: impl RangeBounds<usize>) -> Vec<T, A>
 where
-    A: BumpAllocator + Clone,
+    A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = vec.len();
     let ops::Range { start, end } = polyfill::slice::range(range, ..len);
@@ -194,7 +194,7 @@ where
 #[inline]
 pub fn boxed_slice_split_off<T, A>(boxed: &mut Box<[T], A>, range: impl RangeBounds<usize>) -> Box<[T], A>
 where
-    A: BumpAllocator + Clone,
+    A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = boxed.len();
     let ops::Range { start, end } = polyfill::slice::range(range, ..len);
@@ -307,7 +307,7 @@ where
 #[inline]
 pub fn boxed_str_split_off<A>(boxed: &mut Box<str, A>, range: impl RangeBounds<usize>) -> Box<str, A>
 where
-    A: BumpAllocator + Clone,
+    A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = boxed.len();
     let ops::Range { start, end } = polyfill::slice::range(range, ..len);
