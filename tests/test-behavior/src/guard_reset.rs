@@ -124,7 +124,7 @@ up_and_down! {
 
         // basic
         {
-            let mut scope = bump.mut_begin_scope();
+            let scope = bump.mut_begin_scope();
             scope.alloc_uninit::<[u8; 3]>().leak();
             assert_eq!(scope.allocated(), 3);
         }
@@ -133,7 +133,7 @@ up_and_down! {
 
         // scope allocated another chunk
         {
-            let mut scope = bump.mut_begin_scope();
+            let scope = bump.mut_begin_scope();
             allocate_another_chunk(&scope, 3);
             let first_chunk = scope.stats().small_to_big().next().unwrap().capacity();
             assert_eq!(scope.allocated(), first_chunk + 3);
