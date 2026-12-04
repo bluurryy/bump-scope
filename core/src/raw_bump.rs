@@ -7,7 +7,7 @@ use core::{
 };
 
 use crate::{
-    BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, allocator_impl,
+    BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
@@ -95,27 +95,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
 /// # Checkpoints and reset.
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    /// See [`BumpScope::checkpoint`].
-    #[must_use]
-    #[inline(always)]
-    pub(crate) fn checkpoint(&self) -> Checkpoint {
-        Checkpoint::new(self.chunk())
-    }
-
-    /// See [`BumpScope::reset_to`].
-    #[inline]
-    pub(crate) unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
-        // when the current bump allocator is neither const constructible nor claimable.
-        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy();
-
-        if unlikely(is_dummy_checkpoint) {
-            unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
-        } else {
-            unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) }
-        }
-    }
-
     /// # Safety
     ///
     /// All safety conditions of `reset_to` must be satisfied.
@@ -251,62 +230,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         Stats::from_raw_chunk(self.chunk())
     }
 
-    /// Returns a reference to the base allocator.
-    #[must_use]
-    #[inline(always)]
-    pub fn allocator(&self) -> &A {
-        &self.allocator
-    }
-
-    /// See [`BumpScope::reserve`].
-    pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        let chunk = self.chunk();
-
-        match chunk.kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
-            ChunkKind::ConstConstructed => {
-                let Ok(layout) = Layout::from_size_align(additional, 1) else {
-                    return Err(E::capacity_overflow());
-                };
-
-                let allocator = self.allocator();
-                let size = ChunkSizeCapacityFirst(layout);
-                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
-                self.set_chunk(Chunk::from_allocated(chunk));
-                Ok(())
-            }
-            ChunkKind::Allocated(mut chunk) => {
-                let mut additional = additional;
-
-                if let Some(rest) = additional.checked_sub(chunk.remaining()) {
-                    additional = rest;
-                } else {
-                    return Ok(());
-                }
-
-                while let Some(next) = chunk.next() {
-                    chunk = next;
-
-                    if let Some(rest) = additional.checked_sub(chunk.capacity()) {
-                        additional = rest;
-                    } else {
-                        return Ok(());
-                    }
-                }
-
-                if additional == 0 {
-                    return Ok(());
-                }
-
-                let Ok(layout) = Layout::from_size_align(additional, 1) else {
-                    return Err(E::capacity_overflow());
-                };
-
-                AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
-            }
-        }
-    }
-
     /// # Safety
     ///
     /// The caller must ensure that `self` isn't used while the clone is usable.
@@ -330,85 +253,21 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
             ChunkKind::Allocated(_) => Ok(()),
         }
     }
+
+    #[inline(always)]
+    pub(crate) fn pos(&self) -> NonNull<u8> {
+        self.chunk().pos()
+    }
+
+    #[inline(always)]
+    pub(crate) unsafe fn set_pos(&self, addr: usize) {
+        // SAFETY: callee must guarantee that the chunk is allocated
+        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
+    }
 }
 
 /// # Specialized allocation methods.
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    /// See [`BumpScope::alloc`].
-    #[inline(always)]
-    pub fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        match self.chunk().alloc(CustomLayout(layout)) {
-            Some(ptr) => Ok(ptr),
-            None => self.alloc_in_another_chunk(layout),
-        }
-    }
-
-    /// See [`BumpScope::alloc_sized`].
-    #[inline(always)]
-    pub fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        let layout = const {
-            match SizedLayout::new::<T>().increase_align(config!(min_align)) {
-                Ok(ok) => ok,
-                Err(_) => panic!("failed to construct sized layout with min_align"),
-            }
-        };
-
-        match self.chunk().alloc(layout) {
-            Some(ptr) => Ok(ptr.cast()),
-            None => match self.alloc_sized_in_another_chunk::<E, T>() {
-                Ok(ptr) => Ok(ptr.cast()),
-                Err(err) => Err(err),
-            },
-        }
-    }
-
-    /// See [`BumpScope::alloc_slice`].
-    #[inline(always)]
-    pub fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        let Ok(layout) = ArrayLayout::array::<T>(len) else {
-            return Err(E::capacity_overflow());
-        };
-
-        match self.chunk().alloc(layout) {
-            Some(ptr) => Ok(ptr.cast()),
-            None => match self.alloc_slice_in_another_chunk::<E, T>(len) {
-                Ok(ptr) => Ok(ptr.cast()),
-                Err(err) => Err(err),
-            },
-        }
-    }
-
-    /// See [`BumpScope::alloc_slice_for`].
-    #[inline(always)]
-    pub fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        let layout = ArrayLayout::for_value(slice);
-
-        match self.chunk().alloc(layout) {
-            Some(ptr) => Ok(ptr.cast()),
-            None => match self.alloc_slice_in_another_chunk::<E, T>(slice.len()) {
-                Ok(ptr) => Ok(ptr.cast()),
-                Err(err) => Err(err),
-            },
-        }
-    }
-
-    /// See [`BumpScope::prepare_slice`].
-    #[inline(always)]
-    pub fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        let range = self.prepare_allocation_range::<E, T>(len)?;
-
-        // NB: We can't use `offset_from_unsigned`, because the size is not a multiple of `T`'s.
-        let cap = unsafe { range.end.byte_offset_from_unsigned(range.start) } / T::SIZE;
-
-        let ptr = if config!(upwards) {
-            range.start
-        } else {
-            unsafe { range.end.sub(cap) }
-        };
-
-        Ok(NonNull::slice_from_raw_parts(ptr, cap))
-    }
-
     /// Returns a pointer range.
     /// The start and end pointers are aligned.
     /// But `end - start` is *not* a multiple of `size_of::<T>()`.
@@ -425,92 +284,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         };
 
         Ok(range.start.cast::<T>()..range.end.cast::<T>())
-    }
-
-    /// See [`BumpScope::commit_slice`].
-    #[inline(always)]
-    pub(crate) unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe {
-            // SAFETY: successful `spec_prepare_slice` guarantees an allocated chunk
-            let chunk = self.chunk().as_allocated_unchecked();
-            let end = ptr.add(len);
-
-            if config!(upwards) {
-                chunk.set_pos_addr_and_align_from(end.addr().get(), T::ALIGN);
-                NonNull::slice_from_raw_parts(ptr, len)
-            } else {
-                let dst_end = ptr.add(cap);
-                let dst = dst_end.sub(len);
-                ptr.copy_to(dst, len);
-                chunk.set_pos_addr_and_align_from(dst.addr().get(), T::ALIGN);
-                NonNull::slice_from_raw_parts(dst, len)
-            }
-        }
-    }
-
-    /// See [`BumpScope::shrink_slice`].
-    #[inline(always)]
-    pub unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        if !config!(shrinks) {
-            return None;
-        }
-
-        let old_ptr = ptr.cast::<u8>();
-        let old_size = old_len * T::SIZE; // we already allocated that amount so this can't overflow
-        let new_size = new_len * T::SIZE; // its less than the capacity so this can't overflow
-
-        // Adapted from `Allocator::shrink`.
-        unsafe {
-            let chunk = self.chunk();
-
-            let is_last = if config!(upwards) {
-                old_ptr.as_ptr().add(old_size) == chunk.pos().as_ptr()
-            } else {
-                old_ptr == chunk.pos()
-            };
-
-            // if that's not the last allocation, there is nothing we can do
-            if !is_last {
-                return None;
-            }
-
-            // `is_last` is true, which guarantees a non-dummy, see `allocator_impl::is_last`
-            let chunk = chunk.as_allocated_unchecked();
-
-            if config!(upwards) {
-                let end = old_ptr.addr().get() + new_size;
-
-                // Up-aligning a pointer inside a chunk by `MIN_ALIGN` never overflows.
-                let new_pos = up_align_usize_unchecked(end, config!(min_align));
-
-                chunk.set_pos_addr(new_pos);
-                Some(old_ptr.cast())
-            } else {
-                let old_addr = old_ptr.addr();
-                let old_addr_old_end = NonZeroUsize::new_unchecked(old_addr.get() + old_size);
-
-                let new_addr = bump_down(old_addr_old_end, new_size, T::ALIGN.max(config!(min_align)));
-                let new_addr = NonZeroUsize::new_unchecked(new_addr);
-                let new_ptr = old_ptr.with_addr(new_addr);
-
-                old_ptr.copy_to(new_ptr, new_size);
-
-                chunk.set_pos(new_ptr);
-                Some(new_ptr.cast())
-            }
-        }
-    }
-
-    /// See [`BumpScope::prepare_sized_allocation`].
-    #[inline(always)]
-    pub fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        match self.chunk().prepare_allocation(SizedLayout::new::<T>()) {
-            Some(ptr) => Ok(ptr.cast()),
-            None => match self.prepare_allocation_in_another_chunk::<E, T>() {
-                Ok(ptr) => Ok(ptr.cast()),
-                Err(err) => Err(err),
-            },
-        }
     }
 }
 
@@ -642,5 +415,256 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
     #[inline(always)]
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         unsafe { allocator_impl::shrink(self, ptr, old_layout, new_layout) }
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
+    const CONFIG: BumpConfig = C;
+    type BaseAllocator = A;
+
+    #[inline(always)]
+    fn allocated(&self) -> usize {
+        self.stats().allocated()
+    }
+
+    #[inline(always)]
+    fn is_claimed(&self) -> bool {
+        self.chunk().is_claimed()
+    }
+
+    #[inline(always)]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        &self.allocator
+    }
+
+    #[inline(always)]
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        let chunk = self.chunk();
+
+        match chunk.kind() {
+            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::ConstConstructed => {
+                let Ok(layout) = Layout::from_size_align(additional, 1) else {
+                    return Err(E::capacity_overflow());
+                };
+
+                let allocator = self.allocator();
+                let size = ChunkSizeCapacityFirst(layout);
+                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
+                self.set_chunk(Chunk::from_allocated(chunk));
+                Ok(())
+            }
+            ChunkKind::Allocated(mut chunk) => {
+                let mut additional = additional;
+
+                if let Some(rest) = additional.checked_sub(chunk.remaining()) {
+                    additional = rest;
+                } else {
+                    return Ok(());
+                }
+
+                while let Some(next) = chunk.next() {
+                    chunk = next;
+
+                    if let Some(rest) = additional.checked_sub(chunk.capacity()) {
+                        additional = rest;
+                    } else {
+                        return Ok(());
+                    }
+                }
+
+                if additional == 0 {
+                    return Ok(());
+                }
+
+                let Ok(layout) = Layout::from_size_align(additional, 1) else {
+                    return Err(E::capacity_overflow());
+                };
+
+                AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Checkpoint {
+        Checkpoint::new(self.chunk())
+    }
+
+    #[inline]
+    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
+        // when the current bump allocator is neither const constructible nor claimable.
+        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy();
+
+        if unlikely(is_dummy_checkpoint) {
+            unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
+        } else {
+            unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) }
+        }
+    }
+
+    #[inline(always)]
+    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        match self.chunk().alloc(CustomLayout(layout)) {
+            Some(ptr) => Ok(ptr),
+            None => self.alloc_in_another_chunk(layout),
+        }
+    }
+
+    #[inline(always)]
+    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        let layout = const {
+            match SizedLayout::new::<T>().increase_align(config!(min_align)) {
+                Ok(ok) => ok,
+                Err(_) => panic!("failed to construct sized layout with min_align"),
+            }
+        };
+
+        match self.chunk().alloc(layout) {
+            Some(ptr) => Ok(ptr.cast()),
+            None => match self.alloc_sized_in_another_chunk::<E, T>() {
+                Ok(ptr) => Ok(ptr.cast()),
+                Err(err) => Err(err),
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        let Ok(layout) = ArrayLayout::array::<T>(len) else {
+            return Err(E::capacity_overflow());
+        };
+
+        match self.chunk().alloc(layout) {
+            Some(ptr) => Ok(ptr.cast()),
+            None => match self.alloc_slice_in_another_chunk::<E, T>(len) {
+                Ok(ptr) => Ok(ptr.cast()),
+                Err(err) => Err(err),
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        let layout = ArrayLayout::for_value(slice);
+
+        match self.chunk().alloc(layout) {
+            Some(ptr) => Ok(ptr.cast()),
+            None => match self.alloc_slice_in_another_chunk::<E, T>(slice.len()) {
+                Ok(ptr) => Ok(ptr.cast()),
+                Err(err) => Err(err),
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        let range = self.prepare_allocation_range::<E, T>(len)?;
+
+        // NB: We can't use `offset_from_unsigned`, because the size is not a multiple of `T`'s.
+        let cap = unsafe { range.end.byte_offset_from_unsigned(range.start) } / T::SIZE;
+
+        let ptr = if config!(upwards) {
+            range.start
+        } else {
+            unsafe { range.end.sub(cap) }
+        };
+
+        Ok(NonNull::slice_from_raw_parts(ptr, cap))
+    }
+
+    #[inline(always)]
+    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe {
+            // SAFETY: successful `spec_prepare_slice` guarantees an allocated chunk
+            let chunk = self.chunk().as_allocated_unchecked();
+            let end = ptr.add(len);
+
+            if config!(upwards) {
+                chunk.set_pos_addr_and_align_from(end.addr().get(), T::ALIGN);
+                NonNull::slice_from_raw_parts(ptr, len)
+            } else {
+                let dst_end = ptr.add(cap);
+                let dst = dst_end.sub(len);
+                ptr.copy_to(dst, len);
+                chunk.set_pos_addr_and_align_from(dst.addr().get(), T::ALIGN);
+                NonNull::slice_from_raw_parts(dst, len)
+            }
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        if !config!(shrinks) {
+            return None;
+        }
+
+        let old_ptr = ptr.cast::<u8>();
+        let old_size = old_len * T::SIZE; // we already allocated that amount so this can't overflow
+        let new_size = new_len * T::SIZE; // its less than the capacity so this can't overflow
+
+        // Adapted from `Allocator::shrink`.
+        unsafe {
+            let chunk = self.chunk();
+
+            let is_last = if config!(upwards) {
+                old_ptr.as_ptr().add(old_size) == chunk.pos().as_ptr()
+            } else {
+                old_ptr == chunk.pos()
+            };
+
+            // if that's not the last allocation, there is nothing we can do
+            if !is_last {
+                return None;
+            }
+
+            // `is_last` is true, which guarantees a non-dummy, see `allocator_impl::is_last`
+            let chunk = chunk.as_allocated_unchecked();
+
+            if config!(upwards) {
+                let end = old_ptr.addr().get() + new_size;
+
+                // Up-aligning a pointer inside a chunk by `MIN_ALIGN` never overflows.
+                let new_pos = up_align_usize_unchecked(end, config!(min_align));
+
+                chunk.set_pos_addr(new_pos);
+                Some(old_ptr.cast())
+            } else {
+                let old_addr = old_ptr.addr();
+                let old_addr_old_end = NonZeroUsize::new_unchecked(old_addr.get() + old_size);
+
+                let new_addr = bump_down(old_addr_old_end, new_size, T::ALIGN.max(config!(min_align)));
+                let new_addr = NonZeroUsize::new_unchecked(new_addr);
+                let new_ptr = old_ptr.with_addr(new_addr);
+
+                old_ptr.copy_to(new_ptr, new_size);
+
+                chunk.set_pos(new_ptr);
+                Some(new_ptr.cast())
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        match self.chunk().prepare_allocation(SizedLayout::new::<T>()) {
+            Some(ptr) => Ok(ptr.cast()),
+            None => match self.prepare_allocation_in_another_chunk::<E, T>() {
+                Ok(ptr) => Ok(ptr.cast()),
+                Err(err) => Err(err),
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn pos(&self) -> NonNull<u8> {
+        self.chunk().pos()
+    }
+
+    #[inline(always)]
+    unsafe fn set_pos(&self, addr: usize) {
+        // SAFETY: callee must guarantee that the chunk is allocated
+        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
     }
 }

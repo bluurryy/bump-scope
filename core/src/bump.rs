@@ -538,17 +538,17 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
 
     #[inline(always)]
     fn allocated(&self) -> usize {
-        self.stats().allocated()
+        self.raw.allocated()
     }
 
     #[inline(always)]
     fn is_claimed(&self) -> bool {
-        self.chunk().is_claimed()
+        self.raw.is_claimed()
     }
 
     #[inline(always)]
     fn allocator(&self) -> &A {
-        &self.raw.allocator
+        self.raw.allocator()
     }
 
     #[inline(always)]
@@ -608,12 +608,11 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
 
     #[inline(always)]
     fn pos(&self) -> NonNull<u8> {
-        self.chunk().pos()
+        self.raw.pos()
     }
 
     #[inline(always)]
     unsafe fn set_pos(&self, addr: usize) {
-        // SAFETY: callee must guarantee that the chunk is allocated
-        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
+        unsafe { self.raw.set_pos(addr) };
     }
 }

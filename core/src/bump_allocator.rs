@@ -3,10 +3,13 @@ use core::{
     ptr::NonNull,
 };
 
-use crate::{Bump, BumpScope, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, config::BumpConfig};
+use crate::{
+    Bump, BumpScope, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump,
+};
 
 pub(crate) trait Sealed {}
 
+impl<const C: BumpConfig, A: Allocator> Sealed for RawBump<C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
 impl<const C: BumpConfig, A> Sealed for BumpScope<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}

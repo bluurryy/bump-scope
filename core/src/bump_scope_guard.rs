@@ -5,7 +5,7 @@ use core::{
 };
 
 use crate::{
-    BumpScope, BumpScopeGuardMut, Checkpoint, ErrorMode,
+    BumpAllocator, BumpScope, BumpScopeGuardMut, Checkpoint, ErrorMode,
     chunk_types::Chunk,
     config::{BumpConfig, config},
     raw_bump::RawBump,
