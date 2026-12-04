@@ -9,6 +9,7 @@ use core::{
 use crate::{
     BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
+    bump_allocator::Private,
     chunk_size::{ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     config::{BumpConfig, config},
@@ -253,17 +254,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
             ChunkKind::Allocated(_) => Ok(()),
         }
     }
-
-    #[inline(always)]
-    pub(crate) fn pos(&self) -> NonNull<u8> {
-        self.chunk().pos()
-    }
-
-    #[inline(always)]
-    pub(crate) unsafe fn set_pos(&self, addr: usize) {
-        // SAFETY: callee must guarantee that the chunk is allocated
-        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
-    }
 }
 
 /// # Specialized allocation methods.
@@ -421,6 +411,12 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
 impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     const CONFIG: BumpConfig = C;
     type BaseAllocator = A;
+
+    fn __forward(&self, _: Private) -> &impl BumpAllocator<BaseAllocator = Self::BaseAllocator> {
+        unimplemented!();
+        #[expect(unreachable_code, reason = "necessary for type checking")]
+        self
+    }
 
     #[inline(always)]
     fn allocated(&self) -> usize {
