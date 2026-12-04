@@ -41,25 +41,24 @@
 //! You can create scopes to make allocations that live only for a part of its parent scope.
 //! Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 //!
-//! You can create a new scope with a [`mut_begin_scope`]:
+//! You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 //! ```
 //! # extern crate alloc;
 //! use alloc::alloc::{Global, Layout};
-//! use bump_scope_core::config::DEFAULT_BUMP_CONFIG;
+//! use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
 //!
 //! type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//! type BumpScope = bump_scope_core::BumpScope<DEFAULT_BUMP_CONFIG, Global>;
 //!
-//! let mut bump = Bump::new_in(Global)?;
+//! let bump = Bump::new_in(Global)?;
 //!
 //! {
-//!     let mut bump = bump.mut_begin_scope();
+//!     let bump = bump.begin_scope()?;
 //!     let two = bump.alloc_sized::<!, [u8; 2]>()?;
 //!     # _ = two;
 //!     assert_eq!(bump.allocated(), 2);
 //!
 //!     {
-//!         let mut bump = bump.mut_begin_scope();
+//!         let bump = bump.begin_scope()?;
 //!         let three = bump.alloc_sized::<!, [u8; 3]>();
 //!         # _ = three;
 //!         assert_eq!(bump.allocated(), 5);
@@ -76,9 +75,8 @@
 //! ```
 //! # extern crate alloc;
 //! # use alloc::alloc::{Global, Layout, AllocError};
-//! # use bump_scope_core::config::DEFAULT_BUMP_CONFIG;
+//! # use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
 //! # type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//! # type BumpScope = bump_scope_core::BumpScope<DEFAULT_BUMP_CONFIG, Global>;
 //! # let mut bump = Bump::new_in(Global)?;
 //! #
 //! let bump = Bump::new_in(Global)?;
@@ -93,66 +91,6 @@
 //! # Ok::<(), !>(())
 //! ```
 //!
-//! # Collections and Scopes
-//!
-//! When using a `Bump(Scope)` as an allocator for a collection you will find that you can no longer
-//! call `mut_begin_scope` since it requires `&mut self` which does not allow any outstanding references
-//! to the allocator.
-//!
-//! ```compile_fail,E0502
-//! # extern crate alloc;
-//! # use alloc::alloc::{Global, Layout, AllocError};
-//! # use bump_scope_core::config::DEFAULT_BUMP_CONFIG;
-//! # type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//! # type BumpScope = bump_scope_core::BumpScope<DEFAULT_BUMP_CONFIG, Global>;
-//! # let mut bump = Bump::new_in(Global)?;
-//! #
-//! let vec: Vec<u8, &Bump> = Vec::new_in(&bump);
-//!
-//! {
-//!     let bump = bump.mut_begin_scope();
-//!     # _ = bump;
-//!     // ...
-//! }
-//! # _ = vec;
-//! # Ok::<(), !>(())
-//! ```
-//!
-//! As a workaround you can use the [`claim`] method on `&Bump(Scope)` to return a `BumpClaimGuard` which
-//! mutably dereferences to a `BumpScope`, enabling you to call `.scoped()` and `.mut_begin_scope()`.
-//!
-//! A `bump.claim()` call replaces the allocator referred to by `bump` with a dummy allocator while the returned `BumpClaimGuard`
-//! is live. This dummy allocator errors when trying to allocate or grow memory and reports an empty bump allocator from the `stats` api.
-//!
-//! This makes it possible to enter scopes while a there are still outstanding
-//! references to that bump allocator:
-//! ```
-//! # extern crate alloc;
-//! # use bump_scope_core::config::DEFAULT_BUMP_CONFIG;
-//! # use alloc::alloc::{Global, Layout, AllocError};
-//! # type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//! # type BumpScope = bump_scope_core::BumpScope<DEFAULT_BUMP_CONFIG, Global>;
-//! # let mut bump = Bump::new_in(Global)?;
-//! #
-//! let mut vec: Vec<u8, &Bump> = Vec::new_in(&bump);
-//!
-//! {
-//!     let mut guard = bump.claim();
-//!     let mut bump_scope = guard.mut_begin_scope();
-//!
-//!     // you can allocate in the scope as usual
-//!     let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(&bump_scope);
-//!     vec2.reserve(456);
-//!
-//!     // allocating on the `bump` outside the scope will fail
-//!     assert!(vec.try_reserve(123).is_err());
-//! }
-//!
-//! // now allocating on `bump` is possible again
-//! vec.reserve(123);
-//! # Ok::<(), !>(())
-//! ```
-//!
 //! # Feature Flags
 //! <!-- feature documentation start -->
 //! - **`alloc`** *(enabled by default)* — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
@@ -164,6 +102,7 @@
 //! [benches]: https://github.com/bluurryy/bump-scope/tree/main/benches
 //! [`claim`]: BumpScope::claim
 //! [`checkpoint`]: BumpScope::checkpoint
+//! [`begin_scope`]: BumpScope::begin_scope
 //! [`mut_begin_scope`]: BumpScope::mut_begin_scope
 //! [bump-scope]: https://docs.rs/bump-scope
 

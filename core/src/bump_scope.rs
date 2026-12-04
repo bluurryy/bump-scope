@@ -77,11 +77,11 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
-    /// let mut bump: Bump = Bump::new();
+    ///
+    /// let bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.mut_begin_scope();
-    ///     let bump = guard.scope_by_value();
+    ///     let bump = bump.begin_scope();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }
@@ -95,22 +95,26 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
         self.raw.begin_scope()
     }
 
-    /// Creates a new child scope.
+    /// Creates a new child scope from a mutable bump allocator.
+    ///
+    /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
+    /// avoiding an operation.
+    ///
+    /// It's not always possible to use this method over [`begin_scope`] though since, by
+    /// taking a mutable reference, it doesn't allow for any other existing references to
+    /// the bump allocator.
     ///
     /// # Errors
     /// Errors on allocation failure.
     ///
-    /// # Compile-Time Assertions
-    /// Fails to compile when not [`claimable`].
-    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
+    ///
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.mut_begin_scope();
-    ///     let bump = guard.scope_by_value();
+    ///     let mut bump = bump.mut_begin_scope();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }
@@ -118,6 +122,8 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// assert_eq!(bump.allocated(), 0);
     /// ```
     ///
+    /// [`begin_scope`]: BumpScope::begin_scope
+    /// [claim]: BumpScope::claim
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     #[inline(always)]
     pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
