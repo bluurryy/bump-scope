@@ -7,14 +7,14 @@ use core::{
 use alloc::alloc::Global;
 
 use bump_scope_core::{
-    BumpScope as CoreBumpScope, BumpScopeGuard as CoreBumpScopeGuard,
+    BumpAllocator as CoreBumpAllocator, BumpScope as CoreBumpScope, BumpScopeGuard as CoreBumpScopeGuard,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
     stats::Stats,
 };
 
 use crate::{
     AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
-    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
+    traits::BumpAllocatorPrivate,
 };
 
 #[cfg(feature = "panic-on-alloc")]
@@ -162,7 +162,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
 impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for BumpScopeGuard<'_, C, A> {
     const CONFIG_PRIVATE: BumpConfig = C;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait {
+    fn core(&self) -> &impl CoreBumpAllocator {
         let core: &CoreBumpScope<C, A> = self.core.as_scope();
         core
     }

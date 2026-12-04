@@ -5,10 +5,11 @@ use core::{
 
 use alloc::{boxed::Box, vec::Vec};
 
+use bump_scope_core::BumpAllocator as _;
+
 use crate::{
     BumpAllocator,
     owned_slice::{OwnedSlice, TakeOwnedSlice as _},
-    traits::CoreBumpScopeTrait,
 };
 
 pub extern crate alloc;

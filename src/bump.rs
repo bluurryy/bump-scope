@@ -10,7 +10,7 @@ use alloc::alloc::AllocatorNightly;
 use alloc::alloc::Global;
 
 use bump_scope_core::{
-    Bump as CoreBump,
+    Bump as CoreBump, BumpAllocator as CoreBumpAllocator,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
     stats::Stats,
 };
@@ -19,7 +19,7 @@ use crate::{
     AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuard, BumpScopeGuardMut,
     MutBumpAllocator,
     global_or_system::GlobalOrSystem,
-    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
+    traits::BumpAllocatorPrivate,
     util::{config, transmute_mut, transmute_ref},
 };
 
@@ -890,7 +890,7 @@ impl<const C: BumpConfig, A: Allocator> AllocatorNightly for Bump<C, A> {}
 impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for Bump<C, A> {
     const CONFIG_PRIVATE: BumpConfig = C;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait {
+    fn core(&self) -> &impl CoreBumpAllocator {
         let core: &CoreBump<C, A> = self.as_ref();
         core
     }

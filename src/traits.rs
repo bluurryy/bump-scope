@@ -5,13 +5,13 @@ use core::{
     ffi::CStr,
     fmt,
     mem::MaybeUninit,
-    ptr::{self, NonNull},
+    ptr,
 };
 
 use alloc::{alloc::Global, boxed::Box, vec::Vec};
 
 use bump_scope_core::{
-    Bump as CoreBump, BumpScope as CoreBumpScope,
+    BumpAllocator as CoreBumpAllocator,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
@@ -37,181 +37,10 @@ macro_rules! config {
     };
 }
 
-pub(crate) trait CoreBumpScopeTrait {
-    fn allocated(&self) -> usize;
-    fn is_claimed(&self) -> bool;
-    fn checkpoint(&self) -> Checkpoint;
-    unsafe fn reset_to(&self, checkpoint: Checkpoint);
-    fn pos(&self) -> NonNull<u8>;
-    unsafe fn set_pos(&self, addr: usize);
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E>;
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E>;
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E>;
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E>;
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>>;
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E>;
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
-}
-
-impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBump<C, A> {
-    #[inline(always)]
-    fn allocated(&self) -> usize {
-        self.allocated()
-    }
-
-    #[inline(always)]
-    fn is_claimed(&self) -> bool {
-        self.is_claimed()
-    }
-
-    #[inline(always)]
-    fn checkpoint(&self) -> Checkpoint {
-        self.checkpoint()
-    }
-
-    #[inline(always)]
-    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        unsafe { self.reset_to(checkpoint) };
-    }
-
-    #[inline(always)]
-    fn pos(&self) -> NonNull<u8> {
-        self.pos()
-    }
-
-    #[inline(always)]
-    unsafe fn set_pos(&self, addr: usize) {
-        unsafe { self.set_pos(addr) };
-    }
-
-    #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.reserve(additional)
-    }
-
-    #[inline(always)]
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.alloc(layout)
-    }
-
-    #[inline(always)]
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.alloc_sized()
-    }
-
-    #[inline(always)]
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.alloc_slice(len)
-    }
-
-    #[inline(always)]
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.alloc_slice_for(slice)
-    }
-
-    #[inline(always)]
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.shrink_slice(ptr, old_len, new_len) }
-    }
-
-    #[inline(always)]
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.prepare_slice(len)
-    }
-
-    #[inline(always)]
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.prepare_sized_allocation()
-    }
-
-    #[inline(always)]
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.commit_slice(ptr, len, cap) }
-    }
-}
-impl<const C: BumpConfig, A: Allocator> CoreBumpScopeTrait for CoreBumpScope<'_, C, A> {
-    #[inline(always)]
-    fn allocated(&self) -> usize {
-        self.allocated()
-    }
-
-    #[inline(always)]
-    fn is_claimed(&self) -> bool {
-        self.is_claimed()
-    }
-
-    #[inline(always)]
-    fn checkpoint(&self) -> Checkpoint {
-        self.checkpoint()
-    }
-
-    #[inline(always)]
-    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        unsafe { self.reset_to(checkpoint) };
-    }
-
-    #[inline(always)]
-    fn pos(&self) -> NonNull<u8> {
-        self.pos()
-    }
-
-    #[inline(always)]
-    unsafe fn set_pos(&self, addr: usize) {
-        unsafe { self.set_pos(addr) };
-    }
-
-    #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.reserve(additional)
-    }
-
-    #[inline(always)]
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.alloc(layout)
-    }
-
-    #[inline(always)]
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.alloc_sized()
-    }
-
-    #[inline(always)]
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.alloc_slice(len)
-    }
-
-    #[inline(always)]
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.alloc_slice_for(slice)
-    }
-
-    #[inline(always)]
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.shrink_slice(ptr, old_len, new_len) }
-    }
-
-    #[inline(always)]
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.prepare_slice(len)
-    }
-
-    #[inline(always)]
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.prepare_sized_allocation()
-    }
-
-    #[inline(always)]
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.commit_slice(ptr, len, cap) }
-    }
-}
-
 pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Sized {
     const CONFIG_PRIVATE: BumpConfig;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait;
+    fn core(&self) -> &impl CoreBumpAllocator;
 
     #[inline(always)]
     fn imp_alloc<E, T>(&self, value: T) -> Result<Box<T, &Self>, E>
@@ -620,14 +449,14 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
 impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &A {
     const CONFIG_PRIVATE: BumpConfig = A::CONFIG_PRIVATE;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait {
+    fn core(&self) -> &impl CoreBumpAllocator {
         A::core(self)
     }
 }
 impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
     const CONFIG_PRIVATE: BumpConfig = A::CONFIG_PRIVATE;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait {
+    fn core(&self) -> &impl CoreBumpAllocator {
         A::core(self)
     }
 }

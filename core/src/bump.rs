@@ -6,7 +6,7 @@ use core::{
 };
 
 use crate::{
-    BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode,
+    BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode,
     base_allocator_storage::BaseAllocatorStorage,
     bump_scope::BumpScope,
     chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
@@ -228,20 +228,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         self.raw.mut_begin_scope()
     }
 
-    /// See [`BumpScope::checkpoint`].
-    #[must_use]
-    #[inline(always)]
-    pub fn checkpoint(&self) -> Checkpoint {
-        self.raw.checkpoint()
-    }
-
-    /// See [`BumpScope::reset_to`].
-    #[inline(always)]
-    #[expect(clippy::missing_safety_doc)]
-    pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        unsafe { self.raw.reset_to(checkpoint) };
-    }
-
     /// Resets this bump allocator and deallocates all but the largest chunk.
     ///
     /// This deallocates all allocations at once by resetting
@@ -385,51 +371,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     }
 }
 
-/// # Claim.
-impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Returns true if the bump allocator is currently [claimed].
-    ///
-    /// [claimed]: crate::BumpScope::claim
-    #[must_use]
-    #[inline(always)]
-    pub fn is_claimed(&self) -> bool {
-        self.chunk().is_claimed()
-    }
-}
-
 /// # Miscellaneous.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Returns the amount of allocated bytes.
-    /// This includes padding and wasted space due to reallocations.
-    ///
-    /// Equivalent to `.[stats]\().[allocated]\()`.
-    ///
-    /// [stats]: BumpScope::stats
-    /// [allocated]: crate::stats::Stats::allocated
-    #[inline]
-    pub fn allocated(&self) -> usize {
-        self.stats().allocated()
-    }
-
     /// Returns a type which provides statistics about the memory usage of the bump allocator.
     #[must_use]
     #[inline(always)]
     pub fn stats(&self) -> Stats<'_, C> {
         Stats::from_raw_chunk(self.chunk())
-    }
-
-    /// Returns a reference to the base allocator.
-    #[must_use]
-    #[inline(always)]
-    pub fn allocator(&self) -> &A {
-        &self.raw.allocator
-    }
-
-    /// See [`BumpScope::reserve`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.raw.reserve(additional)
     }
 }
 
@@ -500,82 +448,8 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     }
 }
 
-/// # Specialized allocation methods.
-impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// See [`BumpScope::alloc`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.raw.alloc(layout)
-    }
-
-    /// See [`BumpScope::alloc_sized`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.raw.alloc_sized()
-    }
-
-    /// See [`BumpScope::alloc_slice`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.raw.alloc_slice(len)
-    }
-
-    /// See [`BumpScope::alloc_slice_for`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.raw.alloc_slice_for(slice)
-    }
-
-    /// See [`BumpScope::prepare_slice`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.raw.prepare_slice(len)
-    }
-
-    /// See [`BumpScope::commit_slice`].
-    #[inline(always)]
-    #[expect(clippy::missing_safety_doc, reason = "forwarding")]
-    pub unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.raw.commit_slice(ptr, len, cap) }
-    }
-
-    /// See [`BumpScope::shrink_slice`].
-    #[inline(always)]
-    #[expect(clippy::missing_safety_doc, reason = "forwarding")]
-    pub unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.raw.shrink_slice(ptr, old_len, new_len) }
-    }
-
-    /// See [`BumpScope::prepare_sized_allocation`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.raw.prepare_sized_allocation()
-    }
-}
-
 /// # Very low level apis.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Returns the bump pointer.
-    #[doc(hidden)]
-    #[inline(always)]
-    pub fn pos(&self) -> NonNull<u8> {
-        self.chunk().pos()
-    }
-
-    /// Sets the bump pointer.
-    #[doc(hidden)]
-    #[inline(always)]
-    pub unsafe fn set_pos(&self, addr: usize) {
-        // SAFETY: callee must guarantee that the chunk is allocated
-        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
-    }
-
     /// Converts this `Bump` into a raw pointer.
     ///
     /// ```
@@ -655,5 +529,91 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
     #[inline(always)]
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         unsafe { self.raw.shrink(ptr, old_layout, new_layout) }
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
+    type BaseAllocator = A;
+    const CONFIG: BumpConfig = C;
+
+    #[inline(always)]
+    fn allocated(&self) -> usize {
+        self.stats().allocated()
+    }
+
+    #[inline(always)]
+    fn is_claimed(&self) -> bool {
+        self.chunk().is_claimed()
+    }
+
+    #[inline(always)]
+    fn allocator(&self) -> &A {
+        &self.raw.allocator
+    }
+
+    #[inline(always)]
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        self.raw.reserve(additional)
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Checkpoint {
+        self.raw.checkpoint()
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { self.raw.reset_to(checkpoint) };
+    }
+
+    #[inline(always)]
+    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        self.raw.alloc(layout)
+    }
+
+    #[inline(always)]
+    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.raw.alloc_sized()
+    }
+
+    #[inline(always)]
+    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        self.raw.alloc_slice(len)
+    }
+
+    #[inline(always)]
+    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        self.raw.alloc_slice_for(slice)
+    }
+
+    #[inline(always)]
+    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        self.raw.prepare_slice(len)
+    }
+
+    #[inline(always)]
+    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe { self.raw.commit_slice(ptr, len, cap) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        unsafe { self.raw.shrink_slice(ptr, old_len, new_len) }
+    }
+
+    #[inline(always)]
+    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        self.raw.prepare_sized_allocation()
+    }
+
+    #[inline(always)]
+    fn pos(&self) -> NonNull<u8> {
+        self.chunk().pos()
+    }
+
+    #[inline(always)]
+    unsafe fn set_pos(&self, addr: usize) {
+        // SAFETY: callee must guarantee that the chunk is allocated
+        unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
     }
 }

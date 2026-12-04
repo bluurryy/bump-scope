@@ -7,12 +7,9 @@ use core::{
 
 use alloc::{boxed::Box, vec::Vec};
 
-use crate::{
-    error_mode::ErrorMode,
-    extra::imp_vec_extend,
-    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
-    util::SizedTypeProperties,
-};
+use bump_scope_core::BumpAllocator as _;
+
+use crate::{error_mode::ErrorMode, extra::imp_vec_extend, traits::BumpAllocatorPrivate, util::SizedTypeProperties};
 
 // The vector is wrapped in a `ManuallyDrop` since we don't want the vector to try to deallocate
 // since we didn't allocate anything in the first place.

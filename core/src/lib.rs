@@ -173,8 +173,10 @@ extern crate alloc;
 mod allocator_impl;
 mod base_allocator_storage;
 mod bump;
+mod bump_allocator;
 mod bump_claim_guard;
 mod bump_scope;
+mod bump_scope_guard;
 mod bump_scope_guard_mut;
 mod bumping;
 mod checkpoint;
@@ -188,11 +190,11 @@ mod polyfill;
 mod raw_bump;
 mod util;
 
-mod bump_scope_guard;
 pub mod config;
 pub mod stats;
 
 pub use bump::Bump;
+pub use bump_allocator::BumpAllocator;
 pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;

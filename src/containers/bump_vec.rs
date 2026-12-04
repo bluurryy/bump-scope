@@ -12,10 +12,12 @@ use core::{
 
 use alloc::{boxed::Box, vec::Vec};
 
+use bump_scope_core::BumpAllocator as _;
+
 use crate::{
     error_mode::ErrorMode,
     extra::{imp_vec_extend, imp_vec_into_boxed_slice_without_shrink},
-    traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
+    traits::BumpAllocatorPrivate,
     util::SizedTypeProperties,
 };
 

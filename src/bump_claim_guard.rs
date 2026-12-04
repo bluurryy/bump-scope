@@ -7,7 +7,7 @@ use core::{
 use alloc::alloc::Global;
 
 use bump_scope_core::{
-    BumpClaimGuard as CoreBumpClaimGuard, BumpScope as CoreBumpScope,
+    BumpAllocator as CoreBumpAllocator, BumpClaimGuard as CoreBumpClaimGuard, BumpScope as CoreBumpScope,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
@@ -125,7 +125,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
 impl<const C: BumpConfig, A: Allocator> BumpAllocatorPrivate for BumpClaimGuard<'_, '_, C, A> {
     const CONFIG_PRIVATE: BumpConfig = C;
 
-    fn core(&self) -> &impl CoreBumpScopeTrait {
+    fn core(&self) -> &impl CoreBumpAllocator {
         let core: &CoreBumpScope<C, A> = self.as_ref();
         core
     }
