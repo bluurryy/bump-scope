@@ -181,7 +181,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScopeGuardM
 
     #[inline]
     fn allocator(&self) -> &Self::BaseAllocator {
-        self.core.as_scope().allocator()
+        self.core.allocator()
     }
 }
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for BumpScopeGuardMut<'a, C, A> {}

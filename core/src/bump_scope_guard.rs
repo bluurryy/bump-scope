@@ -6,6 +6,7 @@ use core::{
 
 use crate::{
     BumpAllocator, BumpScope, BumpScopeGuardMut, Checkpoint, ErrorMode,
+    bump_allocator::Private,
     chunk_types::Chunk,
     config::{BumpConfig, config},
     raw_bump::RawBump,
@@ -142,5 +143,16 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
     #[inline(always)]
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         unsafe { self.scope.shrink(ptr, old_layout, new_layout) }
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScopeGuard<'_, C, A> {
+    type BaseAllocator = A;
+    const CONFIG: BumpConfig = C;
+
+    #[inline(always)]
+    #[expect(private_interfaces)]
+    fn __forward(&self, _: Private) -> &impl BumpAllocator<BaseAllocator = Self::BaseAllocator> {
+        &self.scope
     }
 }
