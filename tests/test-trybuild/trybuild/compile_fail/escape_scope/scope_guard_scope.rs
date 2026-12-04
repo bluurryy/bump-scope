@@ -6,7 +6,7 @@ fn escape_closure(mut bump: BumpScope) {
 
     {
         let mut guard = bump.mut_begin_scope();
-        let scope = guard.scope();
+        let scope = guard.scope_by_value();
 
         escapee = Some(scope.alloc("escape?").into_ref());
     }

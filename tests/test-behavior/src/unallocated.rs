@@ -1,8 +1,8 @@
 use std::alloc::{Allocator, Layout};
 
-use bump_scope::{Bump, config::BumpConfig};
+use bump_scope::Bump;
 
-use crate::common::up_and_down;
+use crate::common::{allocate_another_chunk, up_and_down};
 
 up_and_down! {
     const C: BumpConfig = BumpConfigBuilder(DEFAULT_C).const_constructible(true).build();
@@ -148,19 +148,4 @@ up_and_down! {
             4096
         );
     }
-}
-
-fn allocate_another_chunk<const C: BumpConfig>(bump: &Bump<C>, dummy_size: usize) {
-    let start_chunks = bump.stats().count();
-
-    // fill the existing chunk if there is one
-    let remaining = bump.stats().remaining();
-    if remaining != 0 {
-        bump.allocate(Layout::from_size_align(remaining, 1).unwrap()).unwrap();
-    }
-    assert_eq!(bump.stats().count(), start_chunks);
-
-    bump.allocate(Layout::from_size_align(dummy_size, 1).unwrap()).unwrap();
-    assert_eq!(bump.stats().count(), start_chunks + 1);
-    assert_eq!(bump.stats().current_chunk().unwrap().allocated(), dummy_size);
 }

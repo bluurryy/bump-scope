@@ -9,10 +9,11 @@ use alloc::alloc::Global;
 use bump_scope_core::{
     BumpScope as CoreBumpScope, BumpScopeGuard as CoreBumpScopeGuard,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
+    stats::Stats,
 };
 
 use crate::{
-    BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
+    AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
     traits::{BumpAllocatorPrivate, CoreBumpScopeTrait},
 };
 
@@ -49,6 +50,13 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[inline(always)]
     pub(crate) fn from_core(core: CoreBumpScopeGuard<'a, C, A>) -> Self {
         Self { core }
+    }
+
+    /// Returns a type which provides statistics about the memory usage of the bump allocator.
+    #[must_use]
+    #[inline(always)]
+    pub fn stats(&self) -> Stats<'_, C> {
+        self.core.stats()
     }
 
     /// Returns the `BumpScope` by value.
@@ -169,5 +177,12 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScopeGuard<
         self.core.as_scope().allocator()
     }
 }
-unsafe impl<'a, A: Allocator, const C: BumpConfig> BumpAllocatorScope<'a> for BumpScopeGuard<'a, C, A> {}
-unsafe impl<A: Allocator, const C: BumpConfig> MutBumpAllocator for BumpScopeGuard<'_, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for BumpScopeGuard<'a, C, A> {}
+unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScopeGuard<'_, C, A> {}
+
+impl<const C: BumpConfig, A: Allocator> AsBumpScope<C, A> for BumpScopeGuard<'_, C, A> {
+    #[inline(always)]
+    fn as_bump_scope(&self) -> &BumpScope<'_, C, A> {
+        self.as_scope()
+    }
+}

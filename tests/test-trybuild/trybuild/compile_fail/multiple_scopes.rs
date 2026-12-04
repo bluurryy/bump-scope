@@ -8,8 +8,8 @@ fn multiple_scopes(bump: &mut Bump) {
 
     let mut guard = bump.mut_begin_scope();
 
-    let a = use_scope(guard.scope());
-    let b = use_scope(guard.scope());
+    let a = use_scope(guard.scope_by_value());
+    let b = use_scope(guard.scope_by_value());
 
     dbg!(a);
     dbg!(b);

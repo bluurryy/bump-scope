@@ -4,12 +4,13 @@ mod instrumented_allocator;
 mod test_wrap;
 
 use std::{
-    alloc::AllocError,
+    alloc::{AllocError, Allocator, Layout},
     any::Any,
     boxed::Box,
     string::{String, ToString},
 };
 
+use bump_scope::{AsBumpScope, config::BumpConfig};
 pub(crate) use disaligning_allocator::DisaligningAllocator;
 pub(crate) use expect_leaks::ExpectLeaks;
 pub(crate) use instrumented_allocator::InstrumentedAllocator;
@@ -88,4 +89,20 @@ fn panic_payload_string(payload: Box<dyn Any + Send>) -> Result<String, Box<dyn 
     };
 
     Err(payload)
+}
+
+pub(crate) fn allocate_another_chunk<const C: BumpConfig>(bump: impl AsBumpScope<C>, dummy_size: usize) {
+    let bump = bump.as_bump_scope();
+    let start_chunks = bump.stats().count();
+
+    // fill the existing chunk if there is one
+    let remaining = bump.stats().remaining();
+    if remaining != 0 {
+        bump.allocate(Layout::from_size_align(remaining, 1).unwrap()).unwrap();
+    }
+    assert_eq!(bump.stats().count(), start_chunks);
+
+    bump.allocate(Layout::from_size_align(dummy_size, 1).unwrap()).unwrap();
+    assert_eq!(bump.stats().count(), start_chunks + 1);
+    assert_eq!(bump.stats().current_chunk().unwrap().allocated(), dummy_size);
 }

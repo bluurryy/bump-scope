@@ -81,7 +81,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// {
     ///     let mut guard = bump.mut_begin_scope();
-    ///     let bump = guard.scope();
+    ///     let bump = guard.scope_by_value();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }
@@ -110,7 +110,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// {
     ///     let mut guard = bump.mut_begin_scope();
-    ///     let bump = guard.scope();
+    ///     let bump = guard.scope_by_value();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
     /// }

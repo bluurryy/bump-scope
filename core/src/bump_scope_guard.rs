@@ -9,6 +9,7 @@ use crate::{
     chunk_types::Chunk,
     config::{BumpConfig, config},
     raw_bump::RawBump,
+    stats::Stats,
 };
 
 /// Returned from [`BumpScope::begin_scope`].
@@ -25,7 +26,10 @@ pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {
 impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
     #[inline(always)]
     fn drop(&mut self) {
-        self.reset();
+        // SAFETY: We ensured in the constructor that the scope points to an allocated chunk.
+        // An allocated scope cannot become unallocated and we provide no api that would allow
+        // a user to "claim" our checkpoint.
+        unsafe { self.parent.reset_to_non_dummy_checkpoint(self.checkpoint) };
     }
 }
 
@@ -45,14 +49,24 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
 
         parent.make_allocated::<E>()?;
         let checkpoint = parent.checkpoint();
-        let child = unsafe { parent.clone_unchecked() };
+
+        // SAFETY: `parent` is unused until the guard is dropped or `reset` is called,
+        // which updates the `scope` with it.
+        let scope = unsafe { parent.clone_unchecked() };
         parent.set_chunk(Chunk::CLAIMED);
 
         Ok(Self {
-            scope: child,
+            scope,
             parent,
             checkpoint,
         })
+    }
+
+    /// Returns a type which provides statistics about the memory usage of the bump allocator.
+    #[must_use]
+    #[inline(always)]
+    pub fn stats(&self) -> Stats<'_, C> {
+        self.scope.stats()
     }
 
     /// Returns the `BumpScope` by value.
@@ -90,7 +104,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         // SAFETY: We ensured in the constructor that the scope points to an allocated chunk.
         // An allocated scope cannot become unallocated and we provide no api that would allow
         // a user to "claim" our checkpoint.
-        unsafe { self.parent.reset_to_non_dummy_checkpoint(self.checkpoint) };
+        unsafe { self.scope.reset_to_non_dummy_checkpoint(self.checkpoint) };
     }
 }
 

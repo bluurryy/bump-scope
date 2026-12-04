@@ -1,9 +1,9 @@
 error[E0499]: cannot borrow `guard` as mutable more than once at a time
   --> trybuild/compile_fail/multiple_scopes.rs:12:23
    |
-11 |     let a = use_scope(guard.scope());
+11 |     let a = use_scope(guard.scope_by_value());
    |                       ----- first mutable borrow occurs here
-12 |     let b = use_scope(guard.scope());
+12 |     let b = use_scope(guard.scope_by_value());
    |                       ^^^^^ second mutable borrow occurs here
 13 |
 14 |     dbg!(a);

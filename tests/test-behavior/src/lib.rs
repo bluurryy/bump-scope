@@ -18,6 +18,7 @@ mod claim;
 mod coerce_unsized;
 mod common;
 mod config;
+mod guard_reset;
 mod minimum_chunk_size;
 mod misalignment_due_to_dealloc;
 mod other;

@@ -1,6 +1,11 @@
-use core::{alloc::Allocator, fmt, num::NonZeroUsize};
+use core::{
+    alloc::{AllocError, Allocator, Layout},
+    fmt,
+    num::NonZeroUsize,
+    ptr::NonNull,
+};
 
-use crate::{BumpScope, ErrorMode, config::BumpConfig, raw_bump::RawBump};
+use crate::{BumpScope, BumpScopeGuard, ErrorMode, config::BumpConfig, raw_bump::RawBump, stats::Stats};
 
 /// Returned from [`BumpScope::mut_begin_scope`].
 ///
@@ -8,9 +13,11 @@ use crate::{BumpScope, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 #[repr(C)] // we put the hot field at the start
 #[must_use]
 pub struct BumpScopeGuardMut<'a, const C: BumpConfig, A: Allocator> {
+    scope: RawBump<C, A>,
+
     parent: &'a mut RawBump<C, A>,
 
-    // The `scope` already stores the parent chunk, so here we only
+    // The `parent` already stores the chunk, so here we only
     // need to store the address within that chunk.
     checkpoint: NonZeroUsize,
 }
@@ -33,7 +40,23 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
     pub(crate) fn new<E: ErrorMode>(parent: &'a mut RawBump<C, A>) -> Result<Self, E> {
         parent.make_allocated::<E>()?;
         let checkpoint = parent.chunk().pos().addr();
-        Ok(Self { parent, checkpoint })
+
+        // SAFETY: `parent` is unused until the guard is dropped or `reset` is called,
+        // which updates the `scope` with it.
+        let scope = unsafe { parent.clone_unchecked() };
+
+        Ok(Self {
+            scope,
+            parent,
+            checkpoint,
+        })
+    }
+
+    /// Returns a type which provides statistics about the memory usage of the bump allocator.
+    #[must_use]
+    #[inline(always)]
+    pub fn stats(&self) -> Stats<'_, C> {
+        self.scope.stats()
     }
 
     /// Returns the `BumpScope` by value.
@@ -47,12 +70,68 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
         unsafe { parent.by_value_unchecked() }
     }
 
+    /// Returns a reference to the `BumpScope`.
+    #[inline(always)]
+    pub fn as_scope(&self) -> &BumpScope<'_, C, A> {
+        BumpScope::from_raw_ref(&self.scope)
+    }
+
+    /// See [`BumpScope::begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        self.scope.begin_scope()
+    }
+
+    /// See [`BumpScope::mut_begin_scope`].
+    #[inline(always)]
+    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
+        self.scope.mut_begin_scope()
+    }
+
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.
     #[inline(always)]
     pub fn reset(&mut self) {
-        // SAFETY: We ensured in the constructor that the scope points to an allocated chunk.
-        // An allocated scope cannot become unallocated and we provide no api that would allow
-        // a user to claim our scope.
-        self.parent.chunk().set_pos(self.checkpoint);
+        let chunk = self.parent.chunk();
+        self.scope.set_chunk(chunk);
+        chunk.set_pos(self.checkpoint);
+    }
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuardMut<'_, C, A> {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.scope.allocate(layout)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { self.scope.deallocate(ptr, layout) };
+    }
+
+    #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.scope.allocate_zeroed(layout)
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.scope.grow(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.scope.grow_zeroed(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.scope.shrink(ptr, old_layout, new_layout) }
     }
 }
