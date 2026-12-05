@@ -76,13 +76,22 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope_core::Bump;
+    /// # extern crate alloc;
+    /// use alloc::alloc::Global;
     ///
-    /// let bump: Bump = Bump::new();
+    /// use bump_scope_core::{
+    ///     BumpAllocator,
+    ///     config::DEFAULT_BUMP_CONFIG,
+    /// };
+    ///
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    ///
+    /// let bump = Bump::new_in(Global)?;
     /// assert!(bump.stats().capacity() < 4096);
     ///
-    /// bump.reserve(4096);
+    /// bump.reserve(4096)?;
     /// assert!(bump.stats().capacity() >= 4096);
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     ///
     /// [stats]: crate::BumpScope::stats
@@ -126,19 +135,29 @@ pub trait BumpAllocator: Sealed {
     /// # Examples
     ///
     /// ```
-    /// use bump_scope::{Bump, BumpAllocator};
-    /// let bump: Bump = Bump::new();
+    /// # extern crate alloc;
+    /// use alloc::alloc::{Allocator, Global, Layout};
+    ///
+    /// use bump_scope_core::{
+    ///     BumpAllocator,
+    ///     config::DEFAULT_BUMP_CONFIG,
+    /// };
+    ///
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    ///
+    /// let bump = Bump::new_in(Global)?;
     ///
     /// let checkpoint = bump.checkpoint();
     ///
     /// {
-    ///     let hello = bump.alloc_str("hello");
+    ///     let hello = bump.allocate(Layout::new::<[u8; 5]>())?;
     ///     assert_eq!(bump.allocated(), 5);
     ///     # _ = hello;
     /// }
     ///
     /// unsafe { bump.reset_to(checkpoint); }
     /// assert_eq!(bump.allocated(), 0);
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     #[inline(always)]
     unsafe fn reset_to(&self, checkpoint: Checkpoint) {

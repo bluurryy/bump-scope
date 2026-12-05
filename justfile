@@ -117,6 +117,7 @@ test:
 # Runs tests for the stable toolchain.
 [group('test')]
 test-stable:
+    cargo +stable test -p bump-scope-core
     cargo +stable test --features bytemuck,zerocopy-08
     cargo +stable run --example limit_memory_usage
     cargo +stable run --example stack_or_static_memory
@@ -128,6 +129,7 @@ test-stable:
 [arg("miri", long="miri", value="miri")]
 [group('test')]
 test-nightly miri="":
+    cargo +nightly {{ miri }} test --all-features -p bump-scope-core
     cargo +nightly {{ miri }} test --all-features
     cargo +nightly {{ miri }} run --example limit_memory_usage
     cargo +nightly {{ miri }} run --example stack_or_static_memory

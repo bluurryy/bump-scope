@@ -11,7 +11,11 @@ use core::alloc::{AllocError, Layout};
 /// ```
 /// # extern crate alloc;
 /// use alloc::alloc::{Global, Layout};
-/// use bump_scope_core::config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG};
+///
+/// use bump_scope_core::{
+///     BumpAllocator,
+///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
+/// };
 ///
 /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
 ///

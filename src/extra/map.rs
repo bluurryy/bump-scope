@@ -222,7 +222,7 @@ where
 /// let b = extra::boxed_slice_try_map(a, NonZero::new)?;
 /// assert_eq!(format!("{b:?}"), "[None, Some(1), Some(2)]");
 /// assert_eq!(bump.allocated(), 12); // allocation was reused!
-/// Ok::<(), core::alloc::AllocError>(())
+/// # Ok::<(), core::alloc::AllocError>(())
 /// ```
 ///
 /// Mapping to a type with a smaller alignment and size:
@@ -236,7 +236,7 @@ where
 /// let b: Box<[u16], _> = extra::boxed_slice_try_map(a, |i| i as u16)?;
 /// assert_eq!(&*b, [0, 1, 2]);
 /// assert_eq!(bump.allocated(), 6); // allocation was reused and shrunk!
-/// Ok::<(), core::alloc::AllocError>(())
+/// # Ok::<(), core::alloc::AllocError>(())
 /// ```
 ///
 /// Mapping to a type with a greater alignment will allocate:
@@ -250,7 +250,7 @@ where
 /// let b: Box<[u32], _> = extra::boxed_slice_try_map(a, u32::from_le_bytes)?;
 /// assert_eq!(b[0], 50462976);
 /// assert_eq!(bump.allocated(), 8); // new allocation
-/// Ok::<(), core::alloc::AllocError>(())
+/// # Ok::<(), core::alloc::AllocError>(())
 /// ```
 ///
 /// Mapping to a type with a greater size will allocate:
@@ -264,7 +264,7 @@ where
 /// let b: Box<[[u32; 2]], _> = extra::boxed_slice_try_map(a, |i| [i; 2])?;
 /// assert_eq!(&*b, [[42, 42]]);
 /// assert_eq!(bump.allocated(), 12); // new allocation
-/// Ok::<(), core::alloc::AllocError>(())
+/// # Ok::<(), core::alloc::AllocError>(())
 /// ```
 #[inline]
 pub fn boxed_slice_try_map<T, U, A>(boxed: Box<[T], A>, f: impl FnMut(T) -> U) -> Result<Box<[U], A>, AllocError>

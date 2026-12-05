@@ -4,6 +4,7 @@
 //!
 //! You can configure the bump allocator config with a [`BumpConfigBuilder`]:
 //! ```
+//! # extern crate alloc;
 //! use alloc::alloc::Global;
 //! use bump_scope_core::config::{BumpConfig, BumpConfigBuilder};
 //!

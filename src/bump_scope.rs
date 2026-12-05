@@ -190,7 +190,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// }
     ///
     /// assert_eq!(bump.allocated(), 0);
-    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     #[inline(always)]
     pub fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
@@ -244,7 +244,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// }
     ///
     /// assert_eq!(bump.allocated(), 0);
-    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     ///
     /// [claimed]: crate::BumpScope::claim
@@ -552,7 +552,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// })?;
     ///
     /// assert_eq!(bump.allocated(), 1);
-    /// Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     ///
     /// [claimed]: crate::BumpScope::claim

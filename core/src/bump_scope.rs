@@ -76,17 +76,22 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope::{Bump, BumpAllocator};
+    /// # extern crate alloc;
+    /// use alloc::alloc::{Global, Allocator, Layout};
+    /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
     ///
-    /// let bump: Bump = Bump::new();
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    ///
+    /// let bump = Bump::new_in(Global)?;
     ///
     /// {
-    ///     let bump = bump.begin_scope();
-    ///     bump.alloc_str("Hello, world!").into_ref();
-    ///     assert_eq!(bump.allocated(), 13);
+    ///     let bump = bump.begin_scope()?;
+    ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+    ///     assert_eq!(bump.allocated(), 12);
     /// }
     ///
     /// assert_eq!(bump.allocated(), 0);
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     ///
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
@@ -109,17 +114,23 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope::{Bump, BumpAllocator};
+    /// # extern crate alloc;
     ///
-    /// let mut bump: Bump = Bump::new();
+    /// use alloc::alloc::{Global, Allocator, Layout};
+    /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
+    ///
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    ///
+    /// let mut bump = Bump::new_in(Global)?;
     ///
     /// {
-    ///     let mut bump = bump.mut_begin_scope();
-    ///     bump.alloc_str("Hello, world!").into_ref();
-    ///     assert_eq!(bump.allocated(), 13);
+    ///     let bump = bump.mut_begin_scope()?;
+    ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+    ///     assert_eq!(bump.allocated(), 12);
     /// }
     ///
     /// assert_eq!(bump.allocated(), 0);
+    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     ///
     /// [`begin_scope`]: BumpScope::begin_scope
@@ -175,8 +186,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// Claims exclusive access to the bump allocator from a shared reference.
     ///
-    /// This makes it possible to enter scopes while a there are still outstanding
-    /// references to that bump allocator.
+    /// This makes it possible to call methods requiring a mutable reference to a bump allocator.
     ///
     /// The `claim` call replaces this allocator with a dummy allocator while the returned `BumpClaimGuard`
     /// is live. This dummy allocator errors on `allocate` / `grow`, does nothing on `deallocate` / `shrink` and
@@ -187,23 +197,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// # Compile-Time Assertions
     /// Fails to compile when not [`claimable`].
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::{Bump, extra};
-    ///
-    /// let bump: Bump = Bump::new();
-    /// let vec1: Vec<u8, _> = extra::vec![in &bump; 1, 2, 3];
-    /// let vec2: Vec<u8, _> = extra::vec![in &bump; 4, 5, 6];
-    ///
-    /// bump.claim().scoped(|bump| {
-    ///     // ...
-    ///     # _ = bump;
-    /// });
-    ///
-    /// assert_eq!(vec1, [1, 2, 3]);
-    /// assert_eq!(vec2, [4, 5, 6]);
-    /// ```
     ///
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     pub fn claim(&self) -> BumpClaimGuard<'_, 'a, C, A> {
@@ -339,46 +332,56 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     ///
     /// # Examples
-    ///
     /// ```
-    /// use bump_scope::{Bump, BumpAllocator, config::{BumpConfig, BumpConfigBuilder}};
+    /// # extern crate alloc;
+    /// use alloc::alloc::Global;
+    ///
+    /// use bump_scope_core::{
+    ///     BumpAllocator,
+    ///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
+    /// };
+    ///
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
     ///
     /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
     ///     .min_align(8)
     ///     .build();
     ///
-    /// let mut bump: Bump = Bump::new();
+    /// let mut bump = Bump::new_in(Global)?;
     ///
     /// // bump starts off by being aligned to 16
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
     ///
     /// // allocate one byte
-    /// bump.alloc(1u8).into_ref();
+    /// bump.alloc_sized::<!, u8>()?;
     ///
     /// // now the bump is only aligned to 1
     /// // (if our `MIN_ALIGN` was higher, it would be that)
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 2 == 1);
     /// assert_eq!(bump.allocated(), 1);
     ///
-    /// bump.scoped_with_config::<CONFIG_MIN_ALIGN_8, ()>(|bump| {
-    ///    // in here, the bump will have the specified minimum alignment of 8
-    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
-    ///    assert_eq!(bump.allocated(), 8);
+    /// bump.scoped_with_config::<CONFIG_MIN_ALIGN_8, !, Result<(), !>>(|bump| {
+    ///     // in here, the bump will have the specified minimum alignment of 8
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 8);
     ///
-    ///    // allocating a value with its size being a multiple of 8 will no longer have
-    ///    // to align the bump pointer before allocation
-    ///    bump.alloc(1u64).into_ref();
-    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
-    ///    assert_eq!(bump.allocated(), 16);
-    ///    
-    ///    // allocating a value smaller than the minimum alignment must align the bump pointer
-    ///    // after the allocation, resulting in some wasted space
-    ///    bump.alloc(1u8).into_ref();
-    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
-    ///    assert_eq!(bump.allocated(), 24);
-    /// });
+    ///     // allocating a value with its size being a multiple of 8 will no longer have
+    ///     // to align the bump pointer before allocation
+    ///     bump.alloc_sized::<!, u64>()?;
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 16);
+    ///
+    ///     // allocating a value smaller than the minimum alignment must align the bump pointer
+    ///     // after the allocation, resulting in some wasted space
+    ///     bump.alloc_sized::<!, u8>()?;
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 24);
+    ///
+    ///     Ok(())
+    /// })?;
     ///
     /// assert_eq!(bump.allocated(), 1);
+    /// # Ok::<(), !>(())
     /// ```
     ///
     /// [claimed]: crate::BumpScope::claim
