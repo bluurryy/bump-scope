@@ -68,7 +68,7 @@ unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(bump: &RawBu
 /// chunk.
 #[inline(always)]
 unsafe fn is_last<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) -> bool {
-    if const { config!(upwards) } {
+    if config!(upwards) {
         (unsafe { ptr.add(layout.size()) }) == bump.chunk().pos()
     } else {
         ptr == bump.chunk().pos()
@@ -88,7 +88,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
     );
 
     unsafe {
-        if const { config!(upwards) } {
+        if config!(upwards) {
             if is_last(bump, old_ptr, old_layout) & align_fits(old_ptr, old_layout, new_layout) {
                 // We may be able to grow in place! Just need to check if there is enough space.
 
@@ -237,7 +237,7 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
             return Ok(NonNull::slice_from_raw_parts(old_ptr, old_layout.size()));
         }
 
-        if const { config!(upwards) } {
+        if config!(upwards) {
             let end = old_ptr.addr().get() + new_layout.size();
 
             // Up-aligning a pointer inside a chunk by `MIN_ALIGN` never overflows.
