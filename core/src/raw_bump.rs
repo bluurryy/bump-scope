@@ -10,7 +10,7 @@ use crate::{
     BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     bump_allocator::Private,
-    chunk_size::{ChunkSizeCapacityFirst, ChunkSizeDefault},
+    chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     config::{BumpConfig, config},
     error_mode,
@@ -32,12 +32,36 @@ pub(crate) struct RawBump<const C: BumpConfig, A> {
     ///
     /// [`CLAIMED`]: crate::chunk_types::DummyChunk::CLAIMED
     /// [`CONST_CONSTRUCTED`]: crate::chunk_types::DummyChunk::CONST_CONSTRUCTED
-    pub(crate) chunk: Cell<Chunk<C>>,
-    pub(crate) allocator: BaseAllocatorStorage<A>,
+    chunk: Cell<Chunk<C>>,
+    allocator: BaseAllocatorStorage<A>,
 }
 
 /// # Utility
 impl<const C: BumpConfig, A> RawBump<C, A> {
+    #[inline]
+    pub const fn const_new_in(allocator: A) -> Self {
+        assert!(config!(const_constructible));
+
+        Self {
+            chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
+            allocator: BaseAllocatorStorage::new(allocator),
+        }
+    }
+
+    #[inline]
+    pub fn new_in<E: ErrorMode>(chunk_layout: impl ChunkLayout, allocator: A) -> Result<Self, E>
+    where
+        A: Allocator,
+    {
+        Ok(Self {
+            chunk: Cell::new(Chunk::from_allocated(AllocatedChunk::new_first::<E, A>(
+                chunk_layout,
+                &allocator,
+            )?)),
+            allocator: BaseAllocatorStorage::new(allocator),
+        })
+    }
+
     #[inline(always)]
     pub(crate) fn chunk(&self) -> Chunk<C> {
         self.chunk.get()
@@ -252,6 +276,28 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
                 Ok(())
             }
             ChunkKind::Allocated(_) => Ok(()),
+        }
+    }
+
+    /// # Safety
+    /// Must only be called from [`Bump::into_raw_parts`].
+    #[inline]
+    #[must_use]
+    pub(crate) unsafe fn into_raw_parts(self) -> (NonNull<()>, A) {
+        let ptr = self.chunk.get().as_ptr();
+        // SAFETY: `Bump` does store the base allocator
+        let alloc = unsafe { self.allocator.into_inner() };
+        (ptr, alloc)
+    }
+
+    /// # Safety
+    /// Must only be called from [`Bump::from_raw_parts`].
+    #[inline]
+    #[must_use]
+    pub(crate) unsafe fn from_raw_parts(ptr: NonNull<()>, allocator: A) -> Self {
+        Self {
+            chunk: Cell::new(unsafe { Chunk::from_ptr(ptr.cast()) }),
+            allocator: BaseAllocatorStorage::new(allocator),
         }
     }
 }

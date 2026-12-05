@@ -50,12 +50,12 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
 
     #[inline(always)]
     pub(crate) fn chunk(&self) -> Chunk<C> {
-        self.raw.chunk.get()
+        self.raw.chunk()
     }
 
     #[inline(always)]
     pub(crate) fn set_chunk(&self, chunk: Chunk<C>) {
-        self.raw.chunk.set(chunk);
+        self.raw.set_chunk(chunk);
     }
 
     #[inline(always)]
