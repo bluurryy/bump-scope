@@ -21,8 +21,8 @@ use crate::{
     containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
     extra::{
-        self, box_from_utf8_unchecked, box_init, box_uninit_zst_in, box_uninit_zst_slice_in, boxed_slice_init_clone,
-        boxed_slice_init_fill, boxed_slice_init_fill_with,
+        self, box_from_utf8_unchecked, box_init, box_uninit_zst_slice_in, boxed_slice_init_clone, boxed_slice_init_fill,
+        boxed_slice_init_fill_with,
     },
     owned_slice::{OwnedSlice, TakeOwnedSlice as _},
     util::{self, SizedTypeProperties, down_align_usize, transmute_ref, up_align_usize_unchecked},
@@ -308,7 +308,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
     {
         if T::IS_ZST {
             return match f() {
-                Ok(value) => Ok(Ok(box_init(box_uninit_zst_in(self), value))),
+                Ok(value) => Ok(Ok(Box::new_in(value, self))),
                 Err(error) => Ok(Err(error)),
             };
         }
@@ -414,7 +414,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
     {
         if T::IS_ZST {
             return match f() {
-                Ok(value) => Ok(Ok(box_init(box_uninit_zst_in(self), value))),
+                Ok(value) => Ok(Ok(Box::new_in(value, self))),
                 Err(error) => Ok(Err(error)),
             };
         }

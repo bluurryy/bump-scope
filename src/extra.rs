@@ -60,14 +60,6 @@ fn dangling_mut_slice<T>(len: usize) -> *mut [T] {
     ptr::slice_from_raw_parts_mut(ptr::dangling_mut(), len)
 }
 
-pub(crate) fn box_uninit_zst_in<T, A>(alloc: A) -> Box<MaybeUninit<T>, A>
-where
-    A: Allocator,
-{
-    assert!(T::IS_ZST);
-    unsafe { Box::from_raw_in(ptr::dangling_mut(), alloc) }
-}
-
 pub(crate) fn box_uninit_zst_slice_in<T, A>(len: usize, alloc: A) -> Box<[MaybeUninit<T>], A>
 where
     A: Allocator,
