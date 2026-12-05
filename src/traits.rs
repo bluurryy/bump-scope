@@ -1819,7 +1819,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     }
 
     /// Reserves capacity for at least `additional` more bytes to be bump allocated.
-    /// The bump allocator may reserve more space to avoid frequent reallocations.
     /// After calling `reserve`, <code>self.[stats][]().[remaining][]()</code> will be greater than or equal to
     /// `additional`. Does nothing if the capacity is already sufficient.
     ///
@@ -1852,7 +1851,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     }
 
     /// Reserves capacity for at least `additional` more bytes to be bump allocated.
-    /// The bump allocator may reserve more space to avoid frequent reallocations.
     /// After calling `reserve`, <code>self.[stats][]().[remaining][]()</code> will be greater than or equal to
     /// `additional`. Does nothing if the capacity is already sufficient.
     ///
