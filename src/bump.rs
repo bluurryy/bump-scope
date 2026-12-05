@@ -16,11 +16,14 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuard, MutBumpAllocator,
+    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuard, MutBumpAllocator,
     global_or_system::GlobalOrSystem,
     traits::BumpAllocatorPrivate,
     util::{config, transmute_mut, transmute_ref},
 };
+
+#[cfg_attr(not(doc), expect(unused_imports))]
+use crate::BumpScope;
 
 #[cfg(feature = "panic-on-alloc")]
 use crate::error_mode::panic_on_error;
@@ -42,47 +45,12 @@ use crate::error_mode::panic_on_error;
 /// using the `alloc` methods of [`BumpAllocator`], which `Bump` implements.
 ///
 /// # Free memory using ...
-/// - scopes: [`scoped`], [`begin_scope`], [`mut_begin_scope`]
+/// - scopes: [`begin_scope`], [`mut_begin_scope`]
 /// - checkpoints: [`checkpoint`], [`reset_to`]
 /// - reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
 /// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`BumpScopeGuard::with_config`]
-///
-/// # Gotcha
-///
-/// Having live allocations and entering bump scopes at the same time requires a `BumpScope`.
-/// This is due to the way lifetimes work, since `Bump` returns allocations with the lifetime
-/// of its own borrow instead of a separate lifetime like `BumpScope` does.
-///
-/// So you can't do this:
-/// ```compile_fail,E0502
-/// use bump_scope::{Bump, BumpAllocator};
-/// let mut bump: Bump = Bump::new();
-///
-/// let one = bump.alloc(1);
-///
-/// bump.scoped(|bump| {
-///     // whatever
-///     # _ = bump;
-/// });
-/// # _ = one;
-/// ```
-/// But this does work on a [`BumpScope`]:
-/// ```
-/// use bump_scope::{Bump, BumpAllocator};
-/// let mut bump: Bump = Bump::new();
-///
-/// bump.scoped(|mut bump| {
-///     let one = bump.alloc(1).into_ref();
-///     
-///     bump.scoped(|bump| {
-///         // whatever
-///         # _ = bump;
-///     });
-///     # _ = one;
-/// });
-/// ```
 ///
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
 /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
@@ -98,7 +66,6 @@ use crate::error_mode::panic_on_error;
 /// [const_new]: Bump::const_new
 /// [const_new_in]: Bump::const_new_in
 ///
-/// [`scoped`]: crate::BumpScope::scoped
 /// [`begin_scope`]: crate::BumpScope::begin_scope
 /// [`mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 ///
@@ -565,22 +532,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
 
 /// # Create a child scope.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// See [`BumpScope::scoped`].
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
-        let mut guard = self.mut_begin_scope();
-        f(guard.scope_by_value())
-    }
-
-    /// See [`BumpScope::try_scoped`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
-        let mut guard = self.try_mut_begin_scope()?;
-        Ok(f(guard.scope_by_value()))
-    }
-
     /// See [`BumpScope::begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]

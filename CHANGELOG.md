@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Remove `MINIMUM_CHUNK_SIZE`, replaced by `default_initial_chunk_size`
 - **Breaking:** Remove `into_raw` and `from_raw`, replaced by `into_raw_parts` and `from_raw_parts`
 - **Breaking:** Remove `with_config`
+- **Breaking:** Remove `scoped`
 
 ### Fixed
 

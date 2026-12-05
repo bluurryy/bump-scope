@@ -237,11 +237,6 @@ up_and_down! {
         bump.try_mut_begin_scope()
     }
 
-    #[inline(never)]
-    pub fn bump_scoped(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(BumpScope<DEFAULT>)>) -> Result<(), AllocError> {
-        bump.try_scoped(f)
-    }
-
     // BUMP ALLOCATOR
 
     #[inline(never)]

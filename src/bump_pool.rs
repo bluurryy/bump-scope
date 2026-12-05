@@ -318,20 +318,6 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpPoolGuard<'_, C, A> {
 }
 
 impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A> {
-    /// See [`BumpScope::scoped`].
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> R {
-        self.bump.scoped(f)
-    }
-
-    /// See [`BumpScope::try_scoped`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<C, A>) -> R) -> Result<R, AllocError> {
-        self.bump.try_scoped(f)
-    }
-
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]

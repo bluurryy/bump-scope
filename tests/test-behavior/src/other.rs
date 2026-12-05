@@ -76,10 +76,11 @@ up_and_down! {
     fn reset_first_chunk() {
         let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
 
-        bump.scoped(|scope| {
-            force_alloc_new_chunk(&scope);
-            force_alloc_new_chunk(&scope);
-        });
+        {
+            let bump = bump.begin_scope();
+            force_alloc_new_chunk(bump.as_scope());
+            force_alloc_new_chunk(bump.as_scope());
+        }
 
         assert_chunk_sizes!(bump, [], 64, [128, 256]);
         bump.reset();
@@ -91,9 +92,10 @@ up_and_down! {
         let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
         force_alloc_new_chunk(bump.as_bump_scope());
 
-        bump.scoped(|scope| {
-            force_alloc_new_chunk(&scope);
-        });
+        {
+            let bump = bump.begin_scope();
+            force_alloc_new_chunk(bump.as_scope());
+        }
 
         assert_chunk_sizes!(bump, [64], 128, [256]);
         bump.reset();
@@ -112,18 +114,16 @@ up_and_down! {
 
     #[test]
     fn scope_by_guards() {
-        let mut bump = Bump::<C>::new();
+        let bump = Bump::<C>::new();
 
         {
-            let mut child_guard = bump.mut_begin_scope();
-            let mut child_scope = child_guard.scope_by_value();
+            let child_scope = bump.begin_scope();
 
             let child_0 = child_scope.alloc_str("child_0").into_boxu();
             let child_1 = child_scope.alloc_str("child_1").into_boxu();
 
             {
-                let mut grand_child_guard = child_scope.mut_begin_scope();
-                let grand_child_scope = grand_child_guard.scope_by_value();
+                let grand_child_scope = child_scope.begin_scope();
 
                 let grand_child_0 = grand_child_scope.alloc_str("grand_child_0").into_boxu();
                 let grand_child_1 = grand_child_scope.alloc_str("grand_child_1").into_boxu();
@@ -144,36 +144,6 @@ up_and_down! {
             assert_eq_ident!(child_2);
             assert_eq_ident!(child_3);
         }
-    }
-
-    #[test]
-    fn scope_by_closures() {
-        let mut bump = Bump::<C>::new();
-
-        bump.scoped(|mut child| {
-            let child_0 = child.alloc_str("child_0").into_boxu();
-            let child_1 = child.alloc_str("child_1").into_boxu();
-
-            child.scoped(|grand_child| {
-                let grand_child_0 = grand_child.alloc_str("grand_child_0").into_boxu();
-                let grand_child_1 = grand_child.alloc_str("grand_child_1").into_boxu();
-
-                dbg!(&grand_child);
-
-                assert_eq_ident!(grand_child_0);
-                assert_eq_ident!(grand_child_1);
-            });
-
-            let child_2 = child.alloc_str("child_2").into_boxu();
-            let child_3 = child.alloc_str("child_3").into_boxu();
-
-            dbg!(&child);
-
-            assert_eq_ident!(child_0);
-            assert_eq_ident!(child_1);
-            assert_eq_ident!(child_2);
-            assert_eq_ident!(child_3);
-        });
     }
 
     #[test]
@@ -211,12 +181,16 @@ up_and_down! {
     fn as_aligned_scope() {
         let mut bump: Bump<C> = Bump::new();
 
-        bump.scoped(|mut bump| {
+        {
+            let mut bump = bump.mut_begin_scope();
+            let mut bump = bump.scope_by_value();
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert_eq!(bump.allocated(), 0);
-        });
+        }
 
-        bump.scoped(|mut bump| {
+        {
+            let mut bump = bump.mut_begin_scope();
+            let mut bump = bump.scope_by_value();
             bump.alloc(1u8).into_boxu();
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert_eq!(bump.allocated(), 8);
@@ -226,7 +200,7 @@ up_and_down! {
             assert_eq!(bump.allocated(), 24);
             bump.alloc(8u64).into_boxu();
             assert_eq!(bump.allocated(), 32);
-        });
+        }
     }
 
     #[test]
@@ -592,15 +566,17 @@ up_and_down! {
             assert_eq!(bump.allocated(), 0);
             bump.alloc_str("good").into_boxu();
             assert_eq!(bump.allocated(), 4);
-            bump.claim().scoped(|mut bump| {
+            {
+                let bump = bump.begin_scope();
                 bump.alloc_str("day").into_boxu();
                 assert_eq!(bump.allocated(), 7);
-                bump.scoped(|bump| {
+                {
+                    let bump = bump.begin_scope();
                     bump.alloc_str("world").into_boxu();
                     assert_eq!(bump.allocated(), 12);
-                });
+                };
                 assert_eq!(bump.allocated(), 7);
-            });
+            }
             assert_eq!(bump.allocated(), 4);
         }
 
@@ -608,9 +584,10 @@ up_and_down! {
         foo(&bump);
 
         let mut bump: Bump<C> = Bump::new();
-        bump.scoped(|bump| {
+        {
+            let bump = bump.mut_begin_scope();
             foo(&bump);
-        });
+        }
     }
 
     #[test]

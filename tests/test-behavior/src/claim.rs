@@ -8,26 +8,6 @@ up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
-    fn scoped() {
-        let bump = Bump::<C>::new();
-
-        let vec1: Vec<u8, _> = extra::vec![in &bump; 1, 2, 3];
-        let vec2: Vec<u8, _> = extra::vec![in &bump; 4, 5, 6];
-
-        assert_eq!(bump.allocated(), 6);
-
-        bump.claim().scoped(|bump| {
-            let mut both = Vec::new_in(&bump);
-            both.extend(vec1.iter().copied());
-            both.extend(vec2.iter().copied());
-            assert_eq!(both, [1, 2, 3, 4, 5, 6]);
-            assert_eq!(bump.allocated(), 6 + both.capacity());
-        });
-
-        assert_eq!(bump.allocated(), 6);
-    }
-
-    #[test]
     fn mut_begin_scope() {
         let bump = Bump::<C>::new();
 

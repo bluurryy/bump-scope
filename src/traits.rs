@@ -2297,10 +2297,8 @@ unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged
 /// {
 ///     # #[expect(unused)]
 ///     fn something(&mut self) {
-///         self.bump.as_bump_scope().claim().scoped(|bump| {
-///             # _ = bump;
-///             // ...
-///         });
+///         let bump = self.bump.as_bump_scope().begin_scope();
+///         // ...
 ///     }
 /// }
 /// ```

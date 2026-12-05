@@ -26,17 +26,7 @@ use crate::error_mode::panic_on_error;
 
 /// A bump allocation scope.
 ///
-/// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuard` or `scoped` closure.
-///
-/// This type is provided as a parameter to the closure of [`scoped`], or created
-/// by [`BumpScopeGuard::scope_by_value`]. A [`Bump`] can also be turned into a `BumpScope` using
-/// [`as_bump_scope`].
-///
-/// [`scoped`]: crate::BumpScope::scoped
-/// [`BumpScopeGuard::scope_by_value`]: crate::BumpScopeGuard::scope_by_value
-/// [`Bump`]: crate::Bump
-/// [`as_bump_scope`]: crate::AsBumpScope::as_bump_scope
-/// [`reset`]: crate::Bump::reset
+/// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuard` or `Bump`.
 #[repr(transparent)]
 pub struct BumpScope<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     core: CoreBumpScope<'a, C, A>,
@@ -97,57 +87,6 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
 
 /// # Create a child scope.
 impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
-    /// Calls `f` with a new child scope.
-    ///
-    /// # Panics
-    /// Panics if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::{Bump, BumpAllocator};
-    /// let mut bump: Bump = Bump::new();
-    ///
-    /// bump.scoped(|bump| {
-    ///     bump.alloc_str("Hello, world!").into_ref();
-    ///     assert_eq!(bump.allocated(), 13);
-    /// });
-    ///
-    /// assert_eq!(bump.allocated(), 0);
-    /// ```
-    ///
-    /// [claimed]: crate::BumpScope::claim
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> R {
-        let mut guard = self.mut_begin_scope();
-        f(guard.scope_by_value())
-    }
-
-    /// Calls `f` with a new child scope.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::{Bump, BumpAllocator};
-    /// let mut bump: Bump = Bump::new();
-    ///
-    /// bump.scoped(|bump| {
-    ///     bump.alloc_str("Hello, world!").into_ref();
-    ///     assert_eq!(bump.allocated(), 13);
-    /// });
-    ///
-    /// assert_eq!(bump.allocated(), 0);
-    /// ```
-    ///
-    /// [claimed]: crate::BumpScope::claim
-    #[inline(always)]
-    pub fn try_scoped<R>(&mut self, f: impl FnOnce(BumpScope<'_, C, A>) -> R) -> Result<R, AllocError> {
-        let mut guard = self.try_mut_begin_scope()?;
-        Ok(f(guard.scope_by_value()))
-    }
-
     /// Creates a new child scope.
     ///
     /// # Panics
@@ -274,24 +213,14 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope::{Bump, MutBumpAllocator, extra};
+    /// use bump_scope::{Bump, MutBumpAllocator};
     ///
     /// let bump: Bump = Bump::new();
-    /// let vec1: Vec<u8, _> = extra::vec![in &bump; 1, 2, 3];
-    /// let vec2: Vec<u8, _> = extra::vec![in &bump; 4, 5, 6];
     ///
-    /// // you can use `claim` to enter scopes
-    /// bump.claim().scoped(|bump| {
-    ///     // ...
-    ///     # _ = bump;
-    /// });
+    /// // call methods from `MutBumpAllocator` from a non-mutable bump allocator
+    /// let slice: &[u8] = bump.claim().mut_alloc_iter([1, 2, 3]).into_ref();
     ///
-    /// // or to use methods from `MutBumpAllocator`
-    /// let vec3: &[u8] = bump.claim().mut_alloc_iter([7, 8, 9]).into_ref();
-    ///
-    /// assert_eq!(vec1, [1, 2, 3]);
-    /// assert_eq!(vec2, [4, 5, 6]);
-    /// assert_eq!(vec3, [7, 8, 9]);
+    /// assert_eq!(slice, [1, 2, 3]);
     /// ```
     ///
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable

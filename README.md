@@ -62,42 +62,20 @@ The introduction of scopes makes this bump allocator also great for temporary al
 You can create scopes to make allocations that live only for a part of its parent scope.
 Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 
-You can create a new scope either with a `scoped` closure or with a `mut_begin_scope`:
+You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
 ```rust
 use bump_scope::{Bump, BumpAllocator};
 
-let mut bump: Bump = Bump::new();
-
-// you can use a closure
-bump.scoped(|mut bump| {
-    let hello = bump.alloc_str("hello").into_ref();
-    assert_eq!(bump.allocated(), 5);
-
-    bump.scoped(|bump| {
-        let world = bump.alloc_str("world").into_ref();
-
-        println!("{hello} and {world} are both live");
-        assert_eq!(bump.allocated(), 10);
-    });
-
-    println!("{hello} is still live");
-    assert_eq!(bump.allocated(), 5);
-});
-
-assert_eq!(bump.allocated(), 0);
+let bump: Bump = Bump::new();
 
 // or you can use scope guards
 {
-    let mut guard = bump.mut_begin_scope();
-    let mut bump = guard.scope_by_value();
-
+    let bump = bump.begin_scope();
     let hello = bump.alloc_str("hello").into_ref();
     assert_eq!(bump.allocated(), 5);
 
     {
-        let mut guard = bump.mut_begin_scope();
-        let bump = guard.scope_by_value();
-
+        let bump = bump.begin_scope();
         let world = bump.alloc_str("world").into_ref();
 
         println!("{hello} and {world} are both live");
@@ -125,47 +103,6 @@ let checkpoint = bump.checkpoint();
 
 unsafe { bump.reset_to(checkpoint); }
 assert_eq!(bump.allocated(), 0);
-```
-
-## Collections and Scopes
-
-When using a `Bump(Scope)` as an allocator for a collection you will find that you can no longer
-call `scoped` or `mut_begin_scope` since those functions require `&mut self` which does not allow
-any outstanding references to the allocator.
-
-```rust
-let vec: Vec<u8, &Bump> = Vec::new_in(&bump);
-
-bump.scoped(|bump_scope| {
-    // ...
-});
-```
-
-As a workaround you can use the [`claim`] method on `&Bump(Scope)` to return a `BumpClaimGuard` which
-mutably dereferences to a `BumpScope`, enabling you to call `.scoped()` and `.mut_begin_scope()`.
-
-A `bump.claim()` call replaces the allocator referred to by `bump` with a dummy allocator while the returned `BumpClaimGuard`
-is live. This dummy allocator errors when trying to allocate or grow memory and reports an empty bump allocator from the `stats` api.
-
-This makes it possible to enter scopes while a there are still outstanding
-references to that bump allocator:
-```rust
-use bump_scope::{Bump, BumpScope};
-let bump: Bump = Bump::new();
-
-let mut vec: Vec<u8, &Bump> = Vec::new_in(&bump);
-
-bump.claim().scoped(|bump_scope| {
-    // you can allocate in the scope as usual
-    let mut vec2: Vec<u8, &BumpScope> = Vec::new_in(&bump_scope);
-    vec2.reserve(456);
-
-    // allocating on the `bump` outside the scope will fail
-    assert!(vec.try_reserve(123).is_err());
-});
-
-// now allocating on `bump` is possible again
-vec.reserve(123);
 ```
 
 ## Feature Flags

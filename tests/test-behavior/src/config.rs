@@ -40,10 +40,12 @@ fn test_panic_change_config_claimed() {
 fn test_panic_scope_change_config_claimed() {
     const OLD_C: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
     const NEW_C: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
-    let bump: Bump<OLD_C> = Bump::new();
+    let mut bump: Bump<OLD_C> = Bump::new();
 
-    bump.claim().scoped(|bump: BumpScope<OLD_C>| {
+    {
+        let mut bump = bump.mut_begin_scope();
+        let bump = bump.scope_by_value();
         mem::forget(bump.claim());
         let _: BumpScope<NEW_C> = bump.change_config();
-    });
+    }
 }

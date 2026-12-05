@@ -377,8 +377,25 @@ up_and_down! {
         test::<&Bump>(&Bump::new());
         test::<&mut Bump>(&mut Bump::new());
 
-        Bump::new().scoped(|bump| test::<BumpScope>(bump));
-        Bump::new().scoped(|bump| test::<&BumpScope>(&bump));
-        Bump::new().scoped(|mut bump| test::<&mut BumpScope>(&mut bump));
+        {
+            let bump = Bump::new();
+            let mut bump = bump.begin_scope();
+            let bump = bump.scope_by_value();
+            test::<BumpScope>(bump);
+        }
+
+        {
+            let bump = Bump::new();
+            let bump = bump.begin_scope();
+            let bump = bump.as_scope();
+            test::<&BumpScope>(bump);
+        }
+
+        {
+            let bump = Bump::new();
+            let mut bump = bump.begin_scope();
+            let mut bump = bump.scope_by_value();
+            test::<&mut BumpScope>(&mut bump);
+        }
     }
 }
