@@ -7,7 +7,7 @@
 #![no_std]
 #![cfg_attr(
     feature = "nightly",
-    feature(clone_to_uninit, ptr_metadata, allocator_ext, doc_notable_trait, const_trait_impl,)
+    feature(clone_to_uninit, ptr_metadata, allocator_ext, doc_notable_trait, const_trait_impl, doc_cfg)
 )]
 #![cfg_attr(all(feature = "nightly", feature = "panic-on-alloc"), feature(vec_repeat))]
 #![cfg_attr(all(feature = "nightly", test, doc), feature(offset_of_enum))]

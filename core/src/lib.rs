@@ -2,7 +2,7 @@
 #![cfg_attr(
     feature = "nightly",
     allow(incomplete_features),
-    feature(allocator_ext, trivial_clone, const_trait_impl, specialization)
+    feature(allocator_ext, trivial_clone, const_trait_impl, specialization, doc_cfg)
 )]
 #![warn(
     clippy::pedantic,
