@@ -1,7 +1,7 @@
 use core::{cell::Cell, fmt, mem::transmute, ptr::NonNull};
 
 use crate::{
-    chunk_types::{CLAIMED_POS, CONST_CONSTRUCTED_POS, Chunk, dummy_memory_region},
+    chunk_types::{Chunk, DummyChunk},
     config::BumpConfig,
 };
 
@@ -27,29 +27,24 @@ impl ErasedChunk {
         self.header.cast()
     }
 
-    #[inline(always)]
-    pub(crate) fn pos(self) -> NonNull<u8> {
-        unsafe { self.header.as_ref() }.pos.get()
-    }
-
     #[expect(unused)]
     pub(crate) fn end(self) -> NonNull<u8> {
         unsafe { self.header.as_ref() }.end
     }
 
     #[inline(always)]
-    pub(crate) fn is_dummy(self) -> bool {
-        dummy_memory_region::is_dummy_pos(self.pos().addr().get())
+    pub(crate) fn is_dummy<const C: BumpConfig>(self) -> bool {
+        self.is_const_constructed::<C>() | self.is_claimed::<C>()
     }
 
     #[inline(always)]
-    pub(crate) fn is_const_constructed(self) -> bool {
-        self.pos() == CONST_CONSTRUCTED_POS
+    pub(crate) fn is_const_constructed<const C: BumpConfig>(self) -> bool {
+        self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
     }
 
     #[inline(always)]
-    pub(crate) fn is_claimed(self) -> bool {
-        self.pos() == CLAIMED_POS
+    pub(crate) fn is_claimed<const C: BumpConfig>(self) -> bool {
+        self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
     }
 
     #[inline(always)]

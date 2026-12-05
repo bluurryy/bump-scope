@@ -336,7 +336,7 @@ error[E0080]: evaluation panicked: invalid bump config
   |
  ::: $WORKSPACE/core/src/chunk_types/chunk.rs
   |
-  |         config!(const_constructible) && self.pos() == CONST_CONSTRUCTED_POS
+  |         config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
   |         ---------------------------- in this macro invocation
   |
 note: inside `const_constructible`
@@ -371,10 +371,64 @@ note: erroneous constant encountered
   |
  ::: $WORKSPACE/core/src/chunk_types/chunk.rs
   |
-  |         config!(const_constructible) && self.pos() == CONST_CONSTRUCTED_POS
+  |         config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
   |         ---------------------------- in this macro invocation
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::bump_scope_core::chunk_types::dummy_chunk::DummyChunk::<0>::CONST_CONSTRUCTED::{constant#0}` failed inside this call
+  |
+ ::: $WORKSPACE/core/src/chunk_types/dummy_chunk.rs
+  |
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
+  |
+note: inside `upwards`
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/core/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
+
+note: erroneous constant encountered
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/core/src/chunk_types/dummy_chunk.rs
+  |
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: erroneous constant encountered
+ --> $WORKSPACE/core/src/chunk_types/chunk.rs
+  |
+  |         config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
+  |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: the above error was encountered while instantiating `fn bump_scope_core::chunk_types::chunk::Chunk::<0>::is_unallocated`
  --> $WORKSPACE/core/src/chunk_types/chunk.rs
@@ -390,7 +444,7 @@ error[E0080]: evaluation panicked: invalid bump config
   |
  ::: $WORKSPACE/core/src/chunk_types/chunk.rs
   |
-  |         config!(claimable) && self.pos() == CLAIMED_POS
+  |         config!(claimable) && self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
   |         ------------------ in this macro invocation
   |
 note: inside `claimable`
@@ -425,10 +479,64 @@ note: erroneous constant encountered
   |
  ::: $WORKSPACE/core/src/chunk_types/chunk.rs
   |
-  |         config!(claimable) && self.pos() == CLAIMED_POS
+  |         config!(claimable) && self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
   |         ------------------ in this macro invocation
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::bump_scope_core::chunk_types::dummy_chunk::DummyChunk::<0>::CLAIMED::{constant#0}` failed inside this call
+  |
+ ::: $WORKSPACE/core/src/chunk_types/dummy_chunk.rs
+  |
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
+  |
+note: inside `upwards`
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/core/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
+
+note: erroneous constant encountered
+ --> $WORKSPACE/core/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/core/src/chunk_types/dummy_chunk.rs
+  |
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: erroneous constant encountered
+ --> $WORKSPACE/core/src/chunk_types/chunk.rs
+  |
+  |         config!(claimable) && self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
+  |                                                ^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: the above error was encountered while instantiating `fn bump_scope_core::chunk_types::chunk::Chunk::<0>::is_claimed`
  --> $WORKSPACE/core/src/chunk_types/chunk.rs

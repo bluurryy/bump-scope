@@ -110,7 +110,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// As well as `checkpoint.chunk.is_dummy()` must be false.
     #[cfg_attr(not(debug_assertions), inline(always))]
     pub(crate) unsafe fn reset_to_non_dummy_checkpoint(&self, checkpoint: Checkpoint) {
-        debug_assert!(!checkpoint.chunk.is_dummy());
+        debug_assert!(!checkpoint.chunk.is_dummy::<C>());
 
         // Check if the checkpoint belongs to this bump allocator.
         #[cfg(debug_assertions)]
@@ -146,9 +146,9 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[cold]
     #[inline(never)]
     unsafe fn reset_to_dummy_checkpoint(&self, checkpoint: Checkpoint) {
-        debug_assert!(checkpoint.chunk.is_dummy());
+        debug_assert!(checkpoint.chunk.is_dummy::<C>());
 
-        if unlikely(config!(claimable) && checkpoint.chunk.is_claimed()) {
+        if unlikely(config!(claimable) && checkpoint.chunk.is_claimed::<C>()) {
             // We do nothing if the checkpoint is claimed.
             // This state is reachable in safe code when a `BumpClaimGuard` is forgotten.
             return;
@@ -156,7 +156,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
         // Now the chunk must be const constructed, because it is the only dummy chunk
         // variant other than "claimed".
-        debug_assert!(checkpoint.chunk.is_const_constructed());
+        debug_assert!(checkpoint.chunk.is_const_constructed::<C>());
 
         // If the checkpoint was created when the bump allocator had no allocated chunk
         // then the chunk pointer will point to the const constructed chunk.
@@ -521,7 +521,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     unsafe fn reset_to(&self, checkpoint: Checkpoint) {
         // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
         // when the current bump allocator is neither const constructible nor claimable.
-        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy();
+        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy::<C>();
 
         if unlikely(is_dummy_checkpoint) {
             unsafe { self.reset_to_dummy_checkpoint(checkpoint) }

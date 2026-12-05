@@ -4,7 +4,7 @@
 use core::ptr::NonNull;
 
 use crate::{
-    chunk_types::dummy_memory_region::{CLAIMED_POS, CONST_CONSTRUCTED_POS},
+    chunk_types::dummy_memory_region::{DUMMY_POS, DUMMY_POS_MINUS_16, DUMMY_POS_PLUS_16},
     config::{BumpConfig, config},
 };
 
@@ -14,6 +14,24 @@ struct Header {
     end: NonNull<u8>,
 }
 
+/// SAFETY: we don't modify the dummy chunk headers
+unsafe impl Sync for Header {}
+
+const DUMMY_UPWARDS: Header = Header {
+    pos: DUMMY_POS,
+    end: DUMMY_POS_MINUS_16,
+};
+
+const DUMMY_DOWNWARDS: Header = Header {
+    pos: DUMMY_POS,
+    end: DUMMY_POS_PLUS_16,
+};
+
+static CLAIMED_UPWARDS: Header = DUMMY_UPWARDS;
+static CLAIMED_DOWNWARDS: Header = DUMMY_DOWNWARDS;
+static CONST_CONSTRUCTED_UPWARDS: Header = DUMMY_UPWARDS;
+static CONST_CONSTRUCTED_DOWNWARDS: Header = DUMMY_DOWNWARDS;
+
 #[repr(transparent)]
 #[derive(Clone, Copy)]
 pub(crate) struct DummyChunk<const C: BumpConfig> {
@@ -21,29 +39,24 @@ pub(crate) struct DummyChunk<const C: BumpConfig> {
 }
 
 impl<const C: BumpConfig> DummyChunk<C> {
-    pub(crate) const CLAIMED: Self = {
-        let static_header: &'static Header = const {
-            &Header {
-                pos: CLAIMED_POS,
-                end: unsafe { CLAIMED_POS.byte_offset(if config!(upwards) { -16 } else { 16 }) },
-            }
-        };
-
-        Self {
-            header: NonNull::from_ref(static_header),
-        }
+    pub(crate) const CLAIMED: Self = Self {
+        header: NonNull::from_ref(if config!(upwards) {
+            &CLAIMED_UPWARDS
+        } else {
+            &CLAIMED_DOWNWARDS
+        }),
     };
 
-    pub(crate) const CONST_CONSTRUCTED: Self = {
-        let static_header: &'static Header = const {
-            &Header {
-                pos: CONST_CONSTRUCTED_POS,
-                end: unsafe { CONST_CONSTRUCTED_POS.byte_offset(if config!(upwards) { -16 } else { 16 }) },
-            }
-        };
-
-        Self {
-            header: NonNull::from_ref(static_header),
-        }
+    pub(crate) const CONST_CONSTRUCTED: Self = Self {
+        header: NonNull::from_ref(if config!(upwards) {
+            &CONST_CONSTRUCTED_UPWARDS
+        } else {
+            &CONST_CONSTRUCTED_DOWNWARDS
+        }),
     };
+
+    #[inline(always)]
+    pub(crate) fn as_ptr(self) -> NonNull<()> {
+        self.header.cast()
+    }
 }

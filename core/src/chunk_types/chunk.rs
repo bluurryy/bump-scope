@@ -2,7 +2,7 @@ use core::{cell::Cell, mem::transmute, ops::Range, ptr::NonNull};
 
 use crate::{
     bumping::{BumpProps, BumpUp, bump_down, bump_prepare_down, bump_prepare_up, bump_up},
-    chunk_types::{AllocatedChunk, CLAIMED_POS, CONST_CONSTRUCTED_POS, DummyChunk, dummy_memory_region},
+    chunk_types::{AllocatedChunk, DummyChunk},
     config::{BumpConfig, config},
     layout::LayoutProps,
 };
@@ -49,19 +49,13 @@ impl<const C: BumpConfig> Chunk<C> {
     }
 
     #[inline(always)]
-    #[expect(unused)]
-    pub(crate) fn is_dummy(self) -> bool {
-        dummy_memory_region::is_dummy_pos(self.pos().addr().get())
-    }
-
-    #[inline(always)]
     pub(crate) fn is_unallocated(self) -> bool {
-        config!(const_constructible) && self.pos() == CONST_CONSTRUCTED_POS
+        config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
     }
 
     #[inline(always)]
     pub(crate) fn is_claimed(self) -> bool {
-        config!(claimable) && self.pos() == CLAIMED_POS
+        config!(claimable) && self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
     }
 
     #[inline(always)]
