@@ -13,7 +13,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
+    AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
     traits::BumpAllocatorPrivate,
 };
 
@@ -113,6 +113,12 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
     pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, AllocError> {
         Ok(BumpScopeGuardMut::from_core(self.core.mut_begin_scope()?))
+    }
+
+    /// See [`BumpScope::claim`].
+    #[inline(always)]
+    pub fn claim(&self) -> BumpClaimGuard<'_, '_, C, A> {
+        self.as_bump_scope().claim()
     }
 
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.

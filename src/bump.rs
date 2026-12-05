@@ -614,7 +614,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
 
 /// # Miscellaneous.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Forwards to [`BumpScope::claim`].
+    /// See [`BumpScope::claim`].
     #[inline(always)]
     pub fn claim(&self) -> BumpClaimGuard<'_, '_, C, A> {
         self.as_bump_scope().claim()

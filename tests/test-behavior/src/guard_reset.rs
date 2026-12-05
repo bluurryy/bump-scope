@@ -37,10 +37,10 @@ up_and_down! {
         // scope was claimed
         {
             let mut bump = bump.begin_scope();
-            forget(bump.as_scope().claim());
-            assert!(bump.as_scope().is_claimed());
+            forget(bump.claim());
+            assert!(bump.is_claimed());
             bump.reset();
-            assert!(!bump.as_scope().is_claimed());
+            assert!(!bump.is_claimed());
         }
 
         assert_eq!(bump.allocated(), 0);
@@ -76,10 +76,10 @@ up_and_down! {
         // scope was claimed
         {
             let mut bump = bump.begin_scope();
-            forget(bump.as_scope().claim());
-            assert!(bump.as_scope().is_claimed());
+            forget(bump.claim());
+            assert!(bump.is_claimed());
             bump.reset();
-            assert!(!bump.as_scope().is_claimed());
+            assert!(!bump.is_claimed());
         }
 
         assert_eq!(bump.allocated(), 0);
@@ -111,7 +111,7 @@ up_and_down! {
         // scope was claimed
         {
             let bump = bump.begin_scope();
-            forget(bump.as_scope().claim());
+            forget(bump.claim());
         }
 
         assert!(!bump.is_claimed());
@@ -144,7 +144,7 @@ up_and_down! {
         // scope was claimed
         {
             let scope = bump.mut_begin_scope();
-            forget(scope.as_scope().claim());
+            forget(scope.claim());
         }
 
         assert!(!bump.is_claimed());
