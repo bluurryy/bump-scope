@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::fmt;
 
 use bump_scope::Bump;
 
@@ -11,8 +11,8 @@ up_and_down! {
     fn nothing() {
         struct Nothing;
 
-        impl Display for Nothing {
-            fn fmt(&self, _: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        impl fmt::Display for Nothing {
+            fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
                 Ok(())
             }
         }
@@ -83,16 +83,16 @@ up_and_down! {
 
 struct Nothing;
 
-impl Display for Nothing {
-    fn fmt(&self, _: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl fmt::Display for Nothing {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
         Ok(())
     }
 }
 
 struct ErrorsOnFmt;
 
-impl Display for ErrorsOnFmt {
-    fn fmt(&self, _: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        Err(core::fmt::Error)
+impl fmt::Display for ErrorsOnFmt {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Err(fmt::Error)
     }
 }

@@ -1,6 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
-    fmt::Debug,
+    fmt,
     ptr::NonNull,
 };
 
@@ -28,8 +28,8 @@ pub struct BumpScopeGuardMut<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: A
     core: CoreBumpScopeGuardMut<'a, C, A>,
 }
 
-impl<const C: BumpConfig, A: Allocator> Debug for BumpScopeGuardMut<'_, C, A> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuardMut<'_, C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.core.fmt(f)
     }
 }

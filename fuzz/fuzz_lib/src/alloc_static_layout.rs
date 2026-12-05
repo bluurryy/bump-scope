@@ -1,7 +1,6 @@
 use std::{
     alloc::{Allocator, Layout},
-    fmt::Debug,
-    mem,
+    fmt, mem,
 };
 
 use arbitrary::Arbitrary;
@@ -145,9 +144,9 @@ impl Range {
     }
 }
 
-impl Debug for Range {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        Debug::fmt(&(self.start..self.end), f)
+impl fmt::Debug for Range {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&(self.start..self.end), f)
     }
 }
 

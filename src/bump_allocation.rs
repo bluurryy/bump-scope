@@ -32,7 +32,7 @@ use crate::{
 pub struct BumpAllocation<T: ?Sized, A: Allocator>(pub(crate) Box<T, A>);
 
 impl<T: fmt::Debug + ?Sized, A: Allocator> fmt::Debug for BumpAllocation<T, A> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&*self.0, f)
     }
 }

@@ -1,5 +1,6 @@
 use std::{
     alloc::{Allocator, Global, Layout},
+    fmt,
     ops::Range,
     ptr::NonNull,
     rc::Rc,
@@ -10,7 +11,6 @@ use bump_scope::{
     Bump, BumpAllocator,
     config::{BumpConfig, BumpConfigBuilder},
 };
-use core::fmt::Debug;
 use log::debug;
 use rangemap::RangeSet;
 
@@ -240,8 +240,8 @@ struct UsedRanges {
     used: RangeSet<usize>,
 }
 
-impl Debug for UsedRanges {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for UsedRanges {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut list = f.debug_list();
 
         for range in self.used.iter() {
@@ -296,8 +296,8 @@ impl UsedRanges {
 /// Wrapper for a prettier `Debug` impl for `Range<usize>` in the context of pointer ranges.
 struct DebugPointerRange<'a>(&'a Range<usize>);
 
-impl Debug for DebugPointerRange<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for DebugPointerRange<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Range { start, end } = self.0.clone();
         let len = end - start;
         write!(f, "{start:x}..{end:x} ({len})")

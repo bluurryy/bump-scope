@@ -1,6 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
-    fmt::{self, Debug},
+    fmt,
     panic::{RefUnwindSafe, UnwindSafe},
     ptr::NonNull,
 };
@@ -128,7 +128,7 @@ unsafe impl<const C: BumpConfig, A> Send for Bump<C, A> where A: Send + Allocato
 impl<const C: BumpConfig, A: Allocator + UnwindSafe> UnwindSafe for Bump<C, A> {}
 impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<C, A> {}
 
-impl<const C: BumpConfig, A: Allocator> Debug for Bump<C, A> {
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.core.fmt(f)
     }

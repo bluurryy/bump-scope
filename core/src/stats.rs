@@ -1,11 +1,6 @@
 //! Types for inspecting memory usage in bump allocators.
 
-use core::{
-    fmt::{self, Debug},
-    iter::FusedIterator,
-    marker::PhantomData,
-    ptr::NonNull,
-};
+use core::{fmt, iter::FusedIterator, marker::PhantomData, ptr::NonNull};
 
 use crate::{
     chunk_types::{AllocatedChunk, Chunk as RawChunk},
@@ -327,7 +322,7 @@ impl<'a, const C: BumpConfig> Iterator for ChunkNextIter<'a, C> {
 
 impl<const C: BumpConfig> FusedIterator for ChunkNextIter<'_, C> {}
 
-impl<const C: BumpConfig> Debug for ChunkNextIter<'_, C> {
+impl<const C: BumpConfig> fmt::Debug for ChunkNextIter<'_, C> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_list().entries(self.map(Chunk::size)).finish()
     }

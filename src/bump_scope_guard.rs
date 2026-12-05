@@ -1,6 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
-    fmt::Debug,
+    fmt,
     ptr::NonNull,
 };
 
@@ -40,8 +40,8 @@ impl<'a, const C: BumpConfig, A: Allocator> From<BumpScopeGuard<'a, C, A>> for C
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> Debug for BumpScopeGuard<'_, C, A> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuard<'_, C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.core.fmt(f)
     }
 }
