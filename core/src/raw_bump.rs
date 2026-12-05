@@ -1,6 +1,7 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
+    hint::cold_path,
     num::NonZeroUsize,
     ops::Range,
     ptr::NonNull,
@@ -252,8 +253,12 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline]
     pub(crate) fn make_allocated<E: ErrorMode>(&self) -> Result<(), E> {
         match self.chunk().kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::Claimed => {
+                cold_path();
+                Err(E::claimed())
+            }
             ChunkKind::ConstConstructed => {
+                cold_path();
                 let allocator = self.allocator();
                 let chunk = Chunk::from_allocated(AllocatedChunk::new_first::<E, A>(ChunkSizeDefault, allocator)?);
                 self.set_chunk(chunk);
