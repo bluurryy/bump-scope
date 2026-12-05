@@ -19,7 +19,7 @@ use crate::{
     AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScopeGuard, MutBumpAllocator,
     global_or_system::GlobalOrSystem,
     traits::BumpAllocatorPrivate,
-    util::{config, transmute_mut, transmute_ref},
+    util::{config, const_assert, transmute_mut, transmute_ref},
 };
 
 #[cfg_attr(not(doc), expect(unused_imports))]
@@ -182,7 +182,7 @@ impl<const C: BumpConfig, A: Allocator + Default> Bump<C, A> {
     where
         A: GlobalOrSystem,
     {
-        const { assert!(config!(const_constructible)) };
+        const_assert!(config!(const_constructible));
 
         let core = CoreBump::const_new_in(A::CONST_DEFAULT);
         Self { core }

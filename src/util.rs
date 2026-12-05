@@ -1,5 +1,13 @@
 use core::{alloc::Layout, mem::ManuallyDrop, ptr};
 
+macro_rules! const_assert {
+    ($($tt:tt)*) => {
+        const { assert!($($tt)*) }
+    };
+}
+
+pub(crate) use const_assert;
+
 macro_rules! config {
     ($config:expr, $name:ident) => {
         const { ::bump_scope_core::config::read::$name($config) }
