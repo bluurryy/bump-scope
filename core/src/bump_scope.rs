@@ -112,6 +112,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// # Errors
     /// Errors on allocation failure.
     ///
+    /// # Safety
+    /// Despite taking `&mut`, this method does not invalidate memory blocks.
+    ///
     /// # Examples
     /// ```
     /// # extern crate alloc;

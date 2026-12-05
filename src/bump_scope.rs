@@ -141,6 +141,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// # Panics
     /// Panics on allocation failure.
     ///
+    /// # Safety
+    /// Despite taking `&mut`, this method does not invalidate memory blocks.
+    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
@@ -168,6 +171,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// # Errors
     /// Errors on allocation failure.
+    ///
+    /// # Safety
+    /// Despite taking `&mut`, this method does not invalidate memory blocks.
     ///
     /// # Examples
     /// ```
