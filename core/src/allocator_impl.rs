@@ -46,6 +46,12 @@ unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(bump: &RawBu
 
     unsafe {
         let chunk = bump.chunk().as_allocated_unchecked();
+
+        // We align the address when deallocating because:
+        // - we allow memory blocks to be split
+        // - we allow replacing the bump allocator, which can result in
+        //   deallocating a non-aligned memory block from a scope's parent
+        //   within an aligned bump scope.
         if config!(upwards) {
             chunk.set_pos_addr_and_align(ptr.addr().get());
         } else {
