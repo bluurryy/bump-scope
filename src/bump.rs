@@ -553,10 +553,10 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         BumpScopeGuard::from_core(panic_on_error(self.as_mut().mut_begin_scope()))
     }
 
-    /// See [`BumpScope::try_mut_begin_scope`].
+    /// See [`BumpScope::mut_try_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+    pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         Ok(BumpScopeGuard::from_core(self.as_mut().mut_begin_scope()?))
     }
 }

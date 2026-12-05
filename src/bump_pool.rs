@@ -300,10 +300,10 @@ impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A> {
         self.bump.mut_begin_scope()
     }
 
-    /// See [`BumpScope::try_mut_begin_scope`].
+    /// See [`BumpScope::mut_try_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
-        self.bump.try_mut_begin_scope()
+    pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        self.bump.mut_try_begin_scope()
     }
 }

@@ -176,7 +176,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.try_mut_begin_scope()?;
+    ///     let mut guard = bump.mut_try_begin_scope()?;
     ///     let bump = guard.scope_by_value();
     ///     bump.alloc_str("Hello, world!").into_ref();
     ///     assert_eq!(bump.allocated(), 13);
@@ -188,7 +188,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+    pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
         Ok(BumpScopeGuard::from_core(scope.as_mut().mut_begin_scope()?))
     }

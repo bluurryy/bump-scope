@@ -2188,7 +2188,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.try_mut_begin_scope()?;
+    ///     let mut guard = bump.mut_try_begin_scope()?;
     ///     let mut bump = guard.scope_by_value();
     ///     let result = bump.mut_try_alloc_try_with(|| -> Result<i32, i32> { Ok(123) })?.map(|a| a.into_boxu());
     ///     assert_eq!(bump.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
@@ -2202,7 +2202,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
     /// let mut bump: Bump = Bump::new();
     ///
     /// {
-    ///     let mut guard = bump.try_mut_begin_scope()?;
+    ///     let mut guard = bump.mut_try_begin_scope()?;
     ///     let mut bump = guard.scope_by_value();
     ///     let result = bump.mut_try_alloc_try_with(|| -> Result<i32, i32> { Err(123) })?.map(|a| a.into_boxu());
     ///     assert_eq!(bump.allocated(), 0);

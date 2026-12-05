@@ -234,7 +234,7 @@ up_and_down! {
 
     #[inline(never)]
     pub fn bump_mut_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
-        bump.try_mut_begin_scope()
+        bump.mut_try_begin_scope()
     }
 
     // BUMP ALLOCATOR
