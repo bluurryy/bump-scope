@@ -134,6 +134,29 @@ impl<const C: BumpConfig, A: Allocator> BumpPool<C, A> {
 }
 
 impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
+    fn pop_or(&self, f: impl FnOnce(A) -> Bump<C, A>) -> BumpPoolGuard<'_, C, A> {
+        BumpPoolGuard {
+            pool: self,
+            bump: ManuallyDrop::new(match self.lock().pop() {
+                Some(bump) => bump,
+                None => f(self.allocator.clone()),
+            }),
+        }
+    }
+
+    fn pop_or_try(
+        &self,
+        f: impl FnOnce(A) -> Result<Bump<C, A>, AllocError>,
+    ) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
+        Ok(BumpPoolGuard {
+            pool: self,
+            bump: ManuallyDrop::new(match self.lock().pop() {
+                Some(bump) => bump,
+                None => f(self.allocator.clone())?,
+            }),
+        })
+    }
+
     /// Borrows a bump allocator from the pool.
     /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
     ///
@@ -147,15 +170,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     #[must_use]
     #[cfg(feature = "panic-on-alloc")]
     pub fn get(&self) -> BumpPoolGuard<'_, C, A> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::new_in(self.allocator.clone()),
-        };
-
-        BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        }
+        self.pop_or(Bump::new_in)
     }
 
     /// Borrows a bump allocator from the pool.
@@ -169,15 +184,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     /// Errors if the allocation fails.
     #[inline]
     pub fn try_get(&self) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::try_new_in(self.allocator.clone())?,
-        };
-
-        Ok(BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        })
+        self.pop_or_try(Bump::try_new_in)
     }
 
     /// Borrows a bump allocator from the pool.
@@ -193,15 +200,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     #[must_use]
     #[cfg(feature = "panic-on-alloc")]
     pub fn get_with_size(&self, size: usize) -> BumpPoolGuard<'_, C, A> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::with_size_in(size, self.allocator.clone()),
-        };
-
-        BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        }
+        self.pop_or(|a| Bump::with_size_in(size, a))
     }
 
     /// Borrows a bump allocator from the pool.
@@ -215,15 +214,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     /// Errors if the allocation fails.
     #[inline]
     pub fn try_get_with_size(&self, size: usize) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::try_with_size_in(size, self.allocator.clone())?,
-        };
-
-        Ok(BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        })
+        self.pop_or_try(|a| Bump::try_with_size_in(size, a))
     }
 
     /// Borrows a bump allocator from the pool.
@@ -239,15 +230,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     #[must_use]
     #[cfg(feature = "panic-on-alloc")]
     pub fn get_with_capacity(&self, layout: Layout) -> BumpPoolGuard<'_, C, A> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::with_capacity_in(layout, self.allocator.clone()),
-        };
-
-        BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        }
+        self.pop_or(|a| Bump::with_capacity_in(layout, a))
     }
 
     /// Borrows a bump allocator from the pool.
@@ -261,15 +244,7 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     /// Errors if the allocation fails.
     #[inline]
     pub fn try_get_with_capacity(&self, layout: Layout) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        let bump = match self.lock().pop() {
-            Some(bump) => bump,
-            None => Bump::try_with_capacity_in(layout, self.allocator.clone())?,
-        };
-
-        Ok(BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(bump),
-        })
+        self.pop_or_try(|a| Bump::try_with_capacity_in(layout, a))
     }
 }
 
