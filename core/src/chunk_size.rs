@@ -67,6 +67,11 @@ impl ChunkLayout for ChunkSizeCapacity {
     }
 }
 
+/// When allocating the first chunk for a const constructed bump allocator,
+/// this chunk size is used, which will allocate a chunk satisfying the
+/// allocation request and has at least the [`default_initial_chunk_size`].
+///
+/// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ChunkSizeCapacityFirst(pub(crate) Layout);
 
