@@ -16,7 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    Bump, BumpAllocation, BumpClaimGuard, BumpScope, BumpScopeGuard, BumpScopeGuardMut, Checkpoint, Unmanaged,
+    Bump, BumpAllocation, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, Unmanaged,
     bump_allocation::IntoRef,
     containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
@@ -2241,7 +2241,6 @@ mod bump_allocator_or_unmanaged {
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuardMut<'_, C, A> {}
 }
 
 /// Either a [`BumpAllocator<'_>`] or [`Unmanaged<'_>`].
@@ -2254,7 +2253,6 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for Bump
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScope<'_, C, A> {}
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpClaimGuard<'_, '_, C, A> {}
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScopeGuard<'_, C, A> {}
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScopeGuardMut<'_, C, A> {}
 
 mod bump_allocator_scope_or_unmanaged {
     use super::*;
@@ -2268,7 +2266,6 @@ mod bump_allocator_scope_or_unmanaged {
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
     impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuardMut<'_, C, A> {}
 }
 
 /// Either a [`BumpAllocatorScope<'a>`] or [`Unmanaged<'a>`].
@@ -2282,7 +2279,6 @@ unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScope<'a, C, A> {}
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpClaimGuard<'_, 'a, C, A> {}
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScopeGuard<'a, C, A> {}
-unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpScopeGuardMut<'a, C, A> {}
 
 /// Provides `as_bump_scope` to be generic over `Bump` and `BumpScope`.
 ///

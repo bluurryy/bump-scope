@@ -9,7 +9,7 @@ use std::{
 use alloc::alloc::Global;
 use bump_scope_core::config::{BumpConfig, DEFAULT_BUMP_CONFIG};
 
-use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuardMut};
+use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuard};
 
 /// A pool of bump allocators.
 ///
@@ -335,14 +335,14 @@ impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn mut_begin_scope(&mut self) -> BumpScopeGuardMut<'_, C, A> {
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
         self.bump.mut_begin_scope()
     }
 
     /// See [`BumpScope::try_mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, AllocError> {
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         self.bump.try_mut_begin_scope()
     }
 }

@@ -5,7 +5,7 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, ErrorMode,
+    BumpAllocator, BumpScopeGuard, ErrorMode,
     bump_allocator::Private,
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
@@ -212,7 +212,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
         self.raw.mut_begin_scope()
     }
 

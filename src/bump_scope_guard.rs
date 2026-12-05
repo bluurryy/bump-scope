@@ -13,7 +13,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuardMut, MutBumpAllocator,
+    AsBumpScope, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, MutBumpAllocator,
     traits::BumpAllocatorPrivate,
 };
 
@@ -104,15 +104,15 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn mut_begin_scope(&mut self) -> BumpScopeGuardMut<'_, C, A> {
-        BumpScopeGuardMut::from_core(panic_on_error(self.core.mut_begin_scope()))
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+        BumpScopeGuard::from_core(panic_on_error(self.core.mut_begin_scope()))
     }
 
     /// See [`BumpScope::try_mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, AllocError> {
-        Ok(BumpScopeGuardMut::from_core(self.core.mut_begin_scope()?))
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        Ok(BumpScopeGuard::from_core(self.core.mut_begin_scope()?))
     }
 
     /// Calls `f` on a child scope with a new config.

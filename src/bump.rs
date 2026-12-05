@@ -16,8 +16,7 @@ use bump_scope_core::{
 };
 
 use crate::{
-    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuard, BumpScopeGuardMut,
-    MutBumpAllocator,
+    AsBumpScope as _, BumpAllocator, BumpAllocatorScope, BumpClaimGuard, BumpScope, BumpScopeGuard, MutBumpAllocator,
     global_or_system::GlobalOrSystem,
     traits::BumpAllocatorPrivate,
     util::{config, transmute_mut, transmute_ref},
@@ -48,7 +47,7 @@ use crate::error_mode::panic_on_error;
 /// - reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
-/// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`BumpScopeGuard::with_config`], [`BumpScopeGuardMut::with_config`]
+/// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`BumpScopeGuard::with_config`]
 ///
 /// # Gotcha
 ///
@@ -599,15 +598,15 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
-    pub fn mut_begin_scope(&mut self) -> BumpScopeGuardMut<'_, C, A> {
-        panic_on_error(BumpScopeGuardMut::from_bump(self))
+    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
+        BumpScopeGuard::from_core(panic_on_error(self.as_mut().mut_begin_scope()))
     }
 
     /// See [`BumpScope::try_mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, AllocError> {
-        BumpScopeGuardMut::from_bump(self)
+    pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
+        Ok(BumpScopeGuard::from_core(self.as_mut().mut_begin_scope()?))
     }
 }
 

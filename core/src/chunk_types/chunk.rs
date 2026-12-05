@@ -1,4 +1,4 @@
-use core::{cell::Cell, mem::transmute, num::NonZeroUsize, ops::Range, ptr::NonNull};
+use core::{cell::Cell, mem::transmute, ops::Range, ptr::NonNull};
 
 use crate::{
     bumping::{BumpProps, BumpUp, bump_down, bump_prepare_down, bump_prepare_up, bump_up},
@@ -31,12 +31,6 @@ impl<const C: BumpConfig> Chunk<C> {
     #[inline(always)]
     pub(crate) fn pos(self) -> NonNull<u8> {
         unsafe { self.header.as_ref() }.pos.get()
-    }
-
-    #[inline(always)]
-    pub(crate) fn set_pos(self, addr: NonZeroUsize) {
-        let ptr = self.header.cast::<u8>().with_addr(addr);
-        unsafe { self.header.as_ref() }.pos.set(ptr);
     }
 
     #[inline(always)]

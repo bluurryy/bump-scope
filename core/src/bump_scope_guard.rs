@@ -5,7 +5,7 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScope, BumpScopeGuardMut, Checkpoint, ErrorMode,
+    BumpAllocator, BumpScope, Checkpoint, ErrorMode,
     bump_allocator::Private,
     chunk_types::Chunk,
     config::{BumpConfig, config},
@@ -43,7 +43,7 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuard<'_, C, A> 
 
 impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     #[inline(always)]
-    pub(crate) fn new<E: ErrorMode>(parent: &'a RawBump<C, A>) -> Result<Self, E> {
+    pub(crate) fn new_claim<E: ErrorMode>(parent: &'a RawBump<C, A>) -> Result<Self, E> {
         assert!(
             config!(claimable),
             "`begin_scope` is only available when `claimable` is enabled"
@@ -56,6 +56,22 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         // which updates the `scope` with it.
         let scope = unsafe { parent.clone_unchecked() };
         parent.set_chunk(Chunk::CLAIMED);
+
+        Ok(Self {
+            scope,
+            parent,
+            checkpoint,
+        })
+    }
+
+    #[inline(always)]
+    pub(crate) fn new_mut<E: ErrorMode>(parent: &'a mut RawBump<C, A>) -> Result<Self, E> {
+        parent.make_allocated::<E>()?;
+        let checkpoint = parent.checkpoint();
+
+        // SAFETY: `parent` is unused until the guard is dropped or `reset` is called,
+        // which updates the `scope` with it.
+        let scope = unsafe { parent.clone_unchecked() };
 
         Ok(Self {
             scope,
@@ -96,7 +112,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// See [`BumpScope::mut_begin_scope`].
     #[inline(always)]
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
+    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
         self.scope.mut_begin_scope()
     }
 

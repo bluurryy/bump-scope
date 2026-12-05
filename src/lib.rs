@@ -258,7 +258,6 @@ mod bump_claim_guard;
 mod bump_pool;
 mod bump_scope;
 mod bump_scope_guard;
-mod bump_scope_guard_mut;
 mod bytemuck_and_zerocopy;
 mod containers;
 mod destructure;
@@ -287,7 +286,6 @@ pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_pool::{BumpPool, BumpPoolGuard};
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
-pub use bump_scope_guard_mut::BumpScopeGuardMut;
 pub use no_drop::NoDrop;
 pub use traits::{
     AsBumpScope, BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged,

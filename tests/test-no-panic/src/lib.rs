@@ -9,8 +9,7 @@ use alloc::{
 use core::{alloc::Layout, ffi::CStr, fmt, mem::MaybeUninit, ptr::NonNull};
 
 use bump_scope::{
-    Bump, BumpAllocation, BumpAllocator as _, BumpClaimGuard, BumpScope, BumpScopeGuardMut, Checkpoint,
-    MutBumpAllocator as _,
+    Bump, BumpAllocation, BumpAllocator as _, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator as _,
     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
 };
 
@@ -229,7 +228,12 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_scope_guard(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuardMut<'_, DEFAULT>, AllocError> {
+    pub fn bump_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
+        bump.try_begin_scope()
+    }
+
+    #[inline(never)]
+    pub fn bump_mut_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
         bump.try_mut_begin_scope()
     }
 
