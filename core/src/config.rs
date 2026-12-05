@@ -32,10 +32,14 @@ use core::fmt;
 
 /// The const generic type used for configuring the bump allocator.
 ///
+/// See the [module documentation] for more.
+///
 /// Currently all parameters are packed into an `u128` integer.
 /// This is an implementation detail and must not be relied upon.
 /// You also mustn't rely on the raw integer value, changes to how
 /// the parameters map to the integer are not considered semver-breaking.
+///
+/// [module documentation]: self
 pub type BumpConfig = u128;
 
 /// A type for creating [`BumpConfig`]s.
