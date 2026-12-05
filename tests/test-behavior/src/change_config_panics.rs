@@ -95,10 +95,10 @@ mod test_scoped_with_config {
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
-        let mut input: Bump<IN> = Bump::const_new();
+        let input: Bump<IN> = Bump::const_new();
         forget(input.claim());
         // here, we're not able to tell whether the bump allocator is "unallocated", so we need to panic
-        input.scoped_with_config::<OUT, _>(|_| ());
+        input.begin_scope().with_config::<OUT, _>(|_| ());
     }
 
     #[test]
@@ -107,8 +107,8 @@ mod test_scoped_with_config {
         const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
         let base = ExpectLeaks::<Global>::new(1);
-        let mut input: Bump<IN, _> = Bump::new_in(&base);
+        let input: Bump<IN, _> = Bump::new_in(&base);
         forget(input.claim());
-        input.scoped_with_config::<OUT, _>(|_| ());
+        input.begin_scope().with_config::<OUT, _>(|_| ());
     }
 }

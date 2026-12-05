@@ -238,16 +238,6 @@ up_and_down! {
         bump.try_scoped(f)
     }
 
-    #[inline(never)]
-    pub fn bump_scoped_with_config_increase_align(bump: &mut Bump<DEFAULT>, f: Box<dyn FnOnce(BumpScope<MIN_ALIGN_4>)>) -> Result<(), AllocError> {
-        bump.try_scoped_with_config(f)
-    }
-
-    #[inline(never)]
-    pub fn bump_scoped_with_config_decrease_align(bump: &mut Bump<MIN_ALIGN_4>, f: Box<dyn FnOnce(BumpScope<DEFAULT>)>) -> Result<(), AllocError> {
-        bump.try_scoped_with_config(f)
-    }
-
     // BUMP ALLOCATOR
 
     #[inline(never)]

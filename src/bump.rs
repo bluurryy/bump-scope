@@ -43,12 +43,12 @@ use crate::error_mode::panic_on_error;
 /// using the `alloc` methods of [`BumpAllocator`], which `Bump` implements.
 ///
 /// # Free memory using ...
-/// - scopes: [`scoped`], [`begin_scope`], [`mut_begin_scope`], [`scoped_with_config`]
+/// - scopes: [`scoped`], [`begin_scope`], [`mut_begin_scope`]
 /// - checkpoints: [`checkpoint`], [`reset_to`]
 /// - reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
-/// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`scoped_with_config`]
+/// - [`change_config`], [`ref_change_config`], [`mut_change_config`], [`BumpScopeGuard::with_config`], [`BumpScopeGuardMut::with_config`]
 ///
 /// # Gotcha
 ///
@@ -100,7 +100,6 @@ use crate::error_mode::panic_on_error;
 /// [const_new_in]: Bump::const_new_in
 ///
 /// [`scoped`]: crate::BumpScope::scoped
-/// [`scoped_with_config`]: crate::BumpScope::scoped_with_config
 /// [`begin_scope`]: crate::BumpScope::begin_scope
 /// [`mut_begin_scope`]: crate::BumpScope::mut_begin_scope
 ///
@@ -827,23 +826,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline]
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<NEW_C, A> {
         self.core.mut_change_config().into()
-    }
-
-    /// Forwards to [`BumpScope::scoped_with_config`].
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, R>(&mut self, f: impl FnOnce(BumpScope<NEW_C, A>) -> R) -> R {
-        panic_on_error(self.core.scoped_with_config(move |core| f(core.into())))
-    }
-
-    /// Forwards to [`BumpScope::try_scoped_with_config`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn try_scoped_with_config<const NEW_C: BumpConfig, R>(
-        &mut self,
-        f: impl FnOnce(BumpScope<NEW_C, A>) -> R,
-    ) -> Result<R, AllocError> {
-        self.core.scoped_with_config(move |core| f(core.into()))
     }
 }
 

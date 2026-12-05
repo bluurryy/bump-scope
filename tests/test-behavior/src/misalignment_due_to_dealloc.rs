@@ -47,16 +47,15 @@ up_and_down! {
 
     #[test]
     fn test_scoped_aligned_alloc() {
-        let mut bump = Bump::<C>::new();
+        let bump = Bump::<C>::new();
 
         {
-                        let mut guard = bump.mut_begin_scope();
-            let mut bump = guard.scope_by_value();
+            let bump = bump.begin_scope();
 
             let _three = bump.alloc([0u8; 3]).into_boxu();
             let five = bump.alloc([0u8; 5]).into_boxu();
 
-            bump.scoped_with_config::<C_MIN_ALIGN_8, ()>(|bump| {
+            bump.begin_scope().with_config::<C_MIN_ALIGN_8, ()>(|bump| {
                 drop(extra::box_replace_allocator(five, &bump));
                 // deallocation succeeds and the bump pointer is unaligned
                 bump.alloc(0u64).into_boxu();
@@ -66,16 +65,15 @@ up_and_down! {
 
     #[test]
     fn test_scoped_aligned_allocate() {
-        let mut bump = Bump::<C>::new();
+        let bump = Bump::<C>::new();
 
         {
-                                    let mut guard = bump.mut_begin_scope();
-            let mut bump = guard.scope_by_value();
+            let bump = bump.begin_scope();
 
             let _three = bump.allocate(Layout::new::<[u8; 3]>()).unwrap();
             let five = bump.allocate(Layout::new::<[u8; 5]>()).unwrap();
 
-            bump.scoped_with_config::<C_MIN_ALIGN_8, ()>(|bump| {
+            bump.begin_scope().with_config::<C_MIN_ALIGN_8, ()>(|bump| {
                 unsafe { bump.deallocate(five.cast(), Layout::new::<[u8; 5]>()) };
                 bump.alloc(0u64).into_boxu();
             });

@@ -6,8 +6,12 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScope, BumpScopeGuard, ErrorMode, bump_allocator::Private, config::BumpConfig, raw_bump::RawBump,
+    BumpAllocator, BumpScope, BumpScopeGuard, ErrorMode,
+    bump_allocator::Private,
+    config::{BumpConfig, config},
+    raw_bump::RawBump,
     stats::Stats,
+    util::const_assert_matches_upwards,
 };
 
 /// Returned from [`BumpScope::mut_begin_scope`].
@@ -91,6 +95,84 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuardMut<'a, C, A> {
     #[expect(clippy::missing_errors_doc, reason = "forwarding")]
     pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
         self.scope.mut_begin_scope()
+    }
+
+    /// Calls `f` with a new config.
+    ///
+    /// # Compile-Time Assertions
+    /// - Fails to compile if [`upwards`] changes
+    ///
+    /// # Errors
+    /// - Errors if the allocation fails
+    ///
+    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
+    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+    /// [claimed]: crate::BumpScope::is_claimed
+    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
+    ///
+    /// # Examples
+    /// ```
+    /// # extern crate alloc;
+    /// use alloc::alloc::{Global, Allocator, Layout, AllocError};
+    ///
+    /// use bump_scope_core::{
+    ///     BumpAllocator,
+    ///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
+    /// };
+    ///
+    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    ///
+    /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
+    ///     .min_align(8)
+    ///     .build();
+    ///
+    /// let mut bump = Bump::new_in(Global)?;
+    ///
+    /// // bump starts off by being aligned to 16
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
+    ///
+    /// // allocate one byte
+    /// bump.allocate(Layout::new::<u8>())?;
+    ///
+    /// // now the bump is only aligned to 1
+    /// // (if our `MIN_ALIGN` was higher, it would be that)
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 2 == 1);
+    /// assert_eq!(bump.allocated(), 1);
+    ///
+    /// bump.mut_begin_scope()?.with_config::<CONFIG_MIN_ALIGN_8, Result<(), AllocError>>(|bump| {
+    ///     // in here, the bump will have the specified minimum alignment of 8
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 8);
+    ///
+    ///     // allocating a value with its size being a multiple of 8 will no longer have
+    ///     // to align the bump pointer before allocation
+    ///     bump.allocate(Layout::new::<u64>())?;
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 16);
+    ///
+    ///     // allocating a value smaller than the minimum alignment must align the bump pointer
+    ///     // after the allocation, resulting in some wasted space
+    ///     bump.allocate(Layout::new::<u8>())?;
+    ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///     assert_eq!(bump.allocated(), 24);
+    ///
+    ///     Ok(())
+    /// })?;
+    ///
+    /// assert_eq!(bump.allocated(), 1);
+    /// # Ok::<(), alloc::alloc::AllocError>(())
+    /// ```
+    ///
+    /// [claimed]: crate::BumpScope::claim
+    #[inline(always)]
+    pub fn with_config<const NEW_C: BumpConfig, R>(mut self, f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R) -> R {
+        const_assert_matches_upwards::<C, NEW_C>();
+
+        // The scope guard will reset the bump pointer to the current position,
+        // which is aligned to the current `min_align`.
+        let scope = self.scope_by_value();
+        scope.align_to(config!(NEW_C, min_align));
+        f(unsafe { scope.change_config_unchecked() })
     }
 
     /// Frees the memory taken up by allocations made since creation of this bump scope guard.

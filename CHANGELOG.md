@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Change `Box`'s `OwnedSlice` implementation to use `BoxedArrayIntoIter` as its `Take` type
 - **Breaking:** Rename `alloc_*_mut` to `mut_alloc_*`
 - **Breaking:** Rename `BumpScopeGuard`'s `.scope()` to `.scope_by_value()`
+- **Breaking:** Replace `scoped_with_config` with `begin_scope().with_config()`
 - <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators don't benefit from that, and it leads to wasted space.</details>
 
 ### Removed

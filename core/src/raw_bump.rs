@@ -100,22 +100,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuardMut<'_, C, A>, E> {
         BumpScopeGuardMut::new(self)
     }
-
-    /// See [`BumpScope::scoped_with_config`].
-    #[inline(always)]
-    pub(crate) fn scoped_with_config<const NEW_C: BumpConfig, E: ErrorMode, R>(
-        &mut self,
-        f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R,
-    ) -> Result<R, E> {
-        const_assert_matches_upwards::<C, NEW_C>();
-
-        // The scope guard will reset the bump pointer to the current position,
-        // which is aligned to the current `min_align`.
-        let mut guard = self.mut_begin_scope()?;
-        let scope = guard.scope_by_value();
-        scope.align_to(config!(NEW_C, min_align));
-        Ok(f(unsafe { scope.change_config_unchecked() }))
-    }
 }
 
 /// # Checkpoints and reset.

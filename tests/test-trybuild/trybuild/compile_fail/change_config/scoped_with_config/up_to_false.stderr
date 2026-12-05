@@ -20,7 +20,7 @@ note: erroneous constant encountered
   | |_____^
 
 note: the above error was encountered while instantiating `fn bump_scope_core::util::const_assert_matches_upwards::<190848063332306124314266923076813848576, 180214239366026797331036466594571091968>`
- --> $WORKSPACE/core/src/raw_bump.rs
+ --> $WORKSPACE/core/src/bump_scope_guard.rs
   |
   |         const_assert_matches_upwards::<C, NEW_C>();
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

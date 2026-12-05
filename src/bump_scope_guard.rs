@@ -115,6 +115,66 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         Ok(BumpScopeGuardMut::from_core(self.core.mut_begin_scope()?))
     }
 
+    /// Calls `f` on a child scope with a new config.
+    ///
+    /// # Compile-Time Assertions
+    /// - Fails to compile if [`upwards`] changes
+    ///
+    /// # Panics
+    /// - Panics if [`self.is_claimed()`]
+    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
+    ///
+    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
+    /// [`self.is_claimed()`]: crate::traits::BumpAllocator::is_claimed
+    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
+    ///
+    /// # Examples
+    /// ```
+    /// # extern crate alloc;
+    /// use bump_scope::{Bump, BumpAllocator, config::{BumpConfig, BumpConfigBuilder}};
+    ///
+    /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
+    ///     .min_align(8)
+    ///     .build();
+    ///
+    /// let bump: Bump = Bump::new();
+    ///
+    /// // bump starts off by being aligned to 16
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
+    ///
+    /// // allocate one byte
+    /// bump.alloc(1u8).into_ref();
+    ///
+    /// // now the bump is only aligned to 1
+    /// // (if our `MIN_ALIGN` was higher, it would be that)
+    /// assert!(bump.stats().bump_position().unwrap().addr().get() % 2 == 1);
+    /// assert_eq!(bump.allocated(), 1);
+    ///
+    /// bump.begin_scope().with_config::<CONFIG_MIN_ALIGN_8, ()>(|bump| {
+    ///    // in here, the bump will have the specified minimum alignment of 8
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 8);
+    ///
+    ///    // allocating a value with its size being a multiple of 8 will no longer have
+    ///    // to align the bump pointer before allocation
+    ///    bump.alloc(1u64).into_ref();
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 16);
+    ///    
+    ///    // allocating a value smaller than the minimum alignment must align the bump pointer
+    ///    // after the allocation, resulting in some wasted space
+    ///    bump.alloc(1u8).into_ref();
+    ///    assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
+    ///    assert_eq!(bump.allocated(), 24);
+    /// });
+    ///
+    /// assert_eq!(bump.allocated(), 1);
+    /// ```
+    #[inline(always)]
+    pub fn with_config<const NEW_C: BumpConfig, R>(self, f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R) -> R {
+        self.core.with_config(move |core| f(core.into()))
+    }
+
     /// See [`BumpScope::claim`].
     #[inline(always)]
     pub fn claim(&self) -> BumpClaimGuard<'_, '_, C, A> {

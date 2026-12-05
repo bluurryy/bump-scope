@@ -282,12 +282,12 @@ up_and_down! {
             assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
         }
 
-        // scoped_with_config
+        // begin_scope with_config
         {
             let mut bump = Bump::<C>::with_size(64);
             bump.alloc(0u8).into_boxu();
             assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            bump.scoped_with_config::<MIN_ALIGN_8, ()>(|bump| {
+            bump.mut_begin_scope().with_config::<MIN_ALIGN_8, ()>(|bump| {
                 assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
             });
         }

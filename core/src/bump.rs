@@ -7,7 +7,6 @@ use core::{
 use crate::{
     BumpAllocator, BumpScopeGuard, BumpScopeGuardMut, ErrorMode,
     bump_allocator::Private,
-    bump_scope::BumpScope,
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
     config::{BumpConfig, config},
@@ -18,6 +17,9 @@ use crate::{
     stats::Stats,
     util::{const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
+
+#[allow(unused_imports, reason = "for doc")]
+use crate::BumpScope;
 
 /// The bump allocator.
 ///
@@ -459,16 +461,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<NEW_C, A> {
         self.raw.assert_valid_mut_change_config::<NEW_C>();
         unsafe { transmute_mut(self) }
-    }
-
-    /// See [`BumpScope::scoped_with_config`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, E: ErrorMode, R>(
-        &mut self,
-        f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R,
-    ) -> Result<R, E> {
-        self.raw.scoped_with_config::<NEW_C, E, R>(f)
     }
 }
 
