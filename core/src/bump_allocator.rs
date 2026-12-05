@@ -157,6 +157,7 @@ pub trait BumpAllocator: Sealed {
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     #[inline(always)]
+    #[doc(alias = "rollback", alias = "rewind")]
     unsafe fn reset_to(&self, checkpoint: Checkpoint) {
         unsafe { self.__forward(Private).reset_to(checkpoint) };
     }

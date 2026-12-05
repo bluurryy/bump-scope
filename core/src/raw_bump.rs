@@ -523,6 +523,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline]
+    #[doc(alias = "rollback", alias = "rewind")]
     unsafe fn reset_to(&self, checkpoint: Checkpoint) {
         // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
         // when the current bump allocator is neither const constructible nor claimable.

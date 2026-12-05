@@ -1792,6 +1792,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     /// assert_eq!(bump.allocated(), 0);
     /// ```
     #[inline(always)]
+    #[doc(alias = "rollback", alias = "rewind")]
     unsafe fn reset_to(&self, checkpoint: Checkpoint) {
         unsafe { self.core().reset_to(checkpoint) }
     }
