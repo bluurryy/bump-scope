@@ -1108,12 +1108,12 @@ error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/core/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::bump_scope_core::allocator_impl::is_last::<0, std::alloc::Global>::{constant#0}::{constant#0}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::bump_scope_core::allocator_impl::is_last::<0, std::alloc::Global>::{constant#0}` failed inside this call
   |
  ::: $WORKSPACE/core/src/allocator_impl.rs
   |
-  |     if const { config!(upwards) } {
-  |                ---------------- in this macro invocation
+  |     if config!(upwards) {
+  |        ---------------- in this macro invocation
   |
 note: inside `upwards`
  --> $WORKSPACE/core/src/config.rs
@@ -1147,16 +1147,10 @@ note: erroneous constant encountered
   |
  ::: $WORKSPACE/core/src/allocator_impl.rs
   |
-  |     if const { config!(upwards) } {
-  |                ---------------- in this macro invocation
+  |     if config!(upwards) {
+  |        ---------------- in this macro invocation
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
-
-note: erroneous constant encountered
- --> $WORKSPACE/core/src/allocator_impl.rs
-  |
-  |     if const { config!(upwards) } {
-  |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: the above error was encountered while instantiating `fn bump_scope_core::allocator_impl::is_last::<0, std::alloc::Global>`
  --> $WORKSPACE/core/src/allocator_impl.rs
