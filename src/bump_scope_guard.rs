@@ -243,7 +243,8 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScopeGuard<
         self.core.allocator()
     }
 }
-unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for BumpScopeGuard<'a, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a BumpScopeGuard<'_, C, A> {}
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut BumpScopeGuard<'_, C, A> {}
 unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScopeGuard<'_, C, A> {}
 
 impl<const C: BumpConfig, A: Allocator> AsBumpScope<C, A> for BumpScopeGuard<'_, C, A> {

@@ -1,0 +1,12 @@
+error[E0597]: `bump` does not live long enough
+  --> trybuild/compile_fail/escape_scope/mut_begin_scope.rs:9:24
+   |
+ 8 |         let bump = bump.mut_begin_scope();
+   |             ---- binding `bump` declared here
+ 9 |         escapee = Some(bump.alloc("escape?").into_ref());
+   |                        ^^^^ borrowed value does not live long enough
+10 |     }
+   |     - `bump` dropped here while still borrowed
+11 |
+12 |     dbg!(escapee);
+   |          ------- borrow later used here
