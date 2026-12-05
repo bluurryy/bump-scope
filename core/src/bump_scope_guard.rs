@@ -37,7 +37,7 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpScopeGuard<'_, C, A> {
 
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScopeGuard<'_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.parent.stats().debug_format("BumpClaimGuard", f)
+        self.scope.stats().debug_format("BumpScopeGuard", f)
     }
 }
 

@@ -1,5 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
+    fmt,
     ops::Deref,
     ptr::NonNull,
 };
@@ -22,6 +23,12 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpClaimGuard<'_, '_, C, A> {
     #[inline(always)]
     fn drop(&mut self) {
         self.original.set_chunk(self.claimant.chunk());
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpClaimGuard<'_, '_, C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.claimant.stats().debug_format("BumpClaimGuard", f)
     }
 }
 

@@ -1,5 +1,6 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
+    fmt,
     ops::Deref,
     ptr::NonNull,
 };
@@ -35,6 +36,12 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> From<CoreBumpClaimGuard<'b, 'a, 
 impl<'b, 'a, const C: BumpConfig, A: Allocator> From<BumpClaimGuard<'b, 'a, C, A>> for CoreBumpClaimGuard<'b, 'a, C, A> {
     fn from(value: BumpClaimGuard<'b, 'a, C, A>) -> Self {
         value.core
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpClaimGuard<'_, '_, C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.core.fmt(f)
     }
 }
 
