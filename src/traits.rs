@@ -461,8 +461,12 @@ impl<A: BumpAllocatorPrivate> BumpAllocatorPrivate for &mut A {
     }
 }
 
-trait Sealed: BumpAllocatorPrivate {}
-impl<T: BumpAllocatorPrivate> Sealed for T {}
+mod bump_allocator {
+    use super::*;
+
+    pub(super) trait Sealed: BumpAllocatorPrivate {}
+    impl<T: BumpAllocatorPrivate> Sealed for T {}
+}
 
 /// A bump allocator.
 ///
@@ -516,7 +520,7 @@ impl<T: BumpAllocatorPrivate> Sealed for T {}
 /// [equivalent]: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#equivalent-allocators
 #[expect(private_bounds)]
 #[cfg_attr(feature = "nightly", doc(notable_trait(color = "green")))]
-pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
+pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allocator::Sealed {
     /// The bump allocator configuration.
     const CONFIG: BumpConfig;
 
@@ -1915,18 +1919,15 @@ unsafe impl<T: BumpAllocator> BumpAllocator for &mut T {
 ///     unsafe { ptr.as_ref() }
 /// }
 /// ```
-#[expect(private_bounds, clippy::missing_safety_doc)]
-pub unsafe trait BumpAllocatorScope<'a>:
-    BumpAllocator + BumpAllocatorScopeOrUnmanaged<'a> + BumpAllocatorPrivate
-{
-}
+#[expect(clippy::missing_safety_doc)]
+pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator + BumpAllocatorScopeOrUnmanaged<'a> {}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &T {}
 unsafe impl<'a, T: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut T {}
 
 /// Provides optimized `alloc` methods that require exclusive access.
-#[expect(private_bounds, clippy::missing_safety_doc)]
+#[expect(clippy::missing_safety_doc)]
 #[cfg_attr(feature = "nightly", doc(notable_trait(color = "red")))]
-pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
+pub unsafe trait MutBumpAllocator: BumpAllocator {
     /// Allocate elements of an iterator into a slice.
     ///
     /// This function is designed as a performance improvement over [`alloc_iter`].
@@ -2225,8 +2226,8 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + BumpAllocatorPrivate {
 unsafe impl<T: MutBumpAllocator> MutBumpAllocator for &mut T {}
 
 /// A shorthand for <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
-#[expect(private_bounds, clippy::missing_safety_doc)]
-pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> + BumpAllocatorPrivate {}
+#[expect(clippy::missing_safety_doc)]
+pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> {}
 unsafe impl<'a, T: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for T {}
 
 mod bump_allocator_or_unmanaged {
