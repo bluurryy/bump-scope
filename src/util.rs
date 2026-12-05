@@ -1,11 +1,5 @@
 use core::{alloc::Layout, mem::ManuallyDrop, ptr};
 
-#[cfg(test)]
-use core::{
-    alloc::{AllocError, Allocator},
-    ptr::NonNull,
-};
-
 macro_rules! config {
     ($config:expr, $name:ident) => {
         const { ::bump_scope_core::config::read::$name($config) }
@@ -72,17 +66,3 @@ pub(crate) trait SizedTypeProperties: Sized {
 }
 
 impl<T> SizedTypeProperties for T {}
-
-/// Used for static assertions.
-#[cfg(test)]
-#[derive(Default, Clone)]
-pub(crate) struct NoopAllocator;
-
-#[cfg(test)]
-unsafe impl Allocator for NoopAllocator {
-    fn allocate(&self, _layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        Err(AllocError)
-    }
-
-    unsafe fn deallocate(&self, _ptr: NonNull<u8>, _layout: Layout) {}
-}

@@ -14,7 +14,7 @@ use crate::{
 };
 
 #[inline(always)]
-pub fn allocate<const C: BumpConfig, A: Allocator>(
+pub(crate) fn allocate<const C: BumpConfig, A: Allocator>(
     bump: &RawBump<C, A>,
     layout: Layout,
 ) -> Result<NonNull<[u8]>, AllocError> {
@@ -25,7 +25,7 @@ pub fn allocate<const C: BumpConfig, A: Allocator>(
 }
 
 #[inline(always)]
-pub unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) {
+pub(crate) unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) {
     if const { !config!(deallocates) } {
         return;
     }
@@ -76,7 +76,7 @@ unsafe fn is_last<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: 
 }
 
 #[inline(always)]
-pub unsafe fn grow<const C: BumpConfig, A: Allocator>(
+pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
     bump: &RawBump<C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,
@@ -162,7 +162,7 @@ pub unsafe fn grow<const C: BumpConfig, A: Allocator>(
 }
 
 #[inline(always)]
-pub unsafe fn grow_zeroed<const C: BumpConfig, A: Allocator>(
+pub(crate) unsafe fn grow_zeroed<const C: BumpConfig, A: Allocator>(
     bump: &RawBump<C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,
@@ -183,7 +183,7 @@ pub unsafe fn grow_zeroed<const C: BumpConfig, A: Allocator>(
 /// That's different to bumpalo's shrink implementation, which only shrinks if it can do so with `copy_nonoverlapping`
 /// and doesn't attempt to recover memory if the alignment doesn't fit.
 #[inline(always)]
-pub unsafe fn shrink<const C: BumpConfig, A: Allocator>(
+pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
     bump: &RawBump<C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,

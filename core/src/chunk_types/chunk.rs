@@ -45,12 +45,12 @@ impl<const C: BumpConfig> Chunk<C> {
     }
 
     #[inline(always)]
-    pub const fn from_allocated(chunk: AllocatedChunk<C>) -> Self {
+    pub(crate) const fn from_allocated(chunk: AllocatedChunk<C>) -> Self {
         unsafe { transmute(chunk) }
     }
 
     #[inline(always)]
-    pub const fn from_dummy(chunk: DummyChunk<C>) -> Self {
+    pub(crate) const fn from_dummy(chunk: DummyChunk<C>) -> Self {
         unsafe { transmute(chunk) }
     }
 

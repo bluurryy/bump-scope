@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn example() {
-        pub struct Foo {
+        struct Foo {
             bar: String,
             baz: String,
         }

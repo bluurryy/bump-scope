@@ -81,7 +81,7 @@ pub(crate) unsafe fn box_from_utf8_unchecked<A: Allocator>(boxed: Box<[u8], A>) 
     unsafe { Box::from_raw_in(ptr as *mut str, alloc) }
 }
 
-pub(crate) fn ptr_from_utf8(ptr: *mut [u8]) -> *mut str {
+fn ptr_from_utf8(ptr: *mut [u8]) -> *mut str {
     ptr as *mut str
 }
 
@@ -385,7 +385,7 @@ where
 }
 
 #[track_caller]
-pub(crate) fn assert_char_boundary(str: &str, index: usize) {
+fn assert_char_boundary(str: &str, index: usize) {
     #[cold]
     #[track_caller]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
@@ -398,7 +398,7 @@ pub(crate) fn assert_char_boundary(str: &str, index: usize) {
     }
 }
 
-pub(crate) unsafe fn vec_replace_allocator_unchecked<T, Old, New>(boxed: Vec<T, Old>, new_alloc: New) -> (Vec<T, New>, Old)
+unsafe fn vec_replace_allocator_unchecked<T, Old, New>(boxed: Vec<T, Old>, new_alloc: New) -> (Vec<T, New>, Old)
 where
     Old: Allocator,
     New: Allocator,
@@ -407,7 +407,7 @@ where
     (unsafe { Vec::from_raw_parts_in(ptr, len, cap, new_alloc) }, old)
 }
 
-pub(crate) unsafe fn vec_remove_allocator_unchecked<'a, T, A>(vec: Vec<T, A>) -> (VecU<'a, T>, A)
+unsafe fn vec_remove_allocator_unchecked<'a, T, A>(vec: Vec<T, A>) -> (VecU<'a, T>, A)
 where
     A: Allocator,
 {

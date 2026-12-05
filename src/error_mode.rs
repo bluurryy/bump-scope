@@ -65,7 +65,7 @@ pub(crate) mod panic {
     #[cold]
     #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub const fn format_trait_error() -> ! {
+    pub(crate) const fn format_trait_error() -> ! {
         panic!("formatting trait implementation returned an error");
     }
 }

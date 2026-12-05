@@ -27,7 +27,7 @@ use crate::BumpScope;
 
 // The structure shared by `Bump` and `BumpScope`.
 #[repr(C)]
-pub struct RawBump<const C: BumpConfig, A> {
+pub(crate) struct RawBump<const C: BumpConfig, A> {
     /// Either a chunk allocated from `A`, or a [`CLAIMED`] or [`CONST_CONSTRUCTED`] dummy chunk.
     ///
     /// [`CLAIMED`]: crate::chunk_types::DummyChunk::CLAIMED
@@ -79,7 +79,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     /// See [`BumpScope::scoped_with_config`].
     #[inline(always)]
-    pub fn scoped_with_config<const NEW_C: BumpConfig, E: ErrorMode, R>(
+    pub(crate) fn scoped_with_config<const NEW_C: BumpConfig, E: ErrorMode, R>(
         &mut self,
         f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R,
     ) -> Result<R, E> {
@@ -227,7 +227,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[must_use]
     #[inline(always)]
-    pub fn stats(&self) -> Stats<'_, C> {
+    pub(crate) fn stats(&self) -> Stats<'_, C> {
         Stats::from_raw_chunk(self.chunk())
     }
 

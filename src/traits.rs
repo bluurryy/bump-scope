@@ -2340,7 +2340,7 @@ macro_rules! assert_implements {
         #[cfg(test)]
         const _: () = {
             #[allow(dead_code)]
-            type A = crate::util::NoopAllocator;
+            type A = crate::Unmanaged<'static>;
             #[allow(dead_code)]
             type Bump = crate::Bump<DEFAULT_BUMP_CONFIG, A>;
             #[allow(dead_code)]
