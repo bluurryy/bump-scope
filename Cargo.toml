@@ -44,7 +44,7 @@ pre-release-replacements = [
 ]
 
 [dependencies]
-bump-scope-core = { path = "./core" }
+bump-scope-core = { path = "./core", features = ["alloc"] }
 bytemuck = { version = "1.23.0", default-features = false, optional = true }
 zerocopy-08 = { package = "zerocopy", version = "0.8.14", default-features = false, optional = true }
 
