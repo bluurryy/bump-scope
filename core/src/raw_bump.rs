@@ -10,7 +10,6 @@ use core::{
 use crate::{
     BumpAllocator, BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
-    bump_allocator::Private,
     chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     config::{BumpConfig, config},
@@ -446,12 +445,6 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
 impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     const CONFIG: BumpConfig = C;
     type BaseAllocator = A;
-
-    fn __forward(&self, _: Private) -> &impl BumpAllocator<BaseAllocator = Self::BaseAllocator> {
-        unimplemented!();
-        #[expect(unreachable_code, reason = "necessary for type checking")]
-        self
-    }
 
     #[inline(always)]
     fn allocated(&self) -> usize {

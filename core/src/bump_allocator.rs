@@ -12,8 +12,6 @@ impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
 impl<const C: BumpConfig, A> Sealed for BumpScope<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
 
-pub(crate) struct Private;
-
 /// TODO
 #[expect(private_bounds)]
 pub trait BumpAllocator: Sealed {
@@ -23,13 +21,6 @@ pub trait BumpAllocator: Sealed {
     /// The allocator used to allocate chunks.
     type BaseAllocator: Allocator;
 
-    /// IMPLEMENTATION DETAIL! DONT USE! NOT SUBJECT TO SEMVER!
-    ///
-    /// This is used for forwarding all methods to another implementation.
-    #[doc(hidden)]
-    #[expect(private_interfaces)]
-    fn __forward(&self, _: Private) -> &impl BumpAllocator<BaseAllocator = Self::BaseAllocator>;
-
     /// Returns the amount of allocated bytes.
     /// This includes padding and wasted space due to reallocations.
     ///
@@ -37,26 +28,17 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [stats]: BumpScope::stats
     /// [allocated]: crate::stats::Stats::allocated
-    #[inline(always)]
-    fn allocated(&self) -> usize {
-        self.__forward(Private).allocated()
-    }
+    fn allocated(&self) -> usize;
 
     /// Returns true if the bump allocator is currently [claimed].
     ///
     /// [claimed]: crate::BumpScope::claim
     #[must_use]
-    #[inline(always)]
-    fn is_claimed(&self) -> bool {
-        self.__forward(Private).is_claimed()
-    }
+    fn is_claimed(&self) -> bool;
 
     /// Returns a reference to the base allocator.
     #[must_use]
-    #[inline(always)]
-    fn allocator(&self) -> &Self::BaseAllocator {
-        self.__forward(Private).allocator()
-    }
+    fn allocator(&self) -> &Self::BaseAllocator;
 
     /// Reserves capacity for at least `additional` more bytes to be bump allocated.
     /// After calling `reserve`, <code>self.[stats][]().[remaining][]()</code> will be greater than or equal to
@@ -90,10 +72,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [stats]: crate::BumpScope::stats
     /// [remaining]: crate::stats::Stats::remaining
-    #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.__forward(Private).reserve(additional)
-    }
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E>;
 
     /// Creates a checkpoint of the current bump position.
     ///
@@ -101,10 +80,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [`reset_to`]: BumpScope::reset_to
     #[must_use]
-    #[inline(always)]
-    fn checkpoint(&self) -> Checkpoint {
-        self.__forward(Private).checkpoint()
-    }
+    fn checkpoint(&self) -> Checkpoint;
 
     /// Resets the bump position to a previously created checkpoint.
     ///
@@ -151,11 +127,8 @@ pub trait BumpAllocator: Sealed {
     /// assert_eq!(bump.allocated(), 0);
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
-    #[inline(always)]
     #[doc(alias = "rollback", alias = "rewind")]
-    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        unsafe { self.__forward(Private).reset_to(checkpoint) };
-    }
+    unsafe fn reset_to(&self, checkpoint: Checkpoint);
 
     /// A specialized version of [`allocate`](core::alloc::Allocator::allocate).
     ///
@@ -172,10 +145,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Errors
     /// Errors if the allocation fails.
-    #[inline(always)]
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.__forward(Private).alloc(layout)
-    }
+    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E>;
 
     /// A specialized version of [`allocate`](core::alloc::Allocator::allocate).
     ///
@@ -192,10 +162,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Errors
     /// Errors if the allocation fails.
-    #[inline(always)]
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.__forward(Private).alloc_sized()
-    }
+    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
 
     /// A specialized version of [`allocate`](core::alloc::Allocator::allocate).
     ///    
@@ -214,10 +181,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Errors
     /// Errors if the allocation fails.
-    #[inline(always)]
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.__forward(Private).alloc_slice(len)
-    }
+    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E>;
 
     /// A specialized version of [`allocate`](core::alloc::Allocator::allocate).
     ///
@@ -234,10 +198,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Errors
     /// Errors if the allocation fails.
-    #[inline(always)]
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.__forward(Private).alloc_slice_for(slice)
-    }
+    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E>;
 
     /// FIXME: proper documentation
     ///
@@ -245,10 +206,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// # Errors
     /// Errors if the allocation fails.
-    #[inline(always)]
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.__forward(Private).prepare_slice(len)
-    }
+    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E>;
 
     /// Allocate part of the slice returned from a [`prepare_slice`] call.
     ///
@@ -261,10 +219,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [`prepare_slice`]: BumpAllocator::prepare_slice
     /// [unclaimed]: BumpScope::claim
-    #[inline(always)]
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.__forward(Private).commit_slice(ptr, len, cap) }
-    }
+    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
 
     /// A specialized version of [`shrink`](core::alloc::Allocator::shrink).
     ///
@@ -288,10 +243,7 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [shrink]: core::alloc::Allocator::shrink
     /// [array]: Layout::array
-    #[inline(always)]
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.__forward(Private).shrink_slice(ptr, old_len, new_len) }
-    }
+    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>>;
 
     /// Prepares allocation for an instance of `T` memory.
     ///
@@ -301,22 +253,13 @@ pub trait BumpAllocator: Sealed {
     /// Errors if the allocation fails.
     ///
     /// [`alloc_sized`]: BumpScope::alloc_sized
-    #[inline(always)]
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.__forward(Private).prepare_sized_allocation()
-    }
+    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
 
     /// Returns the bump pointer.
     #[doc(hidden)]
-    #[inline(always)]
-    fn pos(&self) -> NonNull<u8> {
-        self.__forward(Private).pos()
-    }
+    fn pos(&self) -> NonNull<u8>;
 
     /// Sets the bump pointer.
     #[doc(hidden)]
-    #[inline(always)]
-    unsafe fn set_pos(&self, addr: usize) {
-        unsafe { self.__forward(Private).set_pos(addr) };
-    }
+    unsafe fn set_pos(&self, addr: usize);
 }
