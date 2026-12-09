@@ -121,6 +121,7 @@ mod checkpoint;
 mod chunk_size;
 mod chunk_size_config;
 mod chunk_types;
+mod const_default;
 mod destructure;
 mod error_mode;
 mod global;

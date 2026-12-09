@@ -10,6 +10,7 @@ use crate::{
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
+    const_default::ConstDefault,
     destructure::destructure,
     error_mode,
     global::Global,
@@ -59,6 +60,30 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
 
 /// Constructors.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+    /// Constructs a new `Bump` without allocating a chunk.
+    ///
+    /// # Compile-Time Assertions
+    /// Fails to compile when not [`const_constructible`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use bump_scope_core::Bump;
+    ///
+    /// let bump: Bump = Bump::const_new();
+    /// # _ = bump;
+    /// ```
+    ///
+    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
+    #[must_use]
+    #[expect(private_bounds)]
+    pub const fn const_new() -> Self
+    where
+        A: ConstDefault,
+    {
+        Bump::const_new_in(A::CONST_DEFAULT)
+    }
+
     /// Constructs a new `Bump` without allocating a chunk.
     ///
     /// # Panics
