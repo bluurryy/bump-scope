@@ -8,7 +8,8 @@ use crate::{
     BumpAllocator, BumpScope, Checkpoint, ErrorMode,
     bump_allocator::Private,
     chunk_types::Chunk,
-    config::{BumpConfig, config},
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
+    global::Global,
     raw_bump::RawBump,
     stats::Stats,
     util::const_assert_matches_upwards,
@@ -19,7 +20,7 @@ use crate::{
 /// [`BumpScope::begin_scope`]: crate::BumpScope::begin_scope
 #[repr(C)] // we put the hot field at the start
 #[must_use]
-pub struct BumpScopeGuard<'a, const C: BumpConfig, A: Allocator> {
+pub struct BumpScopeGuard<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     scope: RawBump<C, A>,
     parent: &'a RawBump<C, A>,
     checkpoint: Checkpoint,

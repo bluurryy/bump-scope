@@ -9,8 +9,9 @@ use crate::{
     BumpAllocator, BumpClaimGuard, BumpScopeGuard, ErrorMode,
     bump_allocator::Private,
     chunk_types::Chunk,
-    config::{BumpConfig, config},
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     error_mode,
+    global::Global,
     polyfill::hint::unlikely,
     raw_bump::RawBump,
     stats::Stats,
@@ -23,7 +24,7 @@ use crate::{
 ///
 /// [`Bump`]: crate::Bump
 #[repr(transparent)]
-pub struct BumpScope<'a, const C: BumpConfig, A> {
+pub struct BumpScope<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A = Global> {
     raw: RawBump<C, A>,
     marker: PhantomData<&'a ()>,
 }

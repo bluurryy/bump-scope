@@ -8,13 +8,14 @@ use core::{
 use crate::{
     BumpScope, BumpScopeGuard, ErrorMode,
     chunk_types::Chunk,
-    config::{BumpConfig, config},
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
+    global::Global,
 };
 
 /// Returned from [`BumpScope::claim`].
 #[repr(C)] // we put the hot field at the start
 #[must_use]
-pub struct BumpClaimGuard<'b, 'a, const C: BumpConfig, A: Allocator> {
+pub struct BumpClaimGuard<'b, 'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     claimant: BumpScope<'a, C, A>,
     original: &'b BumpScope<'a, C, A>,
 }

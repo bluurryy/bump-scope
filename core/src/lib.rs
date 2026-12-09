@@ -123,6 +123,7 @@ mod chunk_size_config;
 mod chunk_types;
 mod destructure;
 mod error_mode;
+mod global;
 mod layout;
 mod polyfill;
 mod raw_bump;

@@ -9,9 +9,10 @@ use crate::{
     bump_allocator::Private,
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
-    config::{BumpConfig, config},
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     destructure::destructure,
     error_mode,
+    global::Global,
     polyfill::hint::unlikely,
     raw_bump::RawBump,
     stats::Stats,
@@ -39,7 +40,7 @@ use crate::BumpScope;
 /// [`with_capacity_in`]: Bump::with_capacity_in
 ///
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
-pub struct Bump<const C: BumpConfig, A: Allocator> {
+pub struct Bump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     raw: RawBump<C, A>,
 }
 
