@@ -99,22 +99,15 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
     }
 }
 
+#[cfg(feature = "panic-on-alloc")]
 impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<C, A> {
     /// With [`const_constructible`] this does the same as [`const_new`], otherwise it does the same as [`new`].
-    ///
-    /// # Panics
-    /// Panics if this `Bump` is **not** [`const_constructible`] and the "panic-on-alloc" feature is disabled.
     ///
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`new`]: Bump::new
     /// [`const_new`]: Bump::const_new
     #[inline(always)]
     fn default() -> Self {
-        assert!(
-            config!(const_constructible) || cfg!(feature = "panic-on-alloc"),
-            "can't default construct a `Bump` without `const_constructible` and no \"panic-on-alloc\" feature"
-        );
-
         let core = if config!(const_constructible) {
             CoreBump::const_new_in(A::default())
         } else {

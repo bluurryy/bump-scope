@@ -75,11 +75,6 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_default() -> Bump<DEFAULT> {
-        Bump::default()
-    }
-
-    #[inline(never)]
     pub fn bump_try_new() -> Result<Bump<DEFAULT>> {
         Bump::try_new()
     }

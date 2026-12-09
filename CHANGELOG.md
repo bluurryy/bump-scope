@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Remove `into_raw` and `from_raw`, replaced by `into_raw_parts` and `from_raw_parts`
 - **Breaking:** Remove `with_config`
 - **Breaking:** Remove `scoped`
+- **Breaking:** Remove `Default for Bump` when the `"panic-on-alloc"` feature isn't enabled
 
 ### Fixed
 
