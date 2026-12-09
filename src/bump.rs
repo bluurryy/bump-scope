@@ -111,9 +111,7 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<C, A> {
         let core = if config!(const_constructible) {
             CoreBump::const_new_in(A::default())
         } else {
-            match CoreBump::new_in::<!>(A::default()) {
-                Ok(ok) => ok,
-            }
+            CoreBump::new_in(A::default())
         };
 
         Self { core }
@@ -381,7 +379,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn new_in(allocator: A) -> Self {
-        let core = panic_on_error(CoreBump::new_in(allocator));
+        let core = CoreBump::new_in(allocator);
         Self { core }
     }
 
@@ -406,7 +404,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// [default_initial_chunk_size]: crate::config::BumpConfigBuilder::default_initial_chunk_size
     #[inline(always)]
     pub fn try_new_in(allocator: A) -> Result<Self, AllocError> {
-        let core = CoreBump::new_in(allocator)?;
+        let core = CoreBump::try_new_in(allocator)?;
         Ok(Self { core })
     }
 
@@ -438,7 +436,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn with_size_in(size: usize, allocator: A) -> Self {
-        let core = panic_on_error(CoreBump::with_size_in(size, allocator));
+        let core = CoreBump::with_size_in(size, allocator);
         Self { core }
     }
 
@@ -469,7 +467,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     #[inline(always)]
     pub fn try_with_size_in(size: usize, allocator: A) -> Result<Self, AllocError> {
-        let core = CoreBump::with_size_in(size, allocator)?;
+        let core = CoreBump::try_with_size_in(size, allocator)?;
         Ok(Self { core })
     }
 
@@ -494,7 +492,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn with_capacity_in(layout: Layout, allocator: A) -> Self {
-        let core = panic_on_error(CoreBump::with_capacity_in(layout, allocator));
+        let core = CoreBump::with_capacity_in(layout, allocator);
         Self { core }
     }
 
@@ -518,7 +516,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     #[inline(always)]
     pub fn try_with_capacity_in(layout: Layout, allocator: A) -> Result<Self, AllocError> {
-        let core = CoreBump::with_capacity_in(layout, allocator)?;
+        let core = CoreBump::try_with_capacity_in(layout, allocator)?;
         Ok(Self { core })
     }
 }

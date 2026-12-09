@@ -20,7 +20,7 @@
 //!
 //! type Bump = bump_scope_core::Bump<MY_CONFIG, Global>;
 //!
-//! let bump = Bump::new_in(Global)?;
+//! let bump = Bump::new();
 //! assert_eq!(bump.stats().size(), 4096);
 //! # Ok::<(), !>(())
 //! ```

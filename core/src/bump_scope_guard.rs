@@ -135,13 +135,13 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     ///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
     /// };
     ///
-    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    /// type Bump = bump_scope_core::Bump;
     ///
     /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
     ///     .min_align(8)
     ///     .build();
     ///
-    /// let mut bump = Bump::new_in(Global)?;
+    /// let mut bump = Bump::new();
     ///
     /// // bump starts off by being aligned to 16
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);

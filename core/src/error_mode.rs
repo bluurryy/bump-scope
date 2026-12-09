@@ -1,5 +1,14 @@
 use core::alloc::{AllocError, Layout};
 
+/// This is just `Result::into_ok` but with a name to match our use case.
+#[inline(always)]
+#[cfg(feature = "panic-on-alloc")]
+pub(crate) fn panic_on_error<T>(result: Result<T, !>) -> T {
+    match result {
+        Ok(ok) => ok,
+    }
+}
+
 /// The error mode for allocations.
 ///
 /// This is either [`AllocError`] or [`!`](prim@never). When choosing `!`,
@@ -17,7 +26,7 @@ use core::alloc::{AllocError, Layout};
 ///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
 /// };
 ///
-/// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+/// type Bump = bump_scope_core::Bump;
 ///
 /// let bump = Bump::const_new_in(Global);
 /// let layout = Layout::new::<u8>();

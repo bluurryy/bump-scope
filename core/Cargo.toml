@@ -8,6 +8,10 @@ default = ["alloc"]
 ## Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 alloc = []
 
+## Adds api that will panic when allocations fail.
+## Turn this feature off to avoid allocation errors causing panics.
+panic-on-alloc = []
+
 ## Enables nightly features. ***This feature is exempt from semver.***
 ## - Promises symbolic alignment to miri for bump allocations
 ## - Reduces the size of `Bump(Scope)` when the base allocator is `AllocatorClone + TriviallyClone`

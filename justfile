@@ -117,7 +117,7 @@ test:
 # Runs tests for the stable toolchain.
 [group('test')]
 test-stable:
-    cargo +stable test -p bump-scope-core
+    cargo +stable test -p bump-scope-core -F alloc,panic-on-alloc
     cargo +stable test --features bytemuck,zerocopy-08
     cargo +stable run --example limit_memory_usage
     cargo +stable run --example stack_or_static_memory

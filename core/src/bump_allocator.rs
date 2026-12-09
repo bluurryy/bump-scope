@@ -78,9 +78,9 @@ pub trait BumpAllocator: Sealed {
     ///     config::DEFAULT_BUMP_CONFIG,
     /// };
     ///
-    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    /// type Bump = bump_scope_core::Bump;
     ///
-    /// let bump = Bump::new_in(Global)?;
+    /// let bump = Bump::new();
     /// assert!(bump.stats().capacity() < 4096);
     ///
     /// bump.reserve(4096)?;
@@ -135,9 +135,9 @@ pub trait BumpAllocator: Sealed {
     ///     config::DEFAULT_BUMP_CONFIG,
     /// };
     ///
-    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    /// type Bump = bump_scope_core::Bump;
     ///
-    /// let bump = Bump::new_in(Global)?;
+    /// let bump = Bump::new();
     ///
     /// let checkpoint = bump.checkpoint();
     ///

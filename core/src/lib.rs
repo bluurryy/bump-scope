@@ -44,12 +44,11 @@
 //! You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 //! ```
 //! # extern crate alloc;
-//! use alloc::alloc::{Global, Layout};
-//! use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
+//! use alloc::alloc::Layout;
+//! use bump_scope_core::BumpAllocator;
+//! type Bump = bump_scope_core::Bump;
 //!
-//! type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//!
-//! let bump = Bump::new_in(Global)?;
+//! let bump = Bump::new();
 //!
 //! {
 //!     let bump = bump.begin_scope()?;
@@ -75,11 +74,10 @@
 //! ```
 //! # extern crate alloc;
 //! # use alloc::alloc::{Global, Layout, AllocError};
-//! # use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
-//! # type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
-//! # let mut bump = Bump::new_in(Global)?;
+//! # use bump_scope_core::BumpAllocator;
+//! # type Bump = bump_scope_core::Bump;
 //! #
-//! let bump = Bump::new_in(Global)?;
+//! let bump = Bump::new();
 //! let checkpoint = bump.checkpoint();
 //!
 //! let three = bump.alloc_sized::<!, [u8; 3]>()?;
@@ -94,6 +92,8 @@
 //! # Feature Flags
 //! <!-- feature documentation start -->
 //! - **`alloc`** *(enabled by default)* — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
+//! - **`panic-on-alloc`** — Adds api that will panic when allocations fail.
+//!   Turn this feature off to avoid allocation errors causing panics.
 //! - **`nightly`** — Enables nightly features. ***This feature is exempt from semver.***
 //!   - Promises symbolic alignment to miri for bump allocations
 //!   - Reduces the size of `Bump(Scope)` when the base allocator is `AllocatorClone + TriviallyClone`

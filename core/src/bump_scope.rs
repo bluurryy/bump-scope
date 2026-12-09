@@ -81,9 +81,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// use alloc::alloc::{Global, Allocator, Layout};
     /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
     ///
-    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    /// type Bump = bump_scope_core::Bump;
     ///
-    /// let bump = Bump::new_in(Global)?;
+    /// let bump = Bump::new();
     ///
     /// {
     ///     let bump = bump.begin_scope()?;
@@ -123,9 +123,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// use alloc::alloc::{Global, Allocator, Layout};
     /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
     ///
-    /// type Bump = bump_scope_core::Bump<DEFAULT_BUMP_CONFIG, Global>;
+    /// type Bump = bump_scope_core::Bump;
     ///
-    /// let mut bump = Bump::new_in(Global)?;
+    /// let mut bump = Bump::new();
     ///
     /// {
     ///     let bump = bump.mut_begin_scope()?;
