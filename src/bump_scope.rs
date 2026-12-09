@@ -136,7 +136,14 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
         Ok(BumpScopeGuard::from_core(self.core.begin_scope()?))
     }
 
-    /// Creates a new child scope.
+    /// Creates a new child scope from a mutable bump allocator.
+    ///
+    /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
+    /// avoiding an operation.
+    ///
+    /// It's not always possible to use this method over [`begin_scope`] though since, by
+    /// taking a mutable reference, it doesn't allow for any other existing references to
+    /// the bump allocator.
     ///
     /// # Panics
     /// Panics on allocation failure.
@@ -158,6 +165,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// assert_eq!(bump.allocated(), 0);
     /// ```
+    ///
+    /// [`begin_scope`]: BumpScope::begin_scope
+    /// [claim]: BumpScope::claim
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
@@ -165,7 +175,14 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
         BumpScopeGuard::from_core(panic_on_error(scope.as_mut().mut_begin_scope()))
     }
 
-    /// Creates a new child scope.
+    /// Creates a new child scope from a mutable bump allocator.
+    ///
+    /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
+    /// avoiding an operation.
+    ///
+    /// It's not always possible to use this method over [`begin_scope`] though since, by
+    /// taking a mutable reference, it doesn't allow for any other existing references to
+    /// the bump allocator.
     ///
     /// # Errors
     /// Errors on allocation failure.
@@ -189,6 +206,9 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// assert_eq!(bump.allocated(), 0);
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
+    ///
+    /// [`begin_scope`]: BumpScope::begin_scope
+    /// [claim]: BumpScope::claim
     #[inline(always)]
     pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
