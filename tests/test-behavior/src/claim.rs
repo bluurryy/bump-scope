@@ -6,6 +6,57 @@ use crate::common::up_and_down;
 
 up_and_down! {
     const C: BumpConfig = DEFAULT_C;
+    const CONST_CONSTRUCTIBLE: BumpConfig = BumpConfigBuilder(C).const_constructible(true).build();
+
+    #[test]
+    fn claim_const_constructed() {
+        let bump = Bump::<CONST_CONSTRUCTIBLE>::const_new();
+        assert_eq!(bump.stats().count(), 0);
+        let claimant = bump.claim();
+        assert!(bump.is_claimed());
+        assert_eq!(bump.stats().count(), 0);
+        assert_eq!(claimant.stats().count(), 0);
+        claimant.reserve(1);
+        assert_eq!(bump.stats().count(), 0);
+        assert_eq!(claimant.stats().count(), 1);
+        drop(claimant);
+        assert_eq!(bump.stats().count(), 1);
+    }
+
+    #[test]
+    fn scope_by_value_on_claimed() {
+        let bump = Bump::<CONST_CONSTRUCTIBLE>::const_new();
+
+        {
+            let mut bump = bump.begin_scope();
+            assert_eq!(bump.stats().count(), 1);
+            forget(bump.claim());
+            let by_value = bump.scope_by_value();
+            assert!(by_value.is_claimed());
+        }
+    }
+
+    #[test]
+    fn begin_scope() {
+        let bump = Bump::<C>::new();
+
+        let vec1: Vec<u8, _> = extra::vec![in &bump; 1, 2, 3];
+        let vec2: Vec<u8, _> = extra::vec![in &bump; 4, 5, 6];
+
+        assert_eq!(bump.allocated(), 6);
+
+        {
+            let bump = bump.begin_scope();
+
+            let mut both = Vec::new_in(&bump);
+            both.extend(vec1.iter().copied());
+            both.extend(vec2.iter().copied());
+            assert_eq!(both, [1, 2, 3, 4, 5, 6]);
+            assert_eq!(bump.allocated(), 6 + both.capacity());
+        }
+
+        assert_eq!(bump.allocated(), 6);
+    }
 
     #[test]
     fn mut_begin_scope() {
