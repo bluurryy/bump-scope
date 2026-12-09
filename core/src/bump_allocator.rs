@@ -68,8 +68,6 @@ pub trait BumpAllocator: Sealed {
     /// # Errors
     /// Errors if the allocation fails.
     ///
-    /// Errors if the bump allocator is currently [claimed].
-    ///
     /// # Examples
     /// ```
     /// # extern crate alloc;
@@ -92,7 +90,6 @@ pub trait BumpAllocator: Sealed {
     ///
     /// [stats]: crate::BumpScope::stats
     /// [remaining]: crate::stats::Stats::remaining
-    /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
         self.__forward(Private).reserve(additional)
@@ -121,7 +118,6 @@ pub trait BumpAllocator: Sealed {
     /// - The checkpoint must not have been created by a bump allocator with no chunks when self is neither [`const_constructible`] nor [`claimable`].
     ///
     /// [`reset`]: crate::Bump::reset
-    /// [claimed]: crate::BumpScope::claim
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     ///
@@ -263,7 +259,7 @@ pub trait BumpAllocator: Sealed {
     /// - `len` must be less than or equal to `cap`
     /// - the bump allocator must be [unclaimed] at the time [`prepare_slice`] was called and when calling this function
     ///
-    /// [`prepare_slice`]: BumpScope::prepare_slice
+    /// [`prepare_slice`]: BumpAllocator::prepare_slice
     /// [unclaimed]: BumpScope::claim
     #[inline(always)]
     unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {

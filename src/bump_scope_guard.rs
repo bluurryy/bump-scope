@@ -105,11 +105,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// - Fails to compile if [`upwards`] changes
     ///
     /// # Panics
-    /// - Panics if [`self.is_claimed()`]
     /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
     ///
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`self.is_claimed()`]: crate::traits::BumpAllocator::is_claimed
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     ///
     /// # Examples

@@ -245,7 +245,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [is_claimed]: crate::BumpScope::is_claimed
+    /// [is_claimed]: crate::BumpAllocator::is_claimed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> BumpScope<'a, NEW_C, A> {
         const_assert_matches_upwards::<C, NEW_C>();

@@ -121,12 +121,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
     ///
-    /// # Errors
-    /// - Errors if the allocation fails
-    ///
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [claimed]: crate::BumpScope::is_claimed
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     ///
     /// # Examples
@@ -181,8 +176,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// assert_eq!(bump.allocated(), 1);
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
-    ///
-    /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     pub fn with_config<const NEW_C: BumpConfig, R>(mut self, f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R) -> R {
         const_assert_matches_upwards::<C, NEW_C>();

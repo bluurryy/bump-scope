@@ -158,8 +158,6 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     ///
     /// assert_eq!(bump.allocated(), 0);
     /// ```
-    ///
-    /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
@@ -191,8 +189,6 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// assert_eq!(bump.allocated(), 0);
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
-    ///
-    /// [claimed]: crate::BumpScope::claim
     #[inline(always)]
     pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
@@ -250,13 +246,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// for more config conversions via [`change_config`].
     ///
     /// # Panics
-    /// Panics if the bump allocator is currently [claimed].
-    ///
     /// Panics if the allocation fails.
     ///
-    /// [claimed]: crate::BumpScope::claim
     /// [`change_config`]: BumpScope::change_config
-    /// [`mut_change_config`]: BumpScope::mut_change_config
     #[must_use]
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
@@ -273,13 +265,9 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// for more config conversions via [`change_config`].
     ///
     /// # Errors
-    /// Errors if the bump allocator is currently [claimed].
-    ///
     /// Errors if the allocation fails.
     ///
-    /// [claimed]: crate::BumpScope::claim
     /// [`change_config`]: BumpScope::change_config
-    /// [`mut_change_config`]: BumpScope::mut_change_config
     #[inline(always)]
     pub fn try_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
         let core = self.core.by_value()?;

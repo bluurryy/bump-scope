@@ -1770,7 +1770,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     /// - The checkpoint must not have been created by a [claimed] bump allocator when self is **not** [`claimable`].
     ///
     /// [`reset`]: crate::Bump::reset
-    /// [claimed]: crate::BumpScope::claim
+    /// [claimed]: BumpAllocator::is_claimed
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     ///
@@ -1828,8 +1828,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     /// # Panics
     /// Panics if the allocation fails.
     ///
-    /// Panics if the bump allocator is currently [claimed].
-    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
@@ -1843,7 +1841,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     ///
     /// [stats]: crate::BumpScope::stats
     /// [remaining]: crate::stats::Stats::remaining
-    /// [claimed]: crate::BumpScope::claim
     #[inline]
     #[cfg(feature = "panic-on-alloc")]
     fn reserve(&self, additional: usize) {
@@ -1860,8 +1857,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     /// # Errors
     /// Errors if the allocation fails.
     ///
-    /// Errors if the bump allocator is currently [claimed].
-    ///
     /// # Examples
     /// ```
     /// use bump_scope::{Bump, BumpAllocator};
@@ -1875,7 +1870,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     ///
     /// [stats]: crate::BumpScope::stats
     /// [remaining]: crate::stats::Stats::remaining
-    /// [claimed]: crate::BumpScope::claim
     #[inline]
     fn try_reserve(&self, additional: usize) -> Result<(), AllocError> {
         self.core().reserve(additional)
