@@ -267,10 +267,16 @@ pub trait BumpAllocator: Sealed {
 
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
-        /// # Methods from [`BumpAllocator`]
-        ///
-        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
-        $impl
+        const _: () = {
+            use core::ptr::NonNull;
+
+            use crate::{Checkpoint, ErrorMode};
+
+            /// # Methods from [`BumpAllocator`]
+            ///
+            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+            $impl
+        };
     };
 }
 
@@ -306,14 +312,14 @@ macro_rules! impl_bump_allocator_inherent_items {
         /// *See [`BumpAllocator::checkpoint`].*
         #[must_use]
         #[inline(always)]
-        pub fn checkpoint(&self) -> $crate::Checkpoint {
+        pub fn checkpoint(&self) -> Checkpoint {
             self.$field.checkpoint()
         }
 
         /// *See [`BumpAllocator::reset_to`].*
         #[inline(always)]
         #[expect(clippy::missing_safety_doc, reason = "forwards")]
-        pub unsafe fn reset_to(&self, checkpoint: $crate::Checkpoint) {
+        pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
             unsafe { self.$field.reset_to(checkpoint) };
         }
 
