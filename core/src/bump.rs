@@ -5,7 +5,8 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScopeGuard, ErrorMode,
+    BumpAllocator, BumpScopeGuard, Checkpoint, ErrorMode,
+    bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
@@ -839,87 +840,12 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
     }
 }
 
+impl_bump_allocator_inherent! {
+    impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
+        impl_bump_allocator_inherent_items!(C, A, raw);
+    }
+}
+
 impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
-    type BaseAllocator = A;
-    const CONFIG: BumpConfig = C;
-
-    #[inline(always)]
-    fn allocated(&self) -> usize {
-        self.raw.allocated()
-    }
-
-    #[inline(always)]
-    fn is_claimed(&self) -> bool {
-        self.raw.is_claimed()
-    }
-
-    #[inline(always)]
-    fn allocator(&self) -> &Self::BaseAllocator {
-        self.raw.allocator()
-    }
-
-    #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.raw.reserve(additional)
-    }
-
-    #[inline(always)]
-    fn checkpoint(&self) -> crate::Checkpoint {
-        self.raw.checkpoint()
-    }
-
-    #[inline(always)]
-    unsafe fn reset_to(&self, checkpoint: crate::Checkpoint) {
-        unsafe { self.raw.reset_to(checkpoint) };
-    }
-
-    #[inline(always)]
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.raw.alloc(layout)
-    }
-
-    #[inline(always)]
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.raw.alloc_sized()
-    }
-
-    #[inline(always)]
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.raw.alloc_slice(len)
-    }
-
-    #[inline(always)]
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.raw.alloc_slice_for(slice)
-    }
-
-    #[inline(always)]
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.raw.prepare_slice(len)
-    }
-
-    #[inline(always)]
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.raw.commit_slice(ptr, len, cap) }
-    }
-
-    #[inline(always)]
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.raw.shrink_slice(ptr, old_len, new_len) }
-    }
-
-    #[inline(always)]
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.raw.prepare_sized_allocation()
-    }
-
-    #[inline(always)]
-    fn pos(&self) -> NonNull<u8> {
-        self.raw.pos()
-    }
-
-    #[inline(always)]
-    unsafe fn set_pos(&self, addr: usize) {
-        unsafe { self.raw.set_pos(addr) };
-    }
+    impl_bump_allocator!(C, A);
 }

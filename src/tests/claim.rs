@@ -7,7 +7,7 @@ use std::{
 
 use alloc::alloc::Global;
 
-use bump_scope_core::{Bump as CoreBump, BumpAllocator as _};
+use bump_scope_core::Bump as CoreBump;
 
 use crate::{Bump, tests::up_and_down, traits::BumpAllocator};
 

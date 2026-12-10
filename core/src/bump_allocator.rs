@@ -263,3 +263,217 @@ pub trait BumpAllocator: Sealed {
     #[doc(hidden)]
     unsafe fn set_pos(&self, addr: usize);
 }
+
+macro_rules! impl_bump_allocator_inherent {
+    ($impl:item) => {
+        /// # Methods from [`BumpAllocator`]
+        ///
+        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+        $impl
+    };
+}
+
+macro_rules! impl_bump_allocator_inherent_items {
+    ($C:ident, $A:ident, $field:ident) => {
+        /// *See [`BumpAllocator::allocated`].*
+        #[inline(always)]
+        pub fn allocated(&self) -> usize {
+            self.$field.allocated()
+        }
+
+        /// *See [`BumpAllocator::is_claimed`].*
+        #[must_use]
+        #[inline(always)]
+        pub fn is_claimed(&self) -> bool {
+            self.$field.is_claimed()
+        }
+
+        /// *See [`BumpAllocator::allocator`].*
+        #[must_use]
+        #[inline(always)]
+        pub fn allocator(&self) -> &$A {
+            self.$field.allocator()
+        }
+
+        /// *See [`BumpAllocator::reserve`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+            self.$field.reserve(additional)
+        }
+
+        /// *See [`BumpAllocator::checkpoint`].*
+        #[must_use]
+        #[inline(always)]
+        pub fn checkpoint(&self) -> Checkpoint {
+            self.$field.checkpoint()
+        }
+
+        /// *See [`BumpAllocator::reset_to`].*
+        #[inline(always)]
+        #[expect(clippy::missing_safety_doc, reason = "forwards")]
+        pub unsafe fn reset_to(&self, checkpoint: crate::Checkpoint) {
+            unsafe { self.$field.reset_to(checkpoint) };
+        }
+
+        /// *See [`BumpAllocator::alloc`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+            self.$field.alloc(layout)
+        }
+
+        /// *See [`BumpAllocator::alloc_sized`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.$field.alloc_sized()
+        }
+
+        /// *See [`BumpAllocator::alloc_slice`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+            self.$field.alloc_slice(len)
+        }
+
+        /// *See [`BumpAllocator::alloc_slice_for`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+            self.$field.alloc_slice_for(slice)
+        }
+
+        /// *See [`BumpAllocator::prepare_slice`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+            self.$field.prepare_slice(len)
+        }
+
+        /// *See [`BumpAllocator::commit_slice`].*
+        #[inline(always)]
+        #[expect(clippy::missing_safety_doc, reason = "forwards")]
+        pub unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+            unsafe { self.$field.commit_slice(ptr, len, cap) }
+        }
+
+        /// *See [`BumpAllocator::shrink_slice`].*
+        #[inline(always)]
+        #[expect(clippy::missing_safety_doc, reason = "forwards")]
+        pub unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+            unsafe { self.$field.shrink_slice(ptr, old_len, new_len) }
+        }
+
+        /// *See [`BumpAllocator::prepare_sized_allocation`].*
+        #[inline(always)]
+        #[expect(clippy::missing_errors_doc, reason = "forwards")]
+        pub fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.$field.prepare_sized_allocation()
+        }
+
+        /// *See [`BumpAllocator::pos`].*
+        #[inline(always)]
+        pub fn pos(&self) -> NonNull<u8> {
+            self.$field.pos()
+        }
+
+        /// *See [`BumpAllocator::set_pos`].*
+        #[inline(always)]
+        #[expect(clippy::missing_safety_doc, reason = "forwards")]
+        pub unsafe fn set_pos(&self, addr: usize) {
+            unsafe { self.$field.set_pos(addr) };
+        }
+    };
+}
+
+macro_rules! impl_bump_allocator {
+    ($C:ident, $A:ident) => {
+        const CONFIG: BumpConfig = $C;
+        type BaseAllocator = $A;
+
+        #[inline(always)]
+        fn allocated(&self) -> usize {
+            self.allocated()
+        }
+
+        #[inline(always)]
+        fn is_claimed(&self) -> bool {
+            self.is_claimed()
+        }
+
+        #[inline(always)]
+        fn allocator(&self) -> &A {
+            self.allocator()
+        }
+
+        #[inline(always)]
+        fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+            self.reserve(additional)
+        }
+
+        #[inline(always)]
+        fn checkpoint(&self) -> crate::Checkpoint {
+            self.checkpoint()
+        }
+
+        #[inline(always)]
+        unsafe fn reset_to(&self, checkpoint: crate::Checkpoint) {
+            unsafe { self.reset_to(checkpoint) };
+        }
+
+        #[inline(always)]
+        fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+            self.alloc(layout)
+        }
+
+        #[inline(always)]
+        fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.alloc_sized()
+        }
+
+        #[inline(always)]
+        fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+            self.alloc_slice(len)
+        }
+
+        #[inline(always)]
+        fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+            self.alloc_slice_for(slice)
+        }
+
+        #[inline(always)]
+        fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+            self.prepare_slice(len)
+        }
+
+        #[inline(always)]
+        unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+            unsafe { self.commit_slice(ptr, len, cap) }
+        }
+
+        #[inline(always)]
+        unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+            unsafe { self.shrink_slice(ptr, old_len, new_len) }
+        }
+
+        #[inline(always)]
+        fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.prepare_sized_allocation()
+        }
+
+        #[inline(always)]
+        fn pos(&self) -> NonNull<u8> {
+            self.pos()
+        }
+
+        #[inline(always)]
+        unsafe fn set_pos(&self, addr: usize) {
+            unsafe { self.set_pos(addr) };
+        }
+    };
+}
+
+pub(crate) use impl_bump_allocator;
+pub(crate) use impl_bump_allocator_inherent;
+pub(crate) use impl_bump_allocator_inherent_items;

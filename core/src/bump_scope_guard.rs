@@ -6,6 +6,7 @@ use core::{
 
 use crate::{
     BumpAllocator, BumpScope, Checkpoint, ErrorMode,
+    bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     global::Global,
@@ -234,87 +235,12 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
     }
 }
 
+impl_bump_allocator_inherent! {
+    impl<const C: BumpConfig, A: Allocator> BumpScopeGuard<'_, C, A> {
+        impl_bump_allocator_inherent_items!(C, A, scope);
+    }
+}
+
 impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScopeGuard<'_, C, A> {
-    type BaseAllocator = A;
-    const CONFIG: BumpConfig = C;
-
-    #[inline(always)]
-    fn allocated(&self) -> usize {
-        self.scope.allocated()
-    }
-
-    #[inline(always)]
-    fn is_claimed(&self) -> bool {
-        self.scope.is_claimed()
-    }
-
-    #[inline(always)]
-    fn allocator(&self) -> &Self::BaseAllocator {
-        self.scope.allocator()
-    }
-
-    #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        self.scope.reserve(additional)
-    }
-
-    #[inline(always)]
-    fn checkpoint(&self) -> crate::Checkpoint {
-        self.scope.checkpoint()
-    }
-
-    #[inline(always)]
-    unsafe fn reset_to(&self, checkpoint: crate::Checkpoint) {
-        unsafe { self.scope.reset_to(checkpoint) };
-    }
-
-    #[inline(always)]
-    fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-        self.scope.alloc(layout)
-    }
-
-    #[inline(always)]
-    fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.scope.alloc_sized()
-    }
-
-    #[inline(always)]
-    fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-        self.scope.alloc_slice(len)
-    }
-
-    #[inline(always)]
-    fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-        self.scope.alloc_slice_for(slice)
-    }
-
-    #[inline(always)]
-    fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        self.scope.prepare_slice(len)
-    }
-
-    #[inline(always)]
-    unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { self.scope.commit_slice(ptr, len, cap) }
-    }
-
-    #[inline(always)]
-    unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-        unsafe { self.scope.shrink_slice(ptr, old_len, new_len) }
-    }
-
-    #[inline(always)]
-    fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-        self.scope.prepare_sized_allocation()
-    }
-
-    #[inline(always)]
-    fn pos(&self) -> NonNull<u8> {
-        self.scope.pos()
-    }
-
-    #[inline(always)]
-    unsafe fn set_pos(&self, addr: usize) {
-        unsafe { self.scope.set_pos(addr) };
-    }
+    impl_bump_allocator!(C, A);
 }
