@@ -6,7 +6,8 @@ use core::{
 };
 
 use crate::{
-    BumpScope, BumpScopeGuard, ErrorMode,
+    BumpAllocator, BumpScope, BumpScopeGuard, ErrorMode,
+    bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     global::Global,
@@ -107,4 +108,14 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
     unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         unsafe { self.claimant.shrink(ptr, old_layout, new_layout) }
     }
+}
+
+impl_bump_allocator_inherent! {
+    impl<const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, '_, C, A> {
+        impl_bump_allocator_inherent_items!(C, A, claimant);
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {
+    impl_bump_allocator!(C, A);
 }

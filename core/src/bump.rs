@@ -5,7 +5,7 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScopeGuard, Checkpoint, ErrorMode,
+    BumpAllocator, BumpScopeGuard, ErrorMode,
     bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,

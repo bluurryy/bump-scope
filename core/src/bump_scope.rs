@@ -6,7 +6,7 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpClaimGuard, BumpScopeGuard, Checkpoint, ErrorMode,
+    BumpAllocator, BumpClaimGuard, BumpScopeGuard, ErrorMode,
     bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},

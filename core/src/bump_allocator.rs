@@ -3,7 +3,7 @@ use core::{
     ptr::NonNull,
 };
 
-use crate::{Bump, BumpScope, BumpScopeGuard, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump};
+use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
 pub(crate) trait Sealed {}
 
@@ -11,6 +11,7 @@ impl<const C: BumpConfig, A: Allocator> Sealed for RawBump<C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
 impl<const C: BumpConfig, A> Sealed for BumpScope<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
+impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
 
 /// TODO
 #[expect(private_bounds)]
@@ -305,14 +306,14 @@ macro_rules! impl_bump_allocator_inherent_items {
         /// *See [`BumpAllocator::checkpoint`].*
         #[must_use]
         #[inline(always)]
-        pub fn checkpoint(&self) -> Checkpoint {
+        pub fn checkpoint(&self) -> $crate::Checkpoint {
             self.$field.checkpoint()
         }
 
         /// *See [`BumpAllocator::reset_to`].*
         #[inline(always)]
         #[expect(clippy::missing_safety_doc, reason = "forwards")]
-        pub unsafe fn reset_to(&self, checkpoint: crate::Checkpoint) {
+        pub unsafe fn reset_to(&self, checkpoint: $crate::Checkpoint) {
             unsafe { self.$field.reset_to(checkpoint) };
         }
 
