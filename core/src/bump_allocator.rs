@@ -243,16 +243,16 @@ macro_rules! doc_prepare_slice {
 
 macro_rules! doc_commit_slice {
     ($item:item) => {
-        /// Allocate part of the slice returned from a [`prepare_slice`] call.
+        /// Allocate part of the slice returned from a [`raw_prepare_slice`] call.
         ///
         /// # Safety
-        /// - `ptr` and `cap` must form the slice that has been returned from [`prepare_slice`]
+        /// - `ptr` and `cap` must form the slice that has been returned from [`raw_prepare_slice`]
         /// - no allocation, grow, shrink or deallocate must have taken place since then
         /// - no resets must have taken place since then
         /// - `len` must be less than or equal to `cap`
-        /// - the bump allocator must be [unclaimed] at the time [`prepare_slice`] was called and when calling this function
+        /// - the bump allocator must be [unclaimed] at the time [`raw_prepare_slice`] was called and when calling this function
         ///
-        /// [`prepare_slice`]: BumpAllocator::prepare_slice
+        /// [`raw_prepare_slice`]: BumpAllocator::raw_prepare_slice
         /// [unclaimed]: BumpScope::claim
         $item
     };
@@ -290,12 +290,12 @@ macro_rules! doc_prepare_sized_allocation {
     ($item:item) => {
         /// Prepares allocation for an instance of `T` memory.
         ///
-        /// This is like [`alloc_sized`], except that it doesn't change the bump pointer.
+        /// This is like [`raw_alloc_sized`], except that it doesn't change the bump pointer.
         ///
         /// # Errors
         /// Errors if the allocation fails.
         ///
-        /// [`alloc_sized`]: BumpScope::alloc_sized
+        /// [`raw_alloc_sized`]: BumpScope::raw_alloc_sized
         $item
     };
 }
@@ -303,6 +303,7 @@ macro_rules! doc_prepare_sized_allocation {
 macro_rules! doc_pos {
     ($item:item) => {
         /// Returns the bump pointer.
+        #[doc(hidden)]
         $item
     };
 }
@@ -310,6 +311,7 @@ macro_rules! doc_pos {
 macro_rules! doc_set_pos {
     ($item:item) => {
         /// Sets the bump pointer.
+        #[doc(hidden)]
         $item
     };
 }
@@ -368,45 +370,43 @@ pub trait BumpAllocator: Sealed {
     }
 
     doc_alloc! {
-        fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E>;
+        fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E>;
     }
 
     doc_alloc_sized! {
-        fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
+        fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
     }
 
     doc_alloc_slice! {
-        fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E>;
+        fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E>;
     }
 
     doc_alloc_slice_for! {
-        fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E>;
+        fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E>;
     }
 
     doc_prepare_slice! {
-        fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E>;
+        fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E>;
     }
 
     doc_commit_slice! {
-        unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
+        unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
     }
 
     doc_shrink_slice! {
-        unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>>;
+        unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>>;
     }
 
     doc_prepare_sized_allocation! {
-        fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
+        fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E>;
     }
 
     doc_pos! {
-        #[doc(hidden)]
-        fn pos(&self) -> NonNull<u8>;
+        fn raw_pos(&self) -> NonNull<u8>;
     }
 
     doc_set_pos! {
-        #[doc(hidden)]
-        unsafe fn set_pos(&self, addr: usize);
+        unsafe fn raw_set_pos(&self, addr: usize);
     }
 }
 
@@ -452,7 +452,6 @@ macro_rules! impl_bump_allocator_inherent_items {
 
         doc_reserve! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
             pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
                 self.$field.reserve(additional)
             }
@@ -468,7 +467,6 @@ macro_rules! impl_bump_allocator_inherent_items {
 
         doc_reset_to! {
             #[inline(always)]
-            #[expect(clippy::missing_safety_doc, reason = "forwards")]
             pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
                 unsafe { self.$field.reset_to(checkpoint) };
             }
@@ -476,80 +474,71 @@ macro_rules! impl_bump_allocator_inherent_items {
 
         doc_alloc! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-                self.$field.alloc(layout)
+            pub fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+                self.$field.raw_alloc(layout)
             }
         }
 
         doc_alloc_sized! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-                self.$field.alloc_sized()
+            pub fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+                self.$field.raw_alloc_sized()
             }
         }
 
         doc_alloc_slice! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-                self.$field.alloc_slice(len)
+            pub fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+                self.$field.raw_alloc_slice(len)
             }
         }
 
         doc_alloc_slice_for! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-                self.$field.alloc_slice_for(slice)
+            pub fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+                self.$field.raw_alloc_slice_for(slice)
             }
         }
 
         doc_prepare_slice! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-                self.$field.prepare_slice(len)
+            pub fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+                self.$field.raw_prepare_slice(len)
             }
         }
 
         doc_commit_slice! {
             #[inline(always)]
-            #[expect(clippy::missing_safety_doc, reason = "forwards")]
-            pub unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-                unsafe { self.$field.commit_slice(ptr, len, cap) }
+            pub unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+                unsafe { self.$field.raw_commit_slice(ptr, len, cap) }
             }
         }
 
         doc_shrink_slice! {
             #[inline(always)]
-            #[expect(clippy::missing_safety_doc, reason = "forwards")]
-            pub unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-                unsafe { self.$field.shrink_slice(ptr, old_len, new_len) }
+            pub unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+                unsafe { self.$field.raw_shrink_slice(ptr, old_len, new_len) }
             }
         }
 
         doc_prepare_sized_allocation! {
             #[inline(always)]
-            #[expect(clippy::missing_errors_doc, reason = "forwards")]
-            pub fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-                self.$field.prepare_sized_allocation()
+            pub fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+                self.$field.raw_prepare_sized_allocation()
             }
         }
 
         doc_pos! {
             #[inline(always)]
-            pub fn pos(&self) -> NonNull<u8> {
-                self.$field.pos()
+            pub fn raw_pos(&self) -> NonNull<u8> {
+                self.$field.raw_pos()
             }
         }
 
         doc_set_pos! {
             #[inline(always)]
-            #[expect(clippy::missing_safety_doc, reason = "forwards")]
-            pub unsafe fn set_pos(&self, addr: usize) {
-                unsafe { self.$field.set_pos(addr) };
+            pub unsafe fn raw_set_pos(&self, addr: usize) {
+                unsafe { self.$field.raw_set_pos(addr) };
             }
         }
     };
@@ -591,53 +580,53 @@ macro_rules! impl_bump_allocator {
         }
 
         #[inline(always)]
-        fn alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-            self.alloc(layout)
+        fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+            self.raw_alloc(layout)
         }
 
         #[inline(always)]
-        fn alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-            self.alloc_sized()
+        fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.raw_alloc_sized()
         }
 
         #[inline(always)]
-        fn alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-            self.alloc_slice(len)
+        fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+            self.raw_alloc_slice(len)
         }
 
         #[inline(always)]
-        fn alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-            self.alloc_slice_for(slice)
+        fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+            self.raw_alloc_slice_for(slice)
         }
 
         #[inline(always)]
-        fn prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-            self.prepare_slice(len)
+        fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+            self.raw_prepare_slice(len)
         }
 
         #[inline(always)]
-        unsafe fn commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-            unsafe { self.commit_slice(ptr, len, cap) }
+        unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+            unsafe { self.raw_commit_slice(ptr, len, cap) }
         }
 
         #[inline(always)]
-        unsafe fn shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-            unsafe { self.shrink_slice(ptr, old_len, new_len) }
+        unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+            unsafe { self.raw_shrink_slice(ptr, old_len, new_len) }
         }
 
         #[inline(always)]
-        fn prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-            self.prepare_sized_allocation()
+        fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+            self.raw_prepare_sized_allocation()
         }
 
         #[inline(always)]
-        fn pos(&self) -> NonNull<u8> {
-            self.pos()
+        fn raw_pos(&self) -> NonNull<u8> {
+            self.raw_pos()
         }
 
         #[inline(always)]
-        unsafe fn set_pos(&self, addr: usize) {
-            unsafe { self.set_pos(addr) };
+        unsafe fn raw_set_pos(&self, addr: usize) {
+            unsafe { self.raw_set_pos(addr) };
         }
     };
 }

@@ -31,13 +31,13 @@ pub(crate) fn panic_on_error<T>(result: Result<T, !>) -> T {
 /// let bump = Bump::const_new_in(Global);
 /// let layout = Layout::new::<u8>();
 ///
-/// let ptr = match bump.alloc::<!>(layout) {
+/// let ptr = match bump.raw_alloc::<!>(layout) {
 ///     Ok(ok) => ok,
 /// };
 ///
 /// // in rust version 1.101.0 you'll be able to write `into_ok`
 /// #[cfg(feature = "nightly")]
-/// let ptr = bump.alloc::<!>(layout).into_ok();
+/// let ptr = bump.raw_alloc::<!>(layout).into_ok();
 /// ```
 #[expect(private_bounds)]
 pub trait ErrorMode: Sealed {}

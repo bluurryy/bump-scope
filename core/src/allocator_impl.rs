@@ -19,7 +19,7 @@ pub(crate) fn allocate<const C: BumpConfig, A: Allocator>(
     layout: Layout,
 ) -> Result<NonNull<[u8]>, AllocError> {
     Ok(NonNull::slice_from_raw_parts(
-        bump.alloc::<AllocError>(layout)?,
+        bump.raw_alloc::<AllocError>(layout)?,
         layout.size(),
     ))
 }
@@ -122,7 +122,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
                 }
             } else {
                 // We can't grow in place. We have to make a new allocation.
-                let new_ptr = bump.alloc::<AllocError>(new_layout)?;
+                let new_ptr = bump.raw_alloc::<AllocError>(new_layout)?;
                 old_ptr.copy_to_nonoverlapping(new_ptr, old_layout.size());
                 Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
             }
@@ -159,7 +159,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
                 }
             } else {
                 // We can't reuse the allocated space. We have to make a new allocation.
-                let new_ptr = bump.alloc::<AllocError>(new_layout)?;
+                let new_ptr = bump.raw_alloc::<AllocError>(new_layout)?;
                 old_ptr.copy_to_nonoverlapping(new_ptr, old_layout.size());
                 Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
             }
@@ -220,7 +220,7 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
                 old_ptr.copy_to(new_ptr, new_layout.size());
                 Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
             } else {
-                let new_ptr = bump.alloc::<AllocError>(new_layout)?;
+                let new_ptr = bump.raw_alloc::<AllocError>(new_layout)?;
                 old_ptr.copy_to_nonoverlapping(new_ptr, new_layout.size());
                 Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
             }

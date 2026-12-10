@@ -74,7 +74,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
         E: ErrorMode,
         T: CloneToUninit + ?Sized,
     {
-        let data = self.core().alloc(Layout::for_value(value))?;
+        let data = self.core().raw_alloc(Layout::for_value(value))?;
         let metadata = ptr::metadata(value);
 
         unsafe {
@@ -93,7 +93,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
             return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
         }
 
-        let ptr = self.core().alloc_sized()?.as_ptr();
+        let ptr = self.core().raw_alloc_sized()?.as_ptr();
         unsafe { Ok(Box::from_raw_in(ptr, self)) }
     }
 
@@ -108,7 +108,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
 
             let len = owned_slice_ref.len();
             let src = owned_slice_ref.as_ptr();
-            let dst = self.core().alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
+            let dst = self.core().raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
             ptr::copy_nonoverlapping(src, dst, len);
 
             owned_slice.take_owned_slice();
@@ -128,7 +128,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
 
         let len = slice.len();
         let src = slice.as_ptr();
-        let dst = self.core().alloc_slice_for(slice)?.as_ptr();
+        let dst = self.core().raw_alloc_slice_for(slice)?.as_ptr();
 
         unsafe {
             core::ptr::copy_nonoverlapping(src, dst, len);
@@ -171,7 +171,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
             return Ok(box_uninit_zst_slice_in(len, self));
         }
 
-        let ptr = self.core().alloc_slice::<E, MaybeUninit<T>>(len)?.as_ptr();
+        let ptr = self.core().raw_alloc_slice::<E, MaybeUninit<T>>(len)?.as_ptr();
 
         unsafe {
             let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, len);
@@ -188,7 +188,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
             return self.imp_alloc_uninit_slice(slice.len());
         }
 
-        let ptr = self.core().alloc_slice_for(slice)?.cast::<MaybeUninit<T>>().as_ptr();
+        let ptr = self.core().raw_alloc_slice_for(slice)?.cast::<MaybeUninit<T>>().as_ptr();
 
         unsafe {
             let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, slice.len());
@@ -247,7 +247,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
             self.imp_alloc_cstr(cstr)
         } else {
             // `src` contains no null
-            let dst = self.core().alloc_slice::<E, u8>(src.len() + 1)?;
+            let dst = self.core().raw_alloc_slice::<E, u8>(src.len() + 1)?;
 
             unsafe {
                 core::ptr::copy_nonoverlapping(src.as_ptr(), dst.as_ptr(), src.len());
@@ -320,7 +320,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
         // When bumping downwards the chunk's position is the same as `ptr`.
         // Using `ptr` is faster so we use that.
         let pos = if config!(upwards) {
-            self.core().pos().as_ptr()
+            self.core().raw_pos().as_ptr()
         } else {
             ptr.cast::<u8>()
         };
@@ -334,7 +334,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
                     let error = error.read();
 
                     // If `f` made allocations on this bump allocator we can't shrink the allocation.
-                    let can_shrink = pos == self.core().pos().as_ptr();
+                    let can_shrink = pos == self.core().raw_pos().as_ptr();
 
                     if can_shrink {
                         self.core().reset_to(checkpoint_before_alloc);
@@ -419,7 +419,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
             };
         }
 
-        let ptr = (*self).core().prepare_sized_allocation::<B, Result<T, E>>()?.as_ptr();
+        let ptr = (*self).core().raw_prepare_sized_allocation::<B, Result<T, E>>()?.as_ptr();
 
         Ok(unsafe {
             ptr.write(f());
@@ -437,7 +437,7 @@ pub(crate) trait BumpAllocatorPrivate: Allocator + BumpAllocatorOrUnmanaged + Si
                     };
 
                     // SAFETY: The allocation was successful, so our chunk must be allocated.
-                    self.core().set_pos(new_pos);
+                    self.core().raw_set_pos(new_pos);
 
                     Box::from_raw_in(value, self)
                 }),

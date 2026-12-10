@@ -52,13 +52,13 @@
 //!
 //! {
 //!     let bump = bump.begin_scope()?;
-//!     let two = bump.alloc_sized::<!, [u8; 2]>()?;
+//!     let two = bump.raw_alloc_sized::<!, [u8; 2]>()?;
 //!     # _ = two;
 //!     assert_eq!(bump.allocated(), 2);
 //!
 //!     {
 //!         let bump = bump.begin_scope()?;
-//!         let three = bump.alloc_sized::<!, [u8; 3]>();
+//!         let three = bump.raw_alloc_sized::<!, [u8; 3]>();
 //!         # _ = three;
 //!         assert_eq!(bump.allocated(), 5);
 //!     }
@@ -80,7 +80,7 @@
 //! let bump = Bump::new();
 //! let checkpoint = bump.checkpoint();
 //!
-//! let three = bump.alloc_sized::<!, [u8; 3]>()?;
+//! let three = bump.raw_alloc_sized::<!, [u8; 3]>()?;
 //! assert_eq!(bump.allocated(), 3);
 //! # _ = three;
 //!
