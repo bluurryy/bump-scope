@@ -24,7 +24,7 @@ impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> 
 /// TODO
 #[expect(private_bounds, clippy::missing_safety_doc)]
 pub unsafe trait BumpAllocator: Allocator + Sealed {
-    /// The bump allocator configuration.
+    /// The bump allocator configuration value.
     const CONFIG: BumpConfig;
 
     /// The allocator used to allocate chunks.
