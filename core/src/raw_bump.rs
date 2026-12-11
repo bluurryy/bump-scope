@@ -8,7 +8,7 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
+    BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
@@ -442,27 +442,25 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
-    const CONFIG: BumpConfig = C;
-    type BaseAllocator = A;
-
+/// Implementations for [`BumpAllocator`].
+impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
-    fn allocated(&self) -> usize {
+    pub(crate) fn allocated(&self) -> usize {
         self.stats().allocated()
     }
 
     #[inline(always)]
-    fn is_claimed(&self) -> bool {
+    pub(crate) fn is_claimed(&self) -> bool {
         self.chunk().is_claimed()
     }
 
     #[inline(always)]
-    fn allocator(&self) -> &Self::BaseAllocator {
+    pub(crate) fn allocator(&self) -> &A {
         &self.allocator
     }
 
     #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+    pub(crate) fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
         let chunk = self.chunk();
 
         match chunk.kind() {
@@ -511,13 +509,12 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn checkpoint(&self) -> Checkpoint {
+    pub(crate) fn checkpoint(&self) -> Checkpoint {
         Checkpoint::new(self.chunk())
     }
 
     #[inline]
-    #[doc(alias = "rollback", alias = "rewind")]
-    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+    pub(crate) unsafe fn reset_to(&self, checkpoint: Checkpoint) {
         // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
         // when the current bump allocator is neither const constructible nor claimable.
         let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy::<C>();
@@ -530,7 +527,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+    pub(crate) fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
         match self.chunk().alloc(CustomLayout(layout)) {
             Some(ptr) => Ok(ptr),
             None => self.alloc_in_another_chunk(layout),
@@ -538,7 +535,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+    pub(crate) fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
         let layout = const {
             match SizedLayout::new::<T>().increase_align(config!(min_align)) {
                 Ok(ok) => ok,
@@ -556,7 +553,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+    pub(crate) fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
         let Ok(layout) = ArrayLayout::array::<T>(len) else {
             return Err(E::capacity_overflow());
         };
@@ -571,7 +568,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+    pub(crate) fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
         let layout = ArrayLayout::for_value(slice);
 
         match self.chunk().alloc(layout) {
@@ -584,7 +581,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+    pub(crate) fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
         let range = self.prepare_allocation_range::<E, T>(len)?;
 
         // NB: We can't use `offset_from_unsigned`, because the size is not a multiple of `T`'s.
@@ -600,7 +597,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+    pub(crate) unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
         unsafe {
             // SAFETY: successful `spec_prepare_slice` guarantees an allocated chunk
             let chunk = self.chunk().as_allocated_unchecked();
@@ -620,7 +617,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+    pub(crate) unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
         if !config!(shrinks) {
             return None;
         }
@@ -672,7 +669,7 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+    pub(crate) fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
         match self.chunk().prepare_allocation(SizedLayout::new::<T>()) {
             Some(ptr) => Ok(ptr.cast()),
             None => match self.prepare_allocation_in_another_chunk::<E, T>() {
@@ -683,12 +680,12 @@ impl<const C: BumpConfig, A: Allocator> BumpAllocator for RawBump<C, A> {
     }
 
     #[inline(always)]
-    fn raw_pos(&self) -> NonNull<u8> {
+    pub(crate) fn raw_pos(&self) -> NonNull<u8> {
         self.chunk().pos()
     }
 
     #[inline(always)]
-    unsafe fn raw_set_pos(&self, addr: usize) {
+    pub(crate) unsafe fn raw_set_pos(&self, addr: usize) {
         // SAFETY: callee must guarantee that the chunk is allocated
         unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
     }

@@ -5,7 +5,6 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator,
     config::{BumpConfig, config},
     layout::CustomLayout,
     polyfill::non_null,
