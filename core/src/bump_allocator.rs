@@ -528,9 +528,14 @@ macro_rules! impl_bump_allocator_inherent {
 
             use crate::{Checkpoint, ErrorMode, bump_allocator::*, stats::Stats, util::transmute_to_same_type};
 
+            /// <br />
+            ///
             /// # Methods from [`BumpAllocator`]
             ///
             /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+            ///
+            /// <br />
+            /// <br />
             $impl
         };
     };
