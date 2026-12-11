@@ -59,13 +59,13 @@
 //! let bump = Bump::new();
 //!
 //! {
-//!     let bump = bump.begin_scope()?;
+//!     let bump = bump.begin_scope();
 //!     let two = bump.raw_alloc_sized::<!, [u8; 2]>()?;
 //!     # _ = two;
 //!     assert_eq!(bump.allocated(), 2);
 //!
 //!     {
-//!         let bump = bump.begin_scope()?;
+//!         let bump = bump.begin_scope();
 //!         let three = bump.raw_alloc_sized::<!, [u8; 3]>();
 //!         # _ = three;
 //!         assert_eq!(bump.allocated(), 5);

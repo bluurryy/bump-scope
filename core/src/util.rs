@@ -21,8 +21,12 @@ pub(crate) use const_assert;
 
 pub(crate) unsafe fn transmute_to_same_type<A, B>(a: A) -> B {
     debug_assert!(
-        size_of::<A>() == size_of::<B>() && align_of::<A>() == align_of::<B>() && type_name::<A>() == type_name::<B>()
+        size_of::<A>() == size_of::<B>() && align_of::<A>() == align_of::<B>() && type_name::<A>() == type_name::<B>(),
+        "called `transmute_to_same_type` with different types:\n- {}\n- {}",
+        type_name::<A>(),
+        type_name::<B>(),
     );
+
     unsafe { core::mem::transmute_copy(&ManuallyDrop::new(a)) }
 }
 

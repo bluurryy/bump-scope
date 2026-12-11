@@ -21,9 +21,6 @@ use crate::{
     util::{transmute_mut, transmute_ref, transmute_value},
 };
 
-#[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_error;
-
 /// A bump allocation scope.
 ///
 /// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated `BumpScopeGuard` or `Bump`.
@@ -108,7 +105,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn begin_scope(&self) -> BumpScopeGuard<'_, C, A> {
-        BumpScopeGuard::from_core(panic_on_error(self.core.begin_scope()))
+        BumpScopeGuard::from_core(self.core.begin_scope())
     }
 
     /// Creates a new child scope.
@@ -133,7 +130,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     /// ```
     #[inline(always)]
     pub fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
-        Ok(BumpScopeGuard::from_core(self.core.begin_scope()?))
+        Ok(BumpScopeGuard::from_core(self.core.try_begin_scope()?))
     }
 
     /// Creates a new child scope from a mutable bump allocator.
@@ -172,7 +169,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[cfg(feature = "panic-on-alloc")]
     pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
-        BumpScopeGuard::from_core(panic_on_error(scope.as_mut().mut_begin_scope()))
+        BumpScopeGuard::from_core(scope.as_mut().mut_begin_scope())
     }
 
     /// Creates a new child scope from a mutable bump allocator.
@@ -212,7 +209,7 @@ impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
     #[inline(always)]
     pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
         let scope = unsafe { self.mut_change_alloc_lifetime() };
-        Ok(BumpScopeGuard::from_core(scope.as_mut().mut_begin_scope()?))
+        Ok(BumpScopeGuard::from_core(scope.as_mut().try_mut_begin_scope()?))
     }
 }
 
@@ -273,7 +270,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn by_value(&mut self) -> BumpScope<'_, C, A> {
-        let core = panic_on_error(self.core.scope_by_value());
+        let core = self.core.scope_by_value();
         BumpScope { core }
     }
 
@@ -290,7 +287,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// [`change_config`]: BumpScope::change_config
     #[inline(always)]
     pub fn try_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
-        let core = self.core.scope_by_value()?;
+        let core = self.core.try_scope_by_value()?;
         Ok(BumpScope { core })
     }
 }

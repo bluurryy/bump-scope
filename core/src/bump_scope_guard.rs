@@ -130,35 +130,32 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
     ///
     /// // allocate one byte
-    /// bump.allocate(Layout::new::<u8>())?;
+    /// bump.allocate(Layout::new::<u8>()).unwrap();
     ///
     /// // now the bump is only aligned to 1
     /// // (if our `MIN_ALIGN` was higher, it would be that)
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 2 == 1);
     /// assert_eq!(bump.allocated(), 1);
     ///
-    /// bump.begin_scope()?.with_config::<CONFIG_MIN_ALIGN_8, Result<(), AllocError>>(|bump| {
+    /// bump.begin_scope().with_config::<CONFIG_MIN_ALIGN_8, ()>(|bump| {
     ///     // in here, the bump will have the specified minimum alignment of 8
     ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
     ///     assert_eq!(bump.allocated(), 8);
     ///
     ///     // allocating a value with its size being a multiple of 8 will no longer have
     ///     // to align the bump pointer before allocation
-    ///     bump.allocate(Layout::new::<u64>())?;
+    ///     bump.allocate(Layout::new::<u64>()).unwrap();
     ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
     ///     assert_eq!(bump.allocated(), 16);
     ///
     ///     // allocating a value smaller than the minimum alignment must align the bump pointer
     ///     // after the allocation, resulting in some wasted space
-    ///     bump.allocate(Layout::new::<u8>())?;
+    ///     bump.allocate(Layout::new::<u8>()).unwrap();
     ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
     ///     assert_eq!(bump.allocated(), 24);
-    ///
-    ///     Ok(())
-    /// })?;
+    /// });
     ///
     /// assert_eq!(bump.allocated(), 1);
-    /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     #[inline(always)]
     #[expect(clippy::missing_panics_doc, reason = "it doesn't")]
@@ -167,9 +164,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
 
         // The scope guard will reset the bump pointer to the current position,
         // which is aligned to the current `min_align`.
-        let scope = self
-            .scope_by_value::<AllocError>()
-            .expect("always returns ok on a scope guard");
+        let scope = self.try_scope_by_value().expect("always returns ok on a scope guard");
 
         scope.align_to(config!(NEW_C, min_align));
         f(unsafe { scope.change_config_unchecked() })

@@ -1,5 +1,5 @@
 use core::{
-    alloc::{Allocator, Layout},
+    alloc::{AllocError, Allocator, Layout},
     ptr::NonNull,
 };
 
@@ -31,8 +31,18 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     type BaseAllocator: Allocator;
 
     doc_begin_scope! {
+        panics_on_alloc
+
         #[cfg(feature = "nightly")]
-        fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+        #[cfg(feature = "panic-on-alloc")]
+        fn begin_scope(&self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
+    }
+
+    doc_begin_scope! {
+        errors_on_alloc
+
+        #[cfg(feature = "nightly")]
+        fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
     doc_allocated! {
@@ -55,7 +65,16 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
     }
 
     doc_reserve! {
-        fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E>;
+        panics_on_alloc
+
+        #[cfg(feature = "panic-on-alloc")]
+        fn reserve(&self, additional: usize);
+    }
+
+    doc_reserve! {
+        errors_on_alloc
+
+        fn try_reserve(&self, additional: usize) -> Result<(), AllocError>;
     }
 
     doc_checkpoint! {
@@ -112,13 +131,33 @@ pub unsafe trait BumpAllocator: Allocator + Sealed {
 #[expect(clippy::missing_safety_doc)]
 pub unsafe trait MutBumpAllocator: BumpAllocator {
     doc_mut_begin_scope! {
+        panics_on_alloc
+
         #[cfg(feature = "nightly")]
-        fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+        #[cfg(feature = "panic-on-alloc")]
+        fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
+    }
+
+    doc_mut_begin_scope! {
+        errors_on_alloc
+
+        #[cfg(feature = "nightly")]
+        fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
     doc_scope_by_value! {
+        panics_on_alloc
+
         #[cfg(feature = "nightly")]
-        fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+        #[cfg(feature = "panic-on-alloc")]
+        fn scope_by_value(&mut self) -> BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
+    }
+
+    doc_scope_by_value! {
+        errors_on_alloc
+
+        #[cfg(feature = "nightly")]
+        fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 }
 
@@ -158,9 +197,17 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &B {
 
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+    #[cfg(feature = "panic-on-alloc")]
+    fn begin_scope(&self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::begin_scope::<E>(self)) }
+        unsafe { transmute_to_same_type(B::begin_scope(self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::try_begin_scope(self)) }
     }
 
     #[inline(always)]
@@ -186,8 +233,14 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &B {
     }
 
     #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        B::reserve::<E>(self, additional)
+    #[cfg(feature = "panic-on-alloc")]
+    fn reserve(&self, additional: usize) {
+        B::reserve(self, additional);
+    }
+
+    #[inline(always)]
+    fn try_reserve(&self, additional: usize) -> Result<(), AllocError> {
+        B::try_reserve(self, additional)
     }
 
     #[inline(always)]
@@ -250,15 +303,24 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &B {
         unsafe { B::raw_set_pos(self, addr) };
     }
 }
+
 unsafe impl<B: BumpAllocator> BumpAllocator for &mut B {
     const CONFIG: BumpConfig = B::CONFIG;
     type BaseAllocator = B::BaseAllocator;
 
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+    #[cfg(feature = "panic-on-alloc")]
+    fn begin_scope(&self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::begin_scope::<E>(self)) }
+        unsafe { transmute_to_same_type(B::begin_scope(self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::try_begin_scope(self)) }
     }
 
     #[inline(always)]
@@ -284,8 +346,14 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &mut B {
     }
 
     #[inline(always)]
-    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        B::reserve::<E>(self, additional)
+    #[cfg(feature = "panic-on-alloc")]
+    fn reserve(&self, additional: usize) {
+        B::reserve(self, additional);
+    }
+
+    #[inline(always)]
+    fn try_reserve(&self, additional: usize) -> Result<(), AllocError> {
+        B::try_reserve(self, additional)
     }
 
     #[inline(always)]
@@ -352,16 +420,32 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &mut B {
 unsafe impl<B: MutBumpAllocator> MutBumpAllocator for &mut B {
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+    #[cfg(feature = "panic-on-alloc")]
+    fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::mut_begin_scope::<E>(self)) }
+        unsafe { transmute_to_same_type(B::mut_begin_scope(self)) }
     }
 
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+    fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::scope_by_value::<E>(self)) }
+        unsafe { transmute_to_same_type(B::try_mut_begin_scope(self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    #[cfg(feature = "panic-on-alloc")]
+    fn scope_by_value(&mut self) -> BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::scope_by_value(self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::try_scope_by_value(self)) }
     }
 }
 
@@ -387,9 +471,12 @@ unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorSc
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
         const _: () = {
-            use core::ptr::NonNull;
+            use core::{alloc::AllocError, ptr::NonNull};
 
             use crate::{Checkpoint, ErrorMode, bump_allocator::*, stats::Stats, util::transmute_to_same_type};
+
+            #[cfg(feature = "panic-on-alloc")]
+            use crate::error_mode::panic_on_alloc;
 
             /// <br />
             ///
@@ -407,10 +494,23 @@ macro_rules! impl_bump_allocator_inherent {
 macro_rules! impl_bump_allocator_inherent_items {
     ($C:ident, $A:ident) => {
         doc_begin_scope! {
+            panics_on_alloc
+
             #[inline(always)]
-            pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
+            #[cfg(feature = "panic-on-alloc")]
+            pub fn begin_scope(&self) -> BumpScopeGuard<'_, $C, $A> {
                 // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw().begin_scope::<E>()) }
+                unsafe { transmute_to_same_type(panic_on_alloc(self.raw().begin_scope::<!>())) }
+            }
+        }
+
+        doc_begin_scope! {
+            errors_on_alloc
+
+            #[inline(always)]
+            pub fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, $C, $A>, AllocError> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw().begin_scope::<AllocError>()) }
             }
         }
 
@@ -445,9 +545,21 @@ macro_rules! impl_bump_allocator_inherent_items {
         }
 
         doc_reserve! {
+            panics_on_alloc
+
             #[inline(always)]
-            pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-                self.raw().reserve(additional)
+            #[cfg(feature = "panic-on-alloc")]
+            pub fn reserve(&self, additional: usize) {
+                panic_on_alloc(self.raw().reserve::<!>(additional))
+            }
+        }
+
+        doc_reserve! {
+            errors_on_alloc
+
+            #[inline(always)]
+            pub fn try_reserve(&self, additional: usize) -> Result<(), AllocError> {
+                self.raw().reserve::<AllocError>(additional)
             }
         }
 
@@ -545,11 +657,19 @@ macro_rules! impl_bump_allocator {
 
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn begin_scope<E: ErrorMode>(
-            &self,
-        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+        #[cfg(feature = "panic-on-alloc")]
+        fn begin_scope(&self) -> BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.begin_scope::<E>()) }
+            unsafe { $crate::util::transmute_to_same_type(self.begin_scope()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn try_begin_scope(
+            &self,
+        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, AllocError> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.try_begin_scope()) }
         }
 
         #[inline(always)]
@@ -575,8 +695,14 @@ macro_rules! impl_bump_allocator {
         }
 
         #[inline(always)]
-        fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        #[cfg(feature = "panic-on-alloc")]
+        fn reserve(&self, additional: usize) {
             self.reserve(additional)
+        }
+
+        #[inline(always)]
+        fn try_reserve(&self, additional: usize) -> Result<(), core::alloc::AllocError> {
+            self.try_reserve(additional)
         }
 
         #[inline(always)]
@@ -644,7 +770,12 @@ macro_rules! impl_bump_allocator {
 macro_rules! impl_mut_bump_allocator_inherent {
     ($impl:item) => {
         const _: () = {
-            use crate::{ErrorMode, bump_allocator::*, util::transmute_to_same_type};
+            use core::alloc::AllocError;
+
+            use crate::{bump_allocator::*, util::transmute_to_same_type};
+
+            #[cfg(feature = "panic-on-alloc")]
+            use crate::error_mode::panic_on_alloc;
 
             /// <br />
             ///
@@ -662,19 +793,45 @@ macro_rules! impl_mut_bump_allocator_inherent {
 macro_rules! impl_mut_bump_allocator_inherent_items {
     ($C:ident, $A:ident) => {
         doc_mut_begin_scope! {
+            panics_on_alloc
+
             #[inline(always)]
-            pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
+            #[cfg(feature = "panic-on-alloc")]
+            pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, $C, $A> {
                 // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<E>()) }
+                unsafe { transmute_to_same_type(panic_on_alloc(self.raw_mut().mut_begin_scope::<!>())) }
+            }
+        }
+
+        doc_mut_begin_scope! {
+            errors_on_alloc
+
+            #[inline(always)]
+            pub fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, AllocError> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<AllocError>()) }
             }
         }
 
         // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
         doc_scope_by_value! {
+            panics_on_alloc
+
             #[inline(always)]
-            pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+            #[cfg(feature = "panic-on-alloc")]
+            pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
                 // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<E>()) }
+                unsafe { transmute_to_same_type(panic_on_alloc(self.raw_mut().scope_by_value::<!>())) }
+            }
+        }
+
+        doc_scope_by_value! {
+            errors_on_alloc
+
+            #[inline(always)]
+            pub fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<AllocError>()) }
             }
         }
     };
@@ -684,20 +841,36 @@ macro_rules! impl_mut_bump_allocator {
     ($C:ident, $A:ident) => {
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn mut_begin_scope<E: ErrorMode>(
-            &mut self,
-        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+        #[cfg(feature = "panic-on-alloc")]
+        fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope::<E>()) }
+            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope()) }
         }
 
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn scope_by_value<E: ErrorMode>(
+        fn try_mut_begin_scope(
             &mut self,
-        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value::<E>()) }
+            unsafe { $crate::util::transmute_to_same_type(self.try_mut_begin_scope()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        #[cfg(feature = "panic-on-alloc")]
+        fn scope_by_value(&mut self) -> BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn try_scope_by_value(
+            &mut self,
+        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.try_scope_by_value()) }
         }
     };
 }
@@ -766,12 +939,29 @@ pub(crate) use impl_mut_bump_allocator;
 pub(crate) use impl_mut_bump_allocator_inherent;
 pub(crate) use impl_mut_bump_allocator_inherent_items;
 
+#[cfg(feature = "panic-on-alloc")]
+macro_rules! panics_on_alloc {
+    () => {
+        " # Panics\n Panics on allocation failure."
+    };
+}
+
+#[cfg(feature = "panic-on-alloc")]
+pub(crate) use panics_on_alloc;
+
+macro_rules! errors_on_alloc {
+    () => {
+        " # Errors\n Errors on allocation failure."
+    };
+}
+
+pub(crate) use errors_on_alloc;
+
 macro_rules! doc_begin_scope {
-    ($item:item) => {
+    ($error_mode:ident $item:item) => {
         /// Creates a new child scope.
         ///
-        /// # Errors
-        /// Errors on allocation failure.
+        #[doc = $error_mode!()]
         ///
         /// # Compile-Time Assertions
         /// Fails to compile when not [`claimable`].
@@ -787,13 +977,12 @@ macro_rules! doc_begin_scope {
         /// let bump = Bump::new();
         ///
         /// {
-        ///     let bump = bump.begin_scope()?;
-        ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+        ///     let bump = bump.begin_scope();
+        ///     bump.allocate(Layout::new::<[u8; 12]>()).unwrap();
         ///     assert_eq!(bump.allocated(), 12);
         /// }
         ///
         /// assert_eq!(bump.allocated(), 0);
-        /// # Ok::<(), alloc::alloc::AllocError>(())
         /// ```
         ///
         /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
@@ -802,7 +991,7 @@ macro_rules! doc_begin_scope {
 }
 
 macro_rules! doc_mut_begin_scope {
-    ($item:item) => {
+    ($error_mode:ident $item:item) => {
         /// Creates a new child scope from a mutable bump allocator.
         ///
         /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
@@ -812,8 +1001,7 @@ macro_rules! doc_mut_begin_scope {
         /// taking a mutable reference, it doesn't allow for any other existing references to
         /// the bump allocator.
         ///
-        /// # Errors
-        /// Errors on allocation failure.
+        #[doc = $error_mode!()]
         ///
         /// # Safety
         /// Despite taking `&mut`, this method does not invalidate memory blocks.
@@ -830,13 +1018,12 @@ macro_rules! doc_mut_begin_scope {
         /// let mut bump = Bump::new();
         ///
         /// {
-        ///     let bump = bump.mut_begin_scope()?;
-        ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+        ///     let bump = bump.mut_begin_scope();
+        ///     bump.allocate(Layout::new::<[u8; 12]>()).unwrap();
         ///     assert_eq!(bump.allocated(), 12);
         /// }
         ///
         /// assert_eq!(bump.allocated(), 0);
-        /// # Ok::<(), alloc::alloc::AllocError>(())
         /// ```
         ///
         /// [`begin_scope`]: BumpScope::begin_scope
@@ -847,7 +1034,7 @@ macro_rules! doc_mut_begin_scope {
 }
 
 macro_rules! doc_scope_by_value {
-    ($item:item) => {
+    ($error_mode:ident $item:item) => {
         /// Converts this `&mut BumpScope` into an owned `BumpScope`.
         ///
         /// Allocates a chunk if none has been allocated yet.
@@ -855,8 +1042,7 @@ macro_rules! doc_scope_by_value {
         /// This can be used to remove an indirection and allow
         /// for more config conversions via [`change_config`].
         ///
-        /// # Errors
-        /// Errors if the allocation fails.
+        #[doc = $error_mode!()]
         ///
         /// [`change_config`]: BumpScope::change_config
         /// [`mut_change_config`]: BumpScope::mut_change_config
@@ -901,7 +1087,7 @@ macro_rules! doc_allocator {
 }
 
 macro_rules! doc_reserve {
-    ($item:item) => {
+    ($error_mode:ident $item:item) => {
         /// Reserves capacity for at least `additional` more bytes to be bump allocated.
         /// After calling `reserve`, <code>self.[stats][]().[remaining][]()</code> will be greater than or equal to
         /// `additional`. Does nothing if the capacity is already sufficient.
@@ -909,8 +1095,7 @@ macro_rules! doc_reserve {
         /// Note that these bytes are not necessarily in one contiguous region but
         /// might be spread across multiple chunks.
         ///
-        /// # Errors
-        /// Errors if the allocation fails.
+        #[doc = $error_mode!()]
         ///
         /// # Examples
         /// ```
@@ -927,9 +1112,8 @@ macro_rules! doc_reserve {
         /// let bump = Bump::new();
         /// assert!(bump.stats().capacity() < 4096);
         ///
-        /// bump.reserve(4096)?;
+        /// bump.reserve(4096);
         /// assert!(bump.stats().capacity() >= 4096);
-        /// # Ok::<(), alloc::alloc::AllocError>(())
         /// ```
         ///
         /// [stats]: crate::BumpScope::stats

@@ -1844,7 +1844,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     #[inline]
     #[cfg(feature = "panic-on-alloc")]
     fn reserve(&self, additional: usize) {
-        panic_on_error(self.core().reserve(additional));
+        self.core().reserve(additional);
     }
 
     /// Reserves capacity for at least `additional` more bytes to be bump allocated.
@@ -1872,7 +1872,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
     /// [remaining]: crate::stats::Stats::remaining
     #[inline]
     fn try_reserve(&self, additional: usize) -> Result<(), AllocError> {
-        self.core().reserve(additional)
+        self.core().try_reserve(additional)
     }
 }
 unsafe impl<T: BumpAllocator> BumpAllocator for &T {
