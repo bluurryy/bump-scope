@@ -8,7 +8,7 @@ use core::{
 };
 
 use crate::{
-    BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
+    BumpClaimGuard, BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
@@ -705,5 +705,21 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     pub(crate) unsafe fn raw_set_pos(&self, addr: usize) {
         // SAFETY: callee must guarantee that the chunk is allocated
         unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
+    }
+}
+
+/// Implementations for [`BumpAllocatorScope`].
+///
+/// [`BumpAllocatorScope`]: crate::BumpAllocatorScope
+impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
+    /// # Safety
+    /// Allocations must stay valid for the lifetime of `'a`.
+    pub(crate) unsafe fn claim<'a>(&self) -> BumpClaimGuard<'_, 'a, C, A> {
+        let scope = BumpScope::from_raw_ref(self);
+
+        // SAFETY: our caller must uphold the safety conditions
+        let scope = unsafe { scope.change_lifetime() };
+
+        BumpClaimGuard::new(scope)
     }
 }

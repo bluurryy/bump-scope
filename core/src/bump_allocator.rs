@@ -122,6 +122,19 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
     }
 }
 
+/// TODO
+#[expect(clippy::missing_safety_doc)]
+pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator {
+    doc_claim! {
+        #[cfg(feature = "nightly")]
+        fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator>;
+    }
+}
+
+/// <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
+#[expect(clippy::missing_safety_doc)]
+pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> {}
+
 unsafe impl<B: BumpAllocator> BumpAllocator for &B {
     const CONFIG: BumpConfig = B::CONFIG;
     type BaseAllocator = B::BaseAllocator;
@@ -334,6 +347,25 @@ unsafe impl<B: MutBumpAllocator> MutBumpAllocator for &mut B {
         unsafe { transmute_to_same_type(B::scope_by_value::<E>(self)) }
     }
 }
+
+unsafe impl<'a, B: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &B {
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::claim(self)) }
+    }
+}
+unsafe impl<'a, B: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut B {
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::claim(self)) }
+    }
+}
+
+unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for B {}
 
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
@@ -653,9 +685,66 @@ macro_rules! impl_mut_bump_allocator {
     };
 }
 
+macro_rules! impl_bump_allocator_scope_inherent {
+    ($impl:item) => {
+        const _: () = {
+            use crate::bump_allocator::*;
+
+            /// <br />
+            ///
+            /// # Methods from [`BumpAllocatorScope<'a>`]
+            ///
+            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+            ///
+            /// <br />
+            /// <br />
+            $impl
+        };
+    };
+}
+
+macro_rules! impl_bump_allocator_scope_inherent_items {
+    ($C:ident, $A:ident, $lt:lifetime) => {
+        doc_claim! {
+            #[inline(always)]
+            pub fn claim(&self) -> $crate::BumpClaimGuard<'_, $lt, $C, $A> {
+                // SAFETY: by implementing `BumpAllocatorScope<'a>` it is
+                // guaranteed that allocations stay valid for the lifetime of `'a`
+                unsafe { self.raw().claim() }
+            }
+        }
+    };
+}
+
+macro_rules! impl_bump_allocator_scope {
+    ($C:ident, $A:ident) => {
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.claim()) }
+        }
+    };
+}
+
+macro_rules! impl_bump_allocator_scope_by_deref {
+    ($C:ident, $A:ident) => {
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type((**self).claim()) }
+        }
+    };
+}
+
 pub(crate) use impl_bump_allocator;
 pub(crate) use impl_bump_allocator_inherent;
 pub(crate) use impl_bump_allocator_inherent_items;
+pub(crate) use impl_bump_allocator_scope;
+pub(crate) use impl_bump_allocator_scope_by_deref;
+pub(crate) use impl_bump_allocator_scope_inherent;
+pub(crate) use impl_bump_allocator_scope_inherent_items;
 pub(crate) use impl_mut_bump_allocator;
 pub(crate) use impl_mut_bump_allocator_inherent;
 pub(crate) use impl_mut_bump_allocator_inherent_items;
@@ -1068,6 +1157,27 @@ macro_rules! doc_set_pos {
     };
 }
 
+macro_rules! doc_claim {
+    ($item:item) => {
+        /// Claims exclusive access to the bump allocator from a shared reference.
+        ///
+        /// This makes it possible to call methods requiring a mutable reference to a bump allocator.
+        ///
+        /// The `claim` call replaces this allocator with a dummy allocator while the returned `BumpClaimGuard`
+        /// is live. This dummy allocator errors on `allocate` / `grow`, does nothing on `deallocate` / `shrink` and
+        /// reports an empty bump allocator from the `stats` api.
+        ///
+        /// # Panics
+        /// Panics if the bump allocator is already claimed.
+        ///
+        /// # Compile-Time Assertions
+        /// Fails to compile when not [`claimable`].
+        ///
+        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+        $item
+    };
+}
+
 pub(crate) use doc_alloc;
 pub(crate) use doc_alloc_sized;
 pub(crate) use doc_alloc_slice;
@@ -1076,6 +1186,7 @@ pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
 pub(crate) use doc_begin_scope;
 pub(crate) use doc_checkpoint;
+pub(crate) use doc_claim;
 pub(crate) use doc_commit_slice;
 pub(crate) use doc_is_claimed;
 pub(crate) use doc_mut_begin_scope;

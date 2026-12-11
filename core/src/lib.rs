@@ -142,7 +142,7 @@ pub mod config;
 pub mod stats;
 
 pub use bump::Bump;
-pub use bump_allocator::{BumpAllocator, MutBumpAllocator};
+pub use bump_allocator::{BumpAllocator, BumpAllocatorScope, MutBumpAllocator, MutBumpAllocatorScope};
 pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;

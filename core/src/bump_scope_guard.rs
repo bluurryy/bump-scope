@@ -5,9 +5,10 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpScope, Checkpoint, ErrorMode, MutBumpAllocator,
+    BumpAllocator, BumpAllocatorScope, BumpScope, Checkpoint, ErrorMode, MutBumpAllocator,
     bump_allocator::{
-        impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items, impl_mut_bump_allocator,
+        impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items,
+        impl_bump_allocator_scope_by_deref, impl_bump_allocator_scope_inherent, impl_mut_bump_allocator,
         impl_mut_bump_allocator_inherent,
     },
     chunk_types::Chunk,
@@ -239,4 +240,18 @@ impl_mut_bump_allocator_inherent! {
 
 unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScopeGuard<'_, C, A> {
     impl_mut_bump_allocator!(C, A);
+}
+
+impl_bump_allocator_scope_inherent! {
+    impl<const C: BumpConfig, A: Allocator> BumpScopeGuard<'_, C, A> {
+        impl_bump_allocator_scope_inherent_items!(C, A, '_);
+    }
+}
+
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a BumpScopeGuard<'_, C, A> {
+    impl_bump_allocator_scope_by_deref!(C, A);
+}
+
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut BumpScopeGuard<'_, C, A> {
+    impl_bump_allocator_scope_by_deref!(C, A);
 }

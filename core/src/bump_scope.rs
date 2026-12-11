@@ -6,9 +6,10 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpClaimGuard, BumpScopeGuard, ErrorMode, MutBumpAllocator,
+    BumpAllocator, BumpAllocatorScope, BumpScopeGuard, ErrorMode, MutBumpAllocator,
     bump_allocator::{
-        impl_bump_allocator, impl_bump_allocator_inherent, impl_mut_bump_allocator, impl_mut_bump_allocator_inherent,
+        impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_scope, impl_bump_allocator_scope_inherent,
+        impl_mut_bump_allocator, impl_mut_bump_allocator_inherent,
     },
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
@@ -60,6 +61,10 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
         unsafe { transmute_mut(raw) }
     }
 
+    pub(crate) unsafe fn change_lifetime<'new_a>(&self) -> &BumpScope<'new_a, C, A> {
+        unsafe { transmute_ref(self) }
+    }
+
     #[inline(always)]
     pub(crate) fn chunk(&self) -> Chunk<C> {
         self.raw.chunk()
@@ -87,28 +92,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
             raw: unsafe { self.raw.clone_unchecked() },
             marker: PhantomData,
         }
-    }
-}
-
-/// # Claim.
-impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-    /// Claims exclusive access to the bump allocator from a shared reference.
-    ///
-    /// This makes it possible to call methods requiring a mutable reference to a bump allocator.
-    ///
-    /// The `claim` call replaces this allocator with a dummy allocator while the returned `BumpClaimGuard`
-    /// is live. This dummy allocator errors on `allocate` / `grow`, does nothing on `deallocate` / `shrink` and
-    /// reports an empty bump allocator from the `stats` api.
-    ///
-    /// # Panics
-    /// Panics if the bump allocator is already claimed.
-    ///
-    /// # Compile-Time Assertions
-    /// Fails to compile when not [`claimable`].
-    ///
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    pub fn claim(&self) -> BumpClaimGuard<'_, 'a, C, A> {
-        BumpClaimGuard::new(self)
     }
 }
 
@@ -272,4 +255,14 @@ impl_mut_bump_allocator_inherent! {
 
 unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScope<'_, C, A> {
     impl_mut_bump_allocator!(C, A);
+}
+
+impl_bump_allocator_scope_inherent! {
+    impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
+        impl_bump_allocator_scope_inherent_items!(C, A, 'a);
+    }
+}
+
+unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {
+    impl_bump_allocator_scope!(C, A);
 }
