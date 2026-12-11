@@ -36,7 +36,7 @@ pub(crate) struct RawBump<const C: BumpConfig, A> {
     allocator: BaseAllocatorStorage<A>,
 }
 
-/// # Utility
+/// Utility
 impl<const C: BumpConfig, A> RawBump<C, A> {
     #[inline]
     pub const fn const_new_in(allocator: A) -> Self {
@@ -87,7 +87,7 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
     }
 }
 
-/// # Checkpoints and reset.
+/// Checkpoints and reset
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// # Safety
     ///
@@ -169,7 +169,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 }
 
-/// # Change config
+/// Change config
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline]
     pub(crate) fn assert_valid_ref_change_config<const NEW_C: BumpConfig>(&self) {
@@ -216,7 +216,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 }
 
-/// # Miscellaneous
+/// Miscellaneous
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// # Safety
     ///
@@ -280,7 +280,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 }
 
-/// # Specialized allocation methods.
+/// Specialized allocation methods
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// Returns a pointer range.
     /// The start and end pointers are aligned.
@@ -301,7 +301,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 }
 
-/// # Allocation slow paths.
+/// Allocation slow paths
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// Allocation slow path.
     /// The active chunk must *not* have space for `layout`.

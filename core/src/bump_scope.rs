@@ -37,7 +37,7 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
     }
 }
 
-/// # Private methods.
+/// Private methods
 impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
     #[inline(always)]
     pub(crate) fn raw(&self) -> &RawBump<C, A> {
@@ -81,7 +81,7 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
     }
 }
 
-/// # Creating child scopes.
+/// Private methods requiring `Allocator`
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// # Safety
     ///
@@ -95,7 +95,12 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     }
 }
 
-/// # Change config.
+/// <br />
+///
+/// # Change `C: BumpConfig` param
+///
+/// <br />
+/// <br />
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     pub(crate) unsafe fn change_config_unchecked<const NEW_C: BumpConfig>(self) -> BumpScope<'a, NEW_C, A> {
         unsafe { transmute_value(self) }

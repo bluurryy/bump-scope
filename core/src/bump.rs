@@ -51,7 +51,7 @@ pub struct Bump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global
     raw: RawBump<C, A>,
 }
 
-/// # Private methods.
+/// Private methods
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     pub(crate) fn raw(&self) -> &RawBump<C, A> {
@@ -93,7 +93,12 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<C, A> {
     }
 }
 
-/// Constructors.
+/// <br />
+///
+/// # Constructors
+///
+/// <br />
+/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Constructs a new `Bump` without allocating a chunk.
     ///
@@ -513,7 +518,12 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
     }
 }
 
-/// # Create child scopes.
+/// <br />
+///
+/// # Reset
+///
+/// <br />
+/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Resets this bump allocator and deallocates all but the largest chunk.
     ///
@@ -688,7 +698,12 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     }
 }
 
-/// # Change config.
+/// <br />
+///
+/// # Change `C: BumpConfig` param
+///
+/// <br />
+/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Changes this `Bump`'s `C: BumpConfig` parameter.
     ///
@@ -745,7 +760,12 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     }
 }
 
-/// # Very low level apis.
+/// <br />
+///
+/// # Low level APIs
+///
+/// <br />
+/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Converts this `Bump` into a raw pointer.
     ///
