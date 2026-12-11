@@ -6,11 +6,6 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpAllocatorScope, BumpScopeGuard, ErrorMode, MutBumpAllocator,
-    bump_allocator::{
-        impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_scope, impl_bump_allocator_scope_inherent,
-        impl_mut_bump_allocator, impl_mut_bump_allocator_inherent,
-    },
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     error_mode,
@@ -242,32 +237,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScope<'_, C, A>
     }
 }
 
-impl_bump_allocator_inherent! {
-    impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
-        impl_bump_allocator_inherent_items!(C, A);
-    }
-}
-
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {
-    impl_bump_allocator!(C, A);
-}
-
-impl_mut_bump_allocator_inherent! {
-    impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
-        impl_mut_bump_allocator_inherent_items!(C, A);
-    }
-}
-
-unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScope<'_, C, A> {
-    impl_mut_bump_allocator!(C, A);
-}
-
-impl_bump_allocator_scope_inherent! {
-    impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-        impl_bump_allocator_scope_inherent_items!(C, A, 'a);
-    }
-}
-
-unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for BumpScope<'a, C, A> {
-    impl_bump_allocator_scope!(C, A);
+crate::bump_allocator::impl_traits! {
+    impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A>;
+    impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A>;
 }

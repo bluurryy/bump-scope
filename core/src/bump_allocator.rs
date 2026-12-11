@@ -769,24 +769,15 @@ macro_rules! impl_bump_allocator {
 
 macro_rules! impl_mut_bump_allocator_inherent {
     ($impl:item) => {
-        const _: () = {
-            use core::alloc::AllocError;
-
-            use crate::{bump_allocator::*, util::transmute_to_same_type};
-
-            #[cfg(feature = "panic-on-alloc")]
-            use crate::error_mode::panic_on_alloc;
-
-            /// <br />
-            ///
-            /// # Methods from [`MutBumpAllocator`]
-            ///
-            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
-            ///
-            /// <br />
-            /// <br />
-            $impl
-        };
+        /// <br />
+        ///
+        /// # Methods from [`MutBumpAllocator`]
+        ///
+        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+        ///
+        /// <br />
+        /// <br />
+        $impl
     };
 }
 
@@ -877,19 +868,15 @@ macro_rules! impl_mut_bump_allocator {
 
 macro_rules! impl_bump_allocator_scope_inherent {
     ($impl:item) => {
-        const _: () = {
-            use crate::bump_allocator::*;
-
-            /// <br />
-            ///
-            /// # Methods from [`BumpAllocatorScope<'a>`]
-            ///
-            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
-            ///
-            /// <br />
-            /// <br />
-            $impl
-        };
+        /// <br />
+        ///
+        /// # Methods from [`BumpAllocatorScope<'a>`]
+        ///
+        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+        ///
+        /// <br />
+        /// <br />
+        $impl
     };
 }
 
@@ -938,6 +925,108 @@ pub(crate) use impl_bump_allocator_scope_inherent_items;
 pub(crate) use impl_mut_bump_allocator;
 pub(crate) use impl_mut_bump_allocator_inherent;
 pub(crate) use impl_mut_bump_allocator_inherent_items;
+
+macro_rules! impl_traits_imports {
+    () => {
+        use core::{
+            alloc::{AllocError, Allocator, Layout},
+            ptr::NonNull,
+        };
+
+        use crate::{
+            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, ErrorMode, MutBumpAllocator, bump_allocator::*,
+            config::BumpConfig, util::transmute_to_same_type,
+        };
+
+        #[cfg(feature = "panic-on-alloc")]
+        use crate::error_mode::panic_on_alloc;
+    };
+}
+
+macro_rules! impl_traits {
+    (
+        impl<const C: BumpConfig, A: Allocator> $ty:ty;
+    ) => {
+        const _: () = {
+            $crate::bump_allocator::impl_traits_imports!();
+
+            impl_bump_allocator_inherent! {
+                impl<const C: BumpConfig, A: Allocator> $ty {
+                    impl_bump_allocator_inherent_items!(C, A);
+                }
+            }
+
+            unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for $ty {
+                impl_bump_allocator!(C, A);
+            }
+
+            impl_mut_bump_allocator_inherent! {
+                impl<const C: BumpConfig, A: Allocator> $ty {
+                    impl_mut_bump_allocator_inherent_items!(C, A);
+                }
+            }
+
+            unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for $ty {
+                impl_mut_bump_allocator!(C, A);
+            }
+
+            impl_bump_allocator_scope_inherent! {
+                impl<const C: BumpConfig, A: Allocator> $ty {
+                    impl_bump_allocator_scope_inherent_items!(C, A, '_);
+                }
+            }
+
+            unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a $ty {
+                impl_bump_allocator_scope_by_deref!(C, A);
+            }
+
+            unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut $ty {
+                impl_bump_allocator_scope_by_deref!(C, A);
+            }
+        };
+    };
+    (
+        impl<const C: BumpConfig, A: Allocator> $ty:ty;
+        impl<$lt:lifetime, const C: BumpConfig, A: Allocator> $ty_with_lt:ty;
+    ) => {
+        const _: () = {
+            $crate::bump_allocator::impl_traits_imports!();
+
+            impl_bump_allocator_inherent! {
+                impl<const C: BumpConfig, A: Allocator> $ty {
+                    impl_bump_allocator_inherent_items!(C, A);
+                }
+            }
+
+            unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for $ty {
+                impl_bump_allocator!(C, A);
+            }
+
+            impl_mut_bump_allocator_inherent! {
+                impl<const C: BumpConfig, A: Allocator> $ty {
+                    impl_mut_bump_allocator_inherent_items!(C, A);
+                }
+            }
+
+            unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for $ty {
+                impl_mut_bump_allocator!(C, A);
+            }
+
+            impl_bump_allocator_scope_inherent! {
+                impl<$lt, const C: BumpConfig, A: Allocator> $ty_with_lt {
+                    impl_bump_allocator_scope_inherent_items!(C, A, $lt);
+                }
+            }
+
+            unsafe impl<$lt, const C: BumpConfig, A: Allocator> BumpAllocatorScope<$lt> for $ty_with_lt {
+                impl_bump_allocator_scope!(C, A);
+            }
+        };
+    };
+}
+
+pub(crate) use impl_traits;
+pub(crate) use impl_traits_imports;
 
 #[cfg(feature = "panic-on-alloc")]
 macro_rules! panics_on_alloc {
