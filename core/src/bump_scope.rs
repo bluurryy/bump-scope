@@ -6,8 +6,10 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator, BumpClaimGuard, BumpScopeGuard, ErrorMode,
-    bump_allocator::{impl_bump_allocator, impl_bump_allocator_inherent, impl_bump_allocator_inherent_items},
+    BumpAllocator, BumpClaimGuard, BumpScopeGuard, ErrorMode, MutBumpAllocator,
+    bump_allocator::{
+        impl_bump_allocator, impl_bump_allocator_inherent, impl_mut_bump_allocator, impl_mut_bump_allocator_inherent,
+    },
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     error_mode,
@@ -260,4 +262,14 @@ impl_bump_allocator_inherent! {
 
 impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {
     impl_bump_allocator!(C, A);
+}
+
+impl_mut_bump_allocator_inherent! {
+    impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
+        impl_mut_bump_allocator_inherent_items!(C, A);
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScope<'_, C, A> {
+    impl_mut_bump_allocator!(C, A);
 }

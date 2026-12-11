@@ -462,16 +462,6 @@ pub trait BumpAllocator: Sealed {
         fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
     }
 
-    doc_mut_begin_scope! {
-        #[cfg(feature = "nightly")]
-        fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
-    }
-
-    doc_scope_by_value! {
-        #[cfg(feature = "nightly")]
-        fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
-    }
-
     doc_allocated! {
         fn allocated(&self) -> usize;
     }
@@ -545,6 +535,19 @@ pub trait BumpAllocator: Sealed {
     }
 }
 
+/// TODO
+pub trait MutBumpAllocator: BumpAllocator {
+    doc_mut_begin_scope! {
+        #[cfg(feature = "nightly")]
+        fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
+
+    doc_scope_by_value! {
+        #[cfg(feature = "nightly")]
+        fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
+}
+
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
         const _: () = {
@@ -572,23 +575,6 @@ macro_rules! impl_bump_allocator_inherent_items {
             pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
                 // SAFETY: it's the same type, the type checker just doesn't know
                 unsafe { transmute_to_same_type(self.raw().begin_scope::<E>()) }
-            }
-        }
-
-        doc_mut_begin_scope! {
-            #[inline(always)]
-            pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
-                // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<E>()) }
-            }
-        }
-
-        // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
-        doc_scope_by_value! {
-            #[inline(always)]
-            pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
-                // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<E>()) }
             }
         }
 
@@ -731,24 +717,6 @@ macro_rules! impl_bump_allocator {
         }
 
         #[inline(always)]
-        #[cfg(feature = "nightly")]
-        fn mut_begin_scope<E: ErrorMode>(
-            &mut self,
-        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope::<E>()) }
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "nightly")]
-        fn scope_by_value<E: ErrorMode>(
-            &mut self,
-        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value::<E>()) }
-        }
-
-        #[inline(always)]
         fn allocated(&self) -> usize {
             self.allocated()
         }
@@ -837,6 +805,70 @@ macro_rules! impl_bump_allocator {
     };
 }
 
+macro_rules! impl_mut_bump_allocator_inherent {
+    ($impl:item) => {
+        const _: () = {
+            use crate::{ErrorMode, bump_allocator::*, util::transmute_to_same_type};
+
+            /// <br />
+            ///
+            /// # Methods from [`MutBumpAllocator`]
+            ///
+            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+            ///
+            /// <br />
+            /// <br />
+            $impl
+        };
+    };
+}
+
+macro_rules! impl_mut_bump_allocator_inherent_items {
+    ($C:ident, $A:ident) => {
+        doc_mut_begin_scope! {
+            #[inline(always)]
+            pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<E>()) }
+            }
+        }
+
+        // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
+        doc_scope_by_value! {
+            #[inline(always)]
+            pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<E>()) }
+            }
+        }
+    };
+}
+
+macro_rules! impl_mut_bump_allocator {
+    ($C:ident, $A:ident) => {
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn mut_begin_scope<E: ErrorMode>(
+            &mut self,
+        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope::<E>()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn scope_by_value<E: ErrorMode>(
+            &mut self,
+        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value::<E>()) }
+        }
+    };
+}
+
 pub(crate) use impl_bump_allocator;
 pub(crate) use impl_bump_allocator_inherent;
 pub(crate) use impl_bump_allocator_inherent_items;
+pub(crate) use impl_mut_bump_allocator;
+pub(crate) use impl_mut_bump_allocator_inherent;
+pub(crate) use impl_mut_bump_allocator_inherent_items;
