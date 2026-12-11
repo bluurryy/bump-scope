@@ -834,7 +834,7 @@ impl_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<C, A> {
     impl_bump_allocator!(C, A);
 }
 
@@ -844,6 +844,6 @@ impl_mut_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for Bump<C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for Bump<C, A> {
     impl_mut_bump_allocator!(C, A);
 }

@@ -123,7 +123,7 @@ impl_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpClaimGuard<'_, '_, C, A> {
     impl_bump_allocator!(C, A);
 }
 
@@ -133,6 +133,6 @@ impl_mut_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {
     impl_mut_bump_allocator!(C, A);
 }

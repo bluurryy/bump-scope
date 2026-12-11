@@ -9,10 +9,12 @@ use core::gca;
 use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
 #[cfg(feature = "nightly")]
-use crate::stats::Stats;
+use crate::{stats::Stats, util::transmute_to_same_type};
 
 pub(crate) trait Sealed {}
 
+impl<T: Sealed> Sealed for &T {}
+impl<T: Sealed> Sealed for &mut T {}
 impl<const C: BumpConfig, A: Allocator> Sealed for RawBump<C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
 impl<const C: BumpConfig, A> Sealed for BumpScope<'_, C, A> {}
@@ -20,8 +22,8 @@ impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
 
 /// TODO
-#[expect(private_bounds)]
-pub trait BumpAllocator: Sealed {
+#[expect(private_bounds, clippy::missing_safety_doc)]
+pub unsafe trait BumpAllocator: Sealed {
     /// The bump allocator configuration.
     const CONFIG: BumpConfig;
 
@@ -107,7 +109,8 @@ pub trait BumpAllocator: Sealed {
 }
 
 /// TODO
-pub trait MutBumpAllocator: BumpAllocator {
+#[expect(clippy::missing_safety_doc)]
+pub unsafe trait MutBumpAllocator: BumpAllocator {
     doc_mut_begin_scope! {
         #[cfg(feature = "nightly")]
         fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
@@ -116,6 +119,219 @@ pub trait MutBumpAllocator: BumpAllocator {
     doc_scope_by_value! {
         #[cfg(feature = "nightly")]
         fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
+}
+
+unsafe impl<B: BumpAllocator> BumpAllocator for &B {
+    const CONFIG: BumpConfig = B::CONFIG;
+    type BaseAllocator = B::BaseAllocator;
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::begin_scope::<E>(self)) }
+    }
+
+    #[inline(always)]
+    fn allocated(&self) -> usize {
+        B::allocated(self)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::stats(self)) }
+    }
+
+    #[inline(always)]
+    fn is_claimed(&self) -> bool {
+        B::is_claimed(self)
+    }
+
+    #[inline(always)]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        B::allocator(self)
+    }
+
+    #[inline(always)]
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        B::reserve::<E>(self, additional)
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Checkpoint {
+        B::checkpoint(self)
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { B::reset_to(self, checkpoint) };
+    }
+
+    #[inline(always)]
+    fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        B::raw_alloc::<E>(self, layout)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        B::raw_alloc_sized::<E, T>(self)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        B::raw_alloc_slice(self, len)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        B::raw_alloc_slice_for(self, slice)
+    }
+
+    #[inline(always)]
+    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        B::raw_prepare_slice(self, len)
+    }
+
+    #[inline(always)]
+    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe { B::raw_commit_slice(self, ptr, len, cap) }
+    }
+
+    #[inline(always)]
+    unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        unsafe { B::raw_shrink_slice(self, ptr, old_len, new_len) }
+    }
+
+    #[inline(always)]
+    fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        B::raw_prepare_sized_allocation(self)
+    }
+
+    #[inline(always)]
+    fn raw_pos(&self) -> NonNull<u8> {
+        B::raw_pos(self)
+    }
+
+    #[inline(always)]
+    unsafe fn raw_set_pos(&self, addr: usize) {
+        unsafe { B::raw_set_pos(self, addr) };
+    }
+}
+unsafe impl<B: BumpAllocator> BumpAllocator for &mut B {
+    const CONFIG: BumpConfig = B::CONFIG;
+    type BaseAllocator = B::BaseAllocator;
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::begin_scope::<E>(self)) }
+    }
+
+    #[inline(always)]
+    fn allocated(&self) -> usize {
+        B::allocated(self)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::stats(self)) }
+    }
+
+    #[inline(always)]
+    fn is_claimed(&self) -> bool {
+        B::is_claimed(self)
+    }
+
+    #[inline(always)]
+    fn allocator(&self) -> &Self::BaseAllocator {
+        B::allocator(self)
+    }
+
+    #[inline(always)]
+    fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        B::reserve::<E>(self, additional)
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Checkpoint {
+        B::checkpoint(self)
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { B::reset_to(self, checkpoint) };
+    }
+
+    #[inline(always)]
+    fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
+        B::raw_alloc::<E>(self, layout)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        B::raw_alloc_sized::<E, T>(self)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
+        B::raw_alloc_slice(self, len)
+    }
+
+    #[inline(always)]
+    fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
+        B::raw_alloc_slice_for(self, slice)
+    }
+
+    #[inline(always)]
+    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
+        B::raw_prepare_slice(self, len)
+    }
+
+    #[inline(always)]
+    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
+        unsafe { B::raw_commit_slice(self, ptr, len, cap) }
+    }
+
+    #[inline(always)]
+    unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
+        unsafe { B::raw_shrink_slice(self, ptr, old_len, new_len) }
+    }
+
+    #[inline(always)]
+    fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
+        B::raw_prepare_sized_allocation(self)
+    }
+
+    #[inline(always)]
+    fn raw_pos(&self) -> NonNull<u8> {
+        B::raw_pos(self)
+    }
+
+    #[inline(always)]
+    unsafe fn raw_set_pos(&self, addr: usize) {
+        unsafe { B::raw_set_pos(self, addr) };
+    }
+}
+
+unsafe impl<B: MutBumpAllocator> MutBumpAllocator for &mut B {
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::mut_begin_scope::<E>(self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "nightly")]
+    fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E> {
+        // SAFETY: it's the same type, the type checker just doesn't know
+        unsafe { transmute_to_same_type(B::scope_by_value::<E>(self)) }
     }
 }
 

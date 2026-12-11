@@ -260,7 +260,7 @@ impl_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for BumpScope<'_, C, A> {
     impl_bump_allocator!(C, A);
 }
 
@@ -270,6 +270,6 @@ impl_mut_bump_allocator_inherent! {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScope<'_, C, A> {
+unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for BumpScope<'_, C, A> {
     impl_mut_bump_allocator!(C, A);
 }
