@@ -11,6 +11,7 @@ use crate::{
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     global::Global,
+    raw_bump::RawBump,
 };
 
 /// Returned from [`BumpScope::claim`].
@@ -57,6 +58,16 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
         original.set_chunk(Chunk::CLAIMED);
 
         Self { claimant, original }
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw(&self) -> &RawBump<C, A> {
+        self.claimant.raw()
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
+        self.claimant.raw_mut()
     }
 }
 
@@ -105,7 +116,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
 
 impl_bump_allocator_inherent! {
     impl<const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, '_, C, A> {
-        impl_bump_allocator_inherent_items!(C, A, claimant);
+        impl_bump_allocator_inherent_items!(C, A);
     }
 }
 

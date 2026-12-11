@@ -36,6 +36,16 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
 
 /// # Private methods.
 impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
+    #[inline(always)]
+    pub(crate) fn raw(&self) -> &RawBump<C, A> {
+        &self.raw
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
+        &mut self.raw
+    }
+
     pub(crate) fn from_raw_ref(raw: &'a RawBump<C, A>) -> &'a Self {
         // SAFETY: `BumpScope` is repr transparent over `RawBump`.
         // The lifetime being the one of the reference is always valid.
@@ -273,7 +283,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScope<'_, C, A>
 
 impl_bump_allocator_inherent! {
     impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {
-        impl_bump_allocator_inherent_items!(C, A, raw);
+        impl_bump_allocator_inherent_items!(C, A);
     }
 }
 

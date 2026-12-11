@@ -542,12 +542,12 @@ macro_rules! impl_bump_allocator_inherent {
 }
 
 macro_rules! impl_bump_allocator_inherent_items {
-    ($C:ident, $A:ident, $field:ident) => {
+    ($C:ident, $A:ident) => {
         doc_begin_scope! {
             #[inline(always)]
             pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
                 // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.$field.begin_scope::<E>()) }
+                unsafe { transmute_to_same_type(self.raw().begin_scope::<E>()) }
             }
         }
 
@@ -555,21 +555,21 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
                 // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.$field.mut_begin_scope::<E>()) }
+                unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<E>()) }
             }
         }
 
         doc_allocated! {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
-                self.$field.allocated()
+                self.raw().allocated()
             }
         }
 
         doc_stats! {
             #[inline(always)]
             pub fn stats(&self) -> Stats<'_, $C> {
-                self.$field.stats()
+                self.raw().stats()
             }
         }
 
@@ -577,7 +577,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[must_use]
             #[inline(always)]
             pub fn is_claimed(&self) -> bool {
-                self.$field.is_claimed()
+                self.raw().is_claimed()
             }
         }
 
@@ -585,14 +585,14 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[must_use]
             #[inline(always)]
             pub fn allocator(&self) -> &$A {
-                self.$field.allocator()
+                self.raw().allocator()
             }
         }
 
         doc_reserve! {
             #[inline(always)]
             pub fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-                self.$field.reserve(additional)
+                self.raw().reserve(additional)
             }
         }
 
@@ -600,84 +600,84 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[must_use]
             #[inline(always)]
             pub fn checkpoint(&self) -> Checkpoint {
-                self.$field.checkpoint()
+                self.raw().checkpoint()
             }
         }
 
         doc_reset_to! {
             #[inline(always)]
             pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-                unsafe { self.$field.reset_to(checkpoint) };
+                unsafe { self.raw().reset_to(checkpoint) };
             }
         }
 
         doc_alloc! {
             #[inline(always)]
             pub fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
-                self.$field.raw_alloc(layout)
+                self.raw().raw_alloc(layout)
             }
         }
 
         doc_alloc_sized! {
             #[inline(always)]
             pub fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-                self.$field.raw_alloc_sized()
+                self.raw().raw_alloc_sized()
             }
         }
 
         doc_alloc_slice! {
             #[inline(always)]
             pub fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
-                self.$field.raw_alloc_slice(len)
+                self.raw().raw_alloc_slice(len)
             }
         }
 
         doc_alloc_slice_for! {
             #[inline(always)]
             pub fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
-                self.$field.raw_alloc_slice_for(slice)
+                self.raw().raw_alloc_slice_for(slice)
             }
         }
 
         doc_prepare_slice! {
             #[inline(always)]
             pub fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-                self.$field.raw_prepare_slice(len)
+                self.raw().raw_prepare_slice(len)
             }
         }
 
         doc_commit_slice! {
             #[inline(always)]
             pub unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-                unsafe { self.$field.raw_commit_slice(ptr, len, cap) }
+                unsafe { self.raw().raw_commit_slice(ptr, len, cap) }
             }
         }
 
         doc_shrink_slice! {
             #[inline(always)]
             pub unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
-                unsafe { self.$field.raw_shrink_slice(ptr, old_len, new_len) }
+                unsafe { self.raw().raw_shrink_slice(ptr, old_len, new_len) }
             }
         }
 
         doc_prepare_sized_allocation! {
             #[inline(always)]
             pub fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
-                self.$field.raw_prepare_sized_allocation()
+                self.raw().raw_prepare_sized_allocation()
             }
         }
 
         doc_pos! {
             #[inline(always)]
             pub fn raw_pos(&self) -> NonNull<u8> {
-                self.$field.raw_pos()
+                self.raw().raw_pos()
             }
         }
 
         doc_set_pos! {
             #[inline(always)]
             pub unsafe fn raw_set_pos(&self, addr: usize) {
-                unsafe { self.$field.raw_set_pos(addr) };
+                unsafe { self.raw().raw_set_pos(addr) };
             }
         }
     };

@@ -65,6 +65,16 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     }
 
     #[inline(always)]
+    pub(crate) fn raw(&self) -> &RawBump<C, A> {
+        &self.scope
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
+        &mut self.scope
+    }
+
+    #[inline(always)]
     pub(crate) fn new_mut<E: ErrorMode>(parent: &'a mut RawBump<C, A>) -> Result<Self, E> {
         parent.make_allocated::<E>()?;
         let checkpoint = parent.checkpoint();
@@ -215,7 +225,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
 
 impl_bump_allocator_inherent! {
     impl<const C: BumpConfig, A: Allocator> BumpScopeGuard<'_, C, A> {
-        impl_bump_allocator_inherent_items!(C, A, scope);
+        impl_bump_allocator_inherent_items!(C, A);
     }
 }
 

@@ -50,6 +50,16 @@ pub struct Bump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global
 /// # Private methods.
 impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
+    pub(crate) fn raw(&self) -> &RawBump<C, A> {
+        &self.raw
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
+        &mut self.raw
+    }
+
+    #[inline(always)]
     pub(crate) fn chunk(&self) -> Chunk<C> {
         self.raw.chunk()
     }
@@ -817,7 +827,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
 
 impl_bump_allocator_inherent! {
     impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-        impl_bump_allocator_inherent_items!(C, A, raw);
+        impl_bump_allocator_inherent_items!(C, A);
     }
 }
 
