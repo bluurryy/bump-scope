@@ -99,6 +99,24 @@ macro_rules! doc_mut_begin_scope {
     };
 }
 
+macro_rules! doc_scope_by_value {
+    ($item:item) => {
+        /// Converts this `&mut BumpScope` into an owned `BumpScope`.
+        ///
+        /// Allocates a chunk if none has been allocated yet.
+        ///
+        /// This can be used to remove an indirection and allow
+        /// for more config conversions via [`change_config`].
+        ///
+        /// # Errors
+        /// Errors if the allocation fails.
+        ///
+        /// [`change_config`]: BumpScope::change_config
+        /// [`mut_change_config`]: BumpScope::mut_change_config
+        $item
+    };
+}
+
 macro_rules! doc_allocated {
     ($item:item) => {
         /// Returns the amount of allocated bytes.
@@ -425,6 +443,7 @@ pub(crate) use doc_prepare_sized_allocation;
 pub(crate) use doc_prepare_slice;
 pub(crate) use doc_reserve;
 pub(crate) use doc_reset_to;
+pub(crate) use doc_scope_by_value;
 pub(crate) use doc_set_pos;
 pub(crate) use doc_shrink_slice;
 pub(crate) use doc_stats;
@@ -446,6 +465,11 @@ pub trait BumpAllocator: Sealed {
     doc_mut_begin_scope! {
         #[cfg(feature = "nightly")]
         fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
+
+    doc_scope_by_value! {
+        #[cfg(feature = "nightly")]
+        fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
     }
 
     doc_allocated! {
@@ -556,6 +580,15 @@ macro_rules! impl_bump_allocator_inherent_items {
             pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
                 // SAFETY: it's the same type, the type checker just doesn't know
                 unsafe { transmute_to_same_type(self.raw_mut().mut_begin_scope::<E>()) }
+            }
+        }
+
+        // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
+        doc_scope_by_value! {
+            #[inline(always)]
+            pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<E>()) }
             }
         }
 
@@ -704,6 +737,15 @@ macro_rules! impl_bump_allocator {
         ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
             // SAFETY: it's the same type, the type checker just doesn't know
             unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope::<E>()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn scope_by_value<E: ErrorMode>(
+            &mut self,
+        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value::<E>()) }
         }
 
         #[inline(always)]

@@ -61,8 +61,12 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
 
     /// Returns the `BumpScope` by value.
     #[inline(always)]
+    #[expect(clippy::missing_panics_doc, reason = "it doesn't")]
     pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
-        self.core.scope_by_value().into()
+        self.core
+            .scope_by_value::<AllocError>()
+            .expect("always returns ok on a scope guard")
+            .into()
     }
 
     /// Returns a reference to the `BumpScope`.

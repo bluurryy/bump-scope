@@ -90,15 +90,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         })
     }
 
-    /// Returns the `BumpScope` by value.
-    #[inline(always)]
-    pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
-        let scope = BumpScope::from_raw_mut(&mut self.scope);
-
-        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
-        unsafe { scope.clone_unchecked() }
-    }
-
     /// Returns a reference to the `BumpScope`.
     #[inline(always)]
     pub fn as_scope(&self) -> &BumpScope<'_, C, A> {
@@ -166,12 +157,16 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     /// # Ok::<(), alloc::alloc::AllocError>(())
     /// ```
     #[inline(always)]
+    #[expect(clippy::missing_panics_doc, reason = "it doesn't")]
     pub fn with_config<const NEW_C: BumpConfig, R>(mut self, f: impl FnOnce(BumpScope<'_, NEW_C, A>) -> R) -> R {
         const_assert_matches_upwards::<C, NEW_C>();
 
         // The scope guard will reset the bump pointer to the current position,
         // which is aligned to the current `min_align`.
-        let scope = self.scope_by_value();
+        let scope = self
+            .scope_by_value::<AllocError>()
+            .expect("always returns ok on a scope guard");
+
         scope.align_to(config!(NEW_C, min_align));
         f(unsafe { scope.change_config_unchecked() })
     }

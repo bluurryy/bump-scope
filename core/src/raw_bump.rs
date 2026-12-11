@@ -246,6 +246,17 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         }
     }
 
+    #[inline]
+    pub(crate) fn make_not_const_constructed<E: ErrorMode>(&self) -> Result<(), E> {
+        if unlikely(self.chunk().is_unallocated()) {
+            let allocator = self.allocator();
+            let chunk = Chunk::from_allocated(AllocatedChunk::new_first::<E, A>(ChunkSizeDefault, allocator)?);
+            self.set_chunk(chunk);
+        }
+
+        Ok(())
+    }
+
     /// # Safety
     /// Must only be called from [`Bump::into_raw_parts`].
     #[inline]
@@ -433,6 +444,16 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
         BumpScopeGuard::new_mut(self)
+    }
+
+    #[inline(always)]
+    pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+        self.make_not_const_constructed()?;
+
+        let scope = BumpScope::from_raw_mut(self);
+
+        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
+        unsafe { Ok(scope.clone_unchecked()) }
     }
 
     #[inline(always)]
