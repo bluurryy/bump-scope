@@ -39,7 +39,7 @@ pub(crate) struct RawBump<const C: BumpConfig, A> {
 /// Utility
 impl<const C: BumpConfig, A> RawBump<C, A> {
     #[inline]
-    pub const fn const_new_in(allocator: A) -> Self {
+    pub(crate) const fn const_new_in(allocator: A) -> Self {
         assert!(config!(const_constructible));
 
         Self {
@@ -49,7 +49,7 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
     }
 
     #[inline]
-    pub fn new_in<E: ErrorMode>(chunk_layout: impl ChunkLayout, allocator: A) -> Result<Self, E>
+    pub(crate) fn new_in<E: ErrorMode>(chunk_layout: impl ChunkLayout, allocator: A) -> Result<Self, E>
     where
         A: Allocator,
     {
@@ -447,7 +447,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
-    pub fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+    pub(crate) fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
         self.make_not_const_constructed()?;
 
         let scope = BumpScope::from_raw_mut(self);

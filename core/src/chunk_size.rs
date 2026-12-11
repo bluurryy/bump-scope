@@ -37,7 +37,7 @@ impl ChunkLayout for ChunkSizeDefault {
 pub(crate) struct ChunkSize(pub(crate) usize);
 
 impl ChunkSize {
-    pub const fn max(self, other: Self) -> Self {
+    pub(crate) const fn max(self, other: Self) -> Self {
         if self.0 > other.0 { self } else { other }
     }
 }
