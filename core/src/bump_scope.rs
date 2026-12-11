@@ -14,7 +14,6 @@ use crate::{
     global::Global,
     polyfill::hint::unlikely,
     raw_bump::RawBump,
-    stats::Stats,
     util::{const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -127,16 +126,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
     pub fn claim(&self) -> BumpClaimGuard<'_, 'a, C, A> {
         BumpClaimGuard::new(self)
-    }
-}
-
-/// # Miscellaneous.
-impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-    /// Returns a type which provides statistics about the memory usage of the bump allocator.
-    #[must_use]
-    #[inline(always)]
-    pub fn stats(&self) -> Stats<'a, C> {
-        Stats::from_raw_chunk(self.chunk())
     }
 }
 

@@ -11,7 +11,6 @@ use crate::{
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     global::Global,
     raw_bump::RawBump,
-    stats::Stats,
     util::const_assert_matches_upwards,
 };
 
@@ -79,13 +78,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
             parent,
             checkpoint,
         })
-    }
-
-    /// Returns a type which provides statistics about the memory usage of the bump allocator.
-    #[must_use]
-    #[inline(always)]
-    pub fn stats(&self) -> Stats<'_, C> {
-        self.scope.stats()
     }
 
     /// Returns the `BumpScope` by value.

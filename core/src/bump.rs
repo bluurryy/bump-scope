@@ -16,7 +16,6 @@ use crate::{
     global::Global,
     polyfill::hint::unlikely,
     raw_bump::RawBump,
-    stats::Stats,
     util::{const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -672,16 +671,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
         // SAFETY: by taking a mutable reference to self, we invalidate all memory blocks
         //         see: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#invalidating-memory-blocks
         unsafe { self.raw.reset_to_start() }
-    }
-}
-
-/// # Miscellaneous.
-impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
-    /// Returns a type which provides statistics about the memory usage of the bump allocator.
-    #[must_use]
-    #[inline(always)]
-    pub fn stats(&self) -> Stats<'_, C> {
-        Stats::from_raw_chunk(self.chunk())
     }
 }
 

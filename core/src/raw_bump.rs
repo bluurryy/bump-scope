@@ -218,12 +218,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
 /// # Miscellaneous
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    #[must_use]
-    #[inline(always)]
-    pub(crate) fn stats(&self) -> Stats<'_, C> {
-        Stats::from_raw_chunk(self.chunk())
-    }
-
     /// # Safety
     ///
     /// The caller must ensure that `self` isn't used while the clone is usable.
@@ -428,6 +422,8 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
 }
 
 /// Implementations for [`BumpAllocator`].
+///
+/// [`BumpAllocator`]: crate::BumpAllocator
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
@@ -442,6 +438,11 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn allocated(&self) -> usize {
         self.stats().allocated()
+    }
+
+    #[inline(always)]
+    pub(crate) fn stats(&self) -> Stats<'_, C> {
+        Stats::from_raw_chunk(self.chunk())
     }
 
     #[inline(always)]

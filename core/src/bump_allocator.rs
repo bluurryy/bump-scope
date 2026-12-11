@@ -8,6 +8,9 @@ use core::gca;
 
 use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
+#[cfg(feature = "nightly")]
+use crate::stats::Stats;
+
 pub(crate) trait Sealed {}
 
 impl<const C: BumpConfig, A: Allocator> Sealed for RawBump<C, A> {}
@@ -105,6 +108,13 @@ macro_rules! doc_allocated {
         ///
         /// [stats]: BumpScope::stats
         /// [allocated]: crate::stats::Stats::allocated
+        $item
+    };
+}
+
+macro_rules! doc_stats {
+    ($item:item) => {
+        /// Returns a type which provides statistics about the memory usage of the bump allocator.
         $item
     };
 }
@@ -417,6 +427,7 @@ pub(crate) use doc_reserve;
 pub(crate) use doc_reset_to;
 pub(crate) use doc_set_pos;
 pub(crate) use doc_shrink_slice;
+pub(crate) use doc_stats;
 
 /// TODO
 #[expect(private_bounds)]
@@ -439,6 +450,11 @@ pub trait BumpAllocator: Sealed {
 
     doc_allocated! {
         fn allocated(&self) -> usize;
+    }
+
+    doc_allocated! {
+        #[cfg(feature = "nightly")]
+        fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)>;
     }
 
     doc_is_claimed! {
@@ -510,7 +526,7 @@ macro_rules! impl_bump_allocator_inherent {
         const _: () = {
             use core::ptr::NonNull;
 
-            use crate::{Checkpoint, ErrorMode, bump_allocator::*, util::transmute_to_same_type};
+            use crate::{Checkpoint, ErrorMode, bump_allocator::*, stats::Stats, util::transmute_to_same_type};
 
             /// # Methods from [`BumpAllocator`]
             ///
@@ -542,6 +558,13 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
                 self.$field.allocated()
+            }
+        }
+
+        doc_stats! {
+            #[inline(always)]
+            pub fn stats(&self) -> Stats<'_, $C> {
+                self.$field.stats()
             }
         }
 
@@ -681,6 +704,13 @@ macro_rules! impl_bump_allocator {
         #[inline(always)]
         fn allocated(&self) -> usize {
             self.allocated()
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn stats(&self) -> $crate::stats::Stats<'_, core::gca!(<Self as BumpAllocator>::CONFIG)> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.stats()) }
         }
 
         #[inline(always)]
