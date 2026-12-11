@@ -87,21 +87,6 @@ impl<const C: BumpConfig, A> RawBump<C, A> {
     }
 }
 
-/// # Scopes
-impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    /// See [`BumpScope::begin_scope`].
-    #[inline(always)]
-    pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        BumpScopeGuard::new_claim(self)
-    }
-
-    /// See [`BumpScope::mut_begin_scope`].
-    #[inline(always)]
-    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        BumpScopeGuard::new_mut(self)
-    }
-}
-
 /// # Checkpoints and reset.
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// # Safety
@@ -444,6 +429,16 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
 
 /// Implementations for [`BumpAllocator`].
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
+    #[inline(always)]
+    pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        BumpScopeGuard::new_claim(self)
+    }
+
+    #[inline(always)]
+    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        BumpScopeGuard::new_mut(self)
+    }
+
     #[inline(always)]
     pub(crate) fn allocated(&self) -> usize {
         self.stats().allocated()

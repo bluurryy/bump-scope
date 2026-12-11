@@ -103,20 +103,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
         BumpScope::from_raw_ref(&self.scope)
     }
 
-    /// See [`BumpScope::begin_scope`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.scope.begin_scope()
-    }
-
-    /// See [`BumpScope::mut_begin_scope`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.scope.mut_begin_scope()
-    }
-
     /// Calls `f` with a new config.
     ///
     /// # Compile-Time Assertions

@@ -1,4 +1,4 @@
-use core::{mem::ManuallyDrop, num::NonZeroUsize, ptr};
+use core::{any::type_name, mem::ManuallyDrop, num::NonZeroUsize, ptr};
 
 use crate::config::{BumpConfig, config};
 
@@ -18,6 +18,13 @@ macro_rules! const_assert {
 }
 
 pub(crate) use const_assert;
+
+pub(crate) unsafe fn transmute_to_same_type<A, B>(a: A) -> B {
+    debug_assert!(
+        size_of::<A>() == size_of::<B>() && align_of::<A>() == align_of::<B>() && type_name::<A>() == type_name::<B>()
+    );
+    unsafe { core::mem::transmute_copy(&ManuallyDrop::new(a)) }
+}
 
 /// A version of [`std::mem::transmute`] that can transmute between generic types.
 #[allow(clippy::manual_assert_eq, reason = "wouldn't be const otherwise")]

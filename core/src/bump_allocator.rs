@@ -3,6 +3,9 @@ use core::{
     ptr::NonNull,
 };
 
+#[cfg(feature = "nightly")]
+use core::gca;
+
 use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, ErrorMode, config::BumpConfig, raw_bump::RawBump};
 
 pub(crate) trait Sealed {}
@@ -12,6 +15,86 @@ impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
 impl<const C: BumpConfig, A> Sealed for BumpScope<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
+
+macro_rules! doc_begin_scope {
+    ($item:item) => {
+        /// Creates a new child scope.
+        ///
+        /// # Errors
+        /// Errors on allocation failure.
+        ///
+        /// # Compile-Time Assertions
+        /// Fails to compile when not [`claimable`].
+        ///
+        /// # Examples
+        /// ```
+        /// # extern crate alloc;
+        /// use alloc::alloc::{Global, Allocator, Layout};
+        /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
+        ///
+        /// type Bump = bump_scope_core::Bump;
+        ///
+        /// let bump = Bump::new();
+        ///
+        /// {
+        ///     let bump = bump.begin_scope()?;
+        ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+        ///     assert_eq!(bump.allocated(), 12);
+        /// }
+        ///
+        /// assert_eq!(bump.allocated(), 0);
+        /// # Ok::<(), alloc::alloc::AllocError>(())
+        /// ```
+        ///
+        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+        $item
+    };
+}
+
+macro_rules! doc_mut_begin_scope {
+    ($item:item) => {
+        /// Creates a new child scope from a mutable bump allocator.
+        ///
+        /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
+        /// avoiding an operation.
+        ///
+        /// It's not always possible to use this method over [`begin_scope`] though since, by
+        /// taking a mutable reference, it doesn't allow for any other existing references to
+        /// the bump allocator.
+        ///
+        /// # Errors
+        /// Errors on allocation failure.
+        ///
+        /// # Safety
+        /// Despite taking `&mut`, this method does not invalidate memory blocks.
+        ///
+        /// # Examples
+        /// ```
+        /// # extern crate alloc;
+        ///
+        /// use alloc::alloc::{Global, Allocator, Layout};
+        /// use bump_scope_core::{BumpAllocator, config::DEFAULT_BUMP_CONFIG};
+        ///
+        /// type Bump = bump_scope_core::Bump;
+        ///
+        /// let mut bump = Bump::new();
+        ///
+        /// {
+        ///     let bump = bump.mut_begin_scope()?;
+        ///     bump.allocate(Layout::new::<[u8; 12]>())?;
+        ///     assert_eq!(bump.allocated(), 12);
+        /// }
+        ///
+        /// assert_eq!(bump.allocated(), 0);
+        /// # Ok::<(), alloc::alloc::AllocError>(())
+        /// ```
+        ///
+        /// [`begin_scope`]: BumpScope::begin_scope
+        /// [claim]: BumpScope::claim
+        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
+        $item
+    };
+}
 
 macro_rules! doc_allocated {
     ($item:item) => {
@@ -322,9 +405,11 @@ pub(crate) use doc_alloc_slice;
 pub(crate) use doc_alloc_slice_for;
 pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
+pub(crate) use doc_begin_scope;
 pub(crate) use doc_checkpoint;
 pub(crate) use doc_commit_slice;
 pub(crate) use doc_is_claimed;
+pub(crate) use doc_mut_begin_scope;
 pub(crate) use doc_pos;
 pub(crate) use doc_prepare_sized_allocation;
 pub(crate) use doc_prepare_slice;
@@ -341,6 +426,16 @@ pub trait BumpAllocator: Sealed {
 
     /// The allocator used to allocate chunks.
     type BaseAllocator: Allocator;
+
+    doc_begin_scope! {
+        #[cfg(feature = "nightly")]
+        fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
+
+    doc_mut_begin_scope! {
+        #[cfg(feature = "nightly")]
+        fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, E>;
+    }
 
     doc_allocated! {
         fn allocated(&self) -> usize;
@@ -415,7 +510,7 @@ macro_rules! impl_bump_allocator_inherent {
         const _: () = {
             use core::ptr::NonNull;
 
-            use crate::{Checkpoint, ErrorMode, bump_allocator::*};
+            use crate::{Checkpoint, ErrorMode, bump_allocator::*, util::transmute_to_same_type};
 
             /// # Methods from [`BumpAllocator`]
             ///
@@ -427,6 +522,22 @@ macro_rules! impl_bump_allocator_inherent {
 
 macro_rules! impl_bump_allocator_inherent_items {
     ($C:ident, $A:ident, $field:ident) => {
+        doc_begin_scope! {
+            #[inline(always)]
+            pub fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.$field.begin_scope::<E>()) }
+            }
+        }
+
+        doc_mut_begin_scope! {
+            #[inline(always)]
+            pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, $C, $A>, E> {
+                // SAFETY: it's the same type, the type checker just doesn't know
+                unsafe { transmute_to_same_type(self.$field.mut_begin_scope::<E>()) }
+            }
+        }
+
         doc_allocated! {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
@@ -548,6 +659,24 @@ macro_rules! impl_bump_allocator {
     ($C:ident, $A:ident) => {
         const CONFIG: BumpConfig = $C;
         type BaseAllocator = $A;
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn begin_scope<E: ErrorMode>(
+            &self,
+        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.begin_scope::<E>()) }
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "nightly")]
+        fn mut_begin_scope<E: ErrorMode>(
+            &mut self,
+        ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, E> {
+            // SAFETY: it's the same type, the type checker just doesn't know
+            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope::<E>()) }
+        }
 
         #[inline(always)]
         fn allocated(&self) -> usize {

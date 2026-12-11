@@ -58,13 +58,6 @@ impl<'b, 'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'b, 'a, C, A> {
 
         Self { claimant, original }
     }
-
-    /// See [`BumpScope::mut_begin_scope`].
-    #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        self.claimant.mut_begin_scope()
-    }
 }
 
 #[cold]
