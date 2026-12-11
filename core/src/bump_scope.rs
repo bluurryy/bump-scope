@@ -234,9 +234,6 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     }
 }
 
-/// # Very low level apis.
-impl<const C: BumpConfig, A: Allocator> BumpScope<'_, C, A> {}
-
 unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScope<'_, C, A> {
     #[inline(always)]
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
