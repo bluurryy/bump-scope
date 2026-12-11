@@ -76,35 +76,6 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
 
 /// # Creating child scopes.
 impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
-    /// Converts this `&mut BumpScope` into an owned `BumpScope`.
-    ///
-    /// Allocates a chunk if none has been allocated yet.
-    ///
-    /// This can be used to remove an indirection and allow
-    /// for more config conversions via [`change_config`].
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// [`change_config`]: BumpScope::change_config
-    /// [`mut_change_config`]: BumpScope::mut_change_config
-    #[inline]
-    pub fn by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
-        self.raw.make_allocated::<E>()?;
-
-        // SAFETY: bump scope now points to an allocated chunk
-        Ok(unsafe { self.by_value_unchecked() })
-    }
-
-    /// # Safety
-    ///
-    /// This bump scope must point to an allocated chunk.
-    #[inline]
-    pub(crate) unsafe fn by_value_unchecked(&mut self) -> BumpScope<'_, C, A> {
-        debug_assert!(self.stats().current_chunk().is_some());
-        unsafe { self.clone_unchecked() }
-    }
-
     /// # Safety
     ///
     /// The caller must ensure that `self` isn't used while the clone is usable.

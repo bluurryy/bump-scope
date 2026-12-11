@@ -273,7 +273,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn by_value(&mut self) -> BumpScope<'_, C, A> {
-        let core = panic_on_error(self.core.by_value());
+        let core = panic_on_error(self.core.scope_by_value());
         BumpScope { core }
     }
 
@@ -290,7 +290,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScope<'a, C, A> {
     /// [`change_config`]: BumpScope::change_config
     #[inline(always)]
     pub fn try_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
-        let core = self.core.by_value()?;
+        let core = self.core.scope_by_value()?;
         Ok(BumpScope { core })
     }
 }
