@@ -20,6 +20,7 @@ use crate::{
 /// [`Bump`] and [`BumpScopeGuard`] dereference to this type.
 ///
 /// [`Bump`]: crate::Bump
+/// [`BumpScopeGuard`]: crate::BumpScopeGuard
 #[repr(transparent)]
 pub struct BumpScope<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A = Global> {
     raw: RawBump<C, A>,
