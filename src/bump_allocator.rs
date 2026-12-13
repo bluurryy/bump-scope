@@ -1834,7 +1834,7 @@ macro_rules! impl_bump_allocator_inherent {
 
 macro_rules! impl_bump_allocator_inherent_items {
     ($C:ident, $A:ident) => {
-        doc::doc_begin_scope! {
+        doc_no_doctest::doc_begin_scope! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1845,7 +1845,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_begin_scope! {
+        doc_no_doctest::doc_begin_scope! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1855,7 +1855,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc! {
+        doc_no_doctest::doc_alloc! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1867,7 +1867,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc! {
+        doc_no_doctest::doc_alloc! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1878,7 +1878,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_with! {
+        doc_no_doctest::doc_alloc_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1890,7 +1890,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_with! {
+        doc_no_doctest::doc_alloc_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1901,7 +1901,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_default! {
+        doc_no_doctest::doc_alloc_default! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1915,7 +1915,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_default! {
+        doc_no_doctest::doc_alloc_default! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1928,7 +1928,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_clone! {
+        doc_no_doctest::doc_alloc_clone! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1944,7 +1944,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_clone! {
+        doc_no_doctest::doc_alloc_clone! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1959,7 +1959,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit! {
+        doc_no_doctest::doc_alloc_uninit! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1971,7 +1971,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit! {
+        doc_no_doctest::doc_alloc_uninit! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1982,7 +1982,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_move! {
+        doc_no_doctest::doc_alloc_slice_move! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1994,7 +1994,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_move! {
+        doc_no_doctest::doc_alloc_slice_move! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2005,7 +2005,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_copy! {
+        doc_no_doctest::doc_alloc_slice_copy! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2020,7 +2020,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_copy! {
+        doc_no_doctest::doc_alloc_slice_copy! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2034,7 +2034,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_clone! {
+        doc_no_doctest::doc_alloc_slice_clone! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2049,7 +2049,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_clone! {
+        doc_no_doctest::doc_alloc_slice_clone! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2063,7 +2063,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_fill! {
+        doc_no_doctest::doc_alloc_slice_fill! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2078,7 +2078,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_fill! {
+        doc_no_doctest::doc_alloc_slice_fill! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2092,7 +2092,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_fill_with! {
+        doc_no_doctest::doc_alloc_slice_fill_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2104,7 +2104,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_slice_fill_with! {
+        doc_no_doctest::doc_alloc_slice_fill_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2115,7 +2115,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit_slice! {
+        doc_no_doctest::doc_alloc_uninit_slice! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2127,7 +2127,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit_slice! {
+        doc_no_doctest::doc_alloc_uninit_slice! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2138,7 +2138,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit_slice_for! {
+        doc_no_doctest::doc_alloc_uninit_slice_for! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2150,7 +2150,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_uninit_slice_for! {
+        doc_no_doctest::doc_alloc_uninit_slice_for! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2161,7 +2161,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_str! {
+        doc_no_doctest::doc_alloc_str! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2173,7 +2173,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_str! {
+        doc_no_doctest::doc_alloc_str! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2184,7 +2184,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_fmt! {
+        doc_no_doctest::doc_alloc_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2196,7 +2196,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_fmt! {
+        doc_no_doctest::doc_alloc_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2207,7 +2207,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr! {
+        doc_no_doctest::doc_alloc_cstr! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2218,7 +2218,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr! {
+        doc_no_doctest::doc_alloc_cstr! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2228,7 +2228,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr_from_str! {
+        doc_no_doctest::doc_alloc_cstr_from_str! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2239,7 +2239,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr_from_str! {
+        doc_no_doctest::doc_alloc_cstr_from_str! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2249,7 +2249,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr_fmt! {
+        doc_no_doctest::doc_alloc_cstr_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2260,7 +2260,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_cstr_fmt! {
+        doc_no_doctest::doc_alloc_cstr_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2270,7 +2270,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_iter! {
+        doc_no_doctest::doc_alloc_iter! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2282,7 +2282,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_iter! {
+        doc_no_doctest::doc_alloc_iter! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2293,7 +2293,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_iter_exact! {
+        doc_no_doctest::doc_alloc_iter_exact! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2308,7 +2308,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_iter_exact! {
+        doc_no_doctest::doc_alloc_iter_exact! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2322,7 +2322,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_try_with! {
+        doc_no_doctest::doc_alloc_try_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2336,7 +2336,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_alloc_try_with! {
+        doc_no_doctest::doc_alloc_try_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2627,28 +2627,28 @@ macro_rules! impl_bump_allocator_inherent_items {
             })
         }
 
-        doc::doc_allocated! {
+        doc_no_doctest::doc_allocated! {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
                 self.raw().allocated()
             }
         }
 
-        doc::doc_stats! {
+        doc_no_doctest::doc_stats! {
             #[inline(always)]
             pub fn stats(&self) -> Stats<'_, $C> {
                 self.raw().stats()
             }
         }
 
-        doc::doc_is_claimed! {
+        doc_no_doctest::doc_is_claimed! {
             #[inline(always)]
             pub fn is_claimed(&self) -> bool {
                 self.raw().is_claimed()
             }
         }
 
-        doc::doc_allocator! {
+        doc_no_doctest::doc_allocator! {
             #[must_use]
             #[inline(always)]
             pub fn allocator(&self) -> &$A {
@@ -2656,7 +2656,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_reserve! {
+        doc_no_doctest::doc_reserve! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2666,7 +2666,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_reserve! {
+        doc_no_doctest::doc_reserve! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2675,7 +2675,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_checkpoint! {
+        doc_no_doctest::doc_checkpoint! {
             #[must_use]
             #[inline(always)]
             pub fn checkpoint(&self) -> Checkpoint {
@@ -2683,7 +2683,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_reset_to! {
+        doc_no_doctest::doc_reset_to! {
             #[inline(always)]
             pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
                 unsafe { self.raw().reset_to(checkpoint) };
@@ -2775,7 +2775,7 @@ macro_rules! impl_mut_bump_allocator_inherent {
 
 macro_rules! impl_mut_bump_allocator_inherent_items {
     ($C:ident, $A:ident) => {
-        doc::doc_mut_begin_scope! {
+        doc_no_doctest::doc_mut_begin_scope! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2786,7 +2786,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_begin_scope! {
+        doc_no_doctest::doc_mut_begin_scope! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2797,7 +2797,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
         }
 
         // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
-        doc::doc_scope_by_value! {
+        doc_no_doctest::doc_scope_by_value! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2808,7 +2808,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_scope_by_value! {
+        doc_no_doctest::doc_scope_by_value! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2818,7 +2818,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_iter! {
+        doc_no_doctest::doc_mut_alloc_iter! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2830,7 +2830,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_iter! {
+        doc_no_doctest::doc_mut_alloc_iter! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2841,7 +2841,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_fmt! {
+        doc_no_doctest::doc_mut_alloc_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2853,7 +2853,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_fmt! {
+        doc_no_doctest::doc_mut_alloc_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2864,7 +2864,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_cstr_fmt! {
+        doc_no_doctest::doc_mut_alloc_cstr_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2875,7 +2875,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_cstr_fmt! {
+        doc_no_doctest::doc_mut_alloc_cstr_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -2885,7 +2885,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_try_with! {
+        doc_no_doctest::doc_mut_alloc_try_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -2897,7 +2897,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_mut_alloc_try_with! {
+        doc_no_doctest::doc_mut_alloc_try_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -3108,7 +3108,7 @@ macro_rules! impl_bump_allocator_scope_inherent {
 
 macro_rules! impl_bump_allocator_scope_inherent_items {
     ($C:ident, $A:ident, $lt:lifetime) => {
-        doc::doc_claim! {
+        doc_no_doctest::doc_claim! {
             #[inline(always)]
             pub fn claim(&self) -> $crate::BumpClaimGuard<'_, $lt, $C, $A> {
                 // SAFETY: by implementing `BumpAllocatorScope<'a>` it is
@@ -3290,59 +3290,59 @@ pub(crate) use errors_on_alloc;
 /// When running doctests, we don't want the same test to be run multiple times so we
 /// don't add any documentation for the type methods for doctest.
 #[cfg(doctest)]
-pub(crate) mod doc {
-    macro_rules! fake_doc {
+pub(crate) mod doc_no_doctest {
+    macro_rules! no_doc {
         ($item:item) => {
             /// DOCUMENTATION INTENTIONALLY MISSING
             $item
         };
     }
-    macro_rules! fake_doc_err {
+    macro_rules! no_doc_em {
         ($error_mode:ident $item:item) => {
             /// DOCUMENTATION INTENTIONALLY MISSING
             $item
         };
     }
 
-    pub(crate) use fake_doc as doc_allocated;
-    pub(crate) use fake_doc as doc_stats;
-    pub(crate) use fake_doc as doc_is_claimed;
-    pub(crate) use fake_doc as doc_allocator;
-    pub(crate) use fake_doc as doc_checkpoint;
-    pub(crate) use fake_doc as doc_reset_to;
-    pub(crate) use fake_doc as doc_claim;
-    pub(crate) use fake_doc_err as doc_begin_scope;
-    pub(crate) use fake_doc_err as doc_mut_begin_scope;
-    pub(crate) use fake_doc_err as doc_scope_by_value;
-    pub(crate) use fake_doc_err as doc_reserve;
-    pub(crate) use fake_doc_err as doc_alloc;
-    pub(crate) use fake_doc_err as doc_alloc_clone;
-    pub(crate) use fake_doc_err as doc_alloc_cstr;
-    pub(crate) use fake_doc_err as doc_alloc_cstr_fmt;
-    pub(crate) use fake_doc_err as doc_alloc_cstr_from_str;
-    pub(crate) use fake_doc_err as doc_alloc_default;
-    pub(crate) use fake_doc_err as doc_alloc_fmt;
-    pub(crate) use fake_doc_err as doc_alloc_iter;
-    pub(crate) use fake_doc_err as doc_alloc_iter_exact;
-    pub(crate) use fake_doc_err as doc_alloc_slice_clone;
-    pub(crate) use fake_doc_err as doc_alloc_slice_copy;
-    pub(crate) use fake_doc_err as doc_alloc_slice_fill;
-    pub(crate) use fake_doc_err as doc_alloc_slice_fill_with;
-    pub(crate) use fake_doc_err as doc_alloc_slice_move;
-    pub(crate) use fake_doc_err as doc_alloc_str;
-    pub(crate) use fake_doc_err as doc_alloc_try_with;
-    pub(crate) use fake_doc_err as doc_alloc_uninit;
-    pub(crate) use fake_doc_err as doc_alloc_uninit_slice;
-    pub(crate) use fake_doc_err as doc_alloc_uninit_slice_for;
-    pub(crate) use fake_doc_err as doc_alloc_with;
-    pub(crate) use fake_doc_err as doc_mut_alloc_cstr_fmt;
-    pub(crate) use fake_doc_err as doc_mut_alloc_fmt;
-    pub(crate) use fake_doc_err as doc_mut_alloc_iter;
-    pub(crate) use fake_doc_err as doc_mut_alloc_try_with;
+    pub(crate) use no_doc as doc_allocated;
+    pub(crate) use no_doc as doc_stats;
+    pub(crate) use no_doc as doc_is_claimed;
+    pub(crate) use no_doc as doc_allocator;
+    pub(crate) use no_doc as doc_checkpoint;
+    pub(crate) use no_doc as doc_reset_to;
+    pub(crate) use no_doc as doc_claim;
+    pub(crate) use no_doc_em as doc_begin_scope;
+    pub(crate) use no_doc_em as doc_mut_begin_scope;
+    pub(crate) use no_doc_em as doc_scope_by_value;
+    pub(crate) use no_doc_em as doc_reserve;
+    pub(crate) use no_doc_em as doc_alloc;
+    pub(crate) use no_doc_em as doc_alloc_clone;
+    pub(crate) use no_doc_em as doc_alloc_cstr;
+    pub(crate) use no_doc_em as doc_alloc_cstr_fmt;
+    pub(crate) use no_doc_em as doc_alloc_cstr_from_str;
+    pub(crate) use no_doc_em as doc_alloc_default;
+    pub(crate) use no_doc_em as doc_alloc_fmt;
+    pub(crate) use no_doc_em as doc_alloc_iter;
+    pub(crate) use no_doc_em as doc_alloc_iter_exact;
+    pub(crate) use no_doc_em as doc_alloc_slice_clone;
+    pub(crate) use no_doc_em as doc_alloc_slice_copy;
+    pub(crate) use no_doc_em as doc_alloc_slice_fill;
+    pub(crate) use no_doc_em as doc_alloc_slice_fill_with;
+    pub(crate) use no_doc_em as doc_alloc_slice_move;
+    pub(crate) use no_doc_em as doc_alloc_str;
+    pub(crate) use no_doc_em as doc_alloc_try_with;
+    pub(crate) use no_doc_em as doc_alloc_uninit;
+    pub(crate) use no_doc_em as doc_alloc_uninit_slice;
+    pub(crate) use no_doc_em as doc_alloc_uninit_slice_for;
+    pub(crate) use no_doc_em as doc_alloc_with;
+    pub(crate) use no_doc_em as doc_mut_alloc_cstr_fmt;
+    pub(crate) use no_doc_em as doc_mut_alloc_fmt;
+    pub(crate) use no_doc_em as doc_mut_alloc_iter;
+    pub(crate) use no_doc_em as doc_mut_alloc_try_with;
 }
 
 #[cfg(not(doctest))]
-pub(crate) mod doc {
+pub(crate) mod doc_no_doctest {
     pub(crate) use super::real_doc::*;
 }
 
