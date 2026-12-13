@@ -6,6 +6,7 @@
 use core::{alloc::Layout, hint::cold_path, num::NonZeroUsize, ops::Range};
 
 #[cold]
+#[allow(dead_code)]
 #[inline(always)]
 pub(crate) fn cold() {}
 
@@ -377,6 +378,7 @@ pub(crate) fn bump_down(props: BumpProps) -> Option<usize> {
 ///
 /// - `end` must be a multiple of [`MIN_CHUNK_ALIGN`]
 #[inline(always)]
+#[allow(dead_code)]
 pub(crate) fn bump_prepare_up(props: BumpProps) -> Option<Range<usize>> {
     props.debug_assert_valid(true);
 
@@ -438,6 +440,7 @@ pub(crate) fn bump_prepare_up(props: BumpProps) -> Option<Range<usize>> {
 /// Prepares a slice allocation by returning the start and end address for a maximally sized region
 /// where both start and end are aligned to `layout.align()`.
 #[inline(always)]
+#[allow(dead_code)]
 pub(crate) fn bump_prepare_down(props: BumpProps) -> Option<Range<usize>> {
     props.debug_assert_valid(false);
 

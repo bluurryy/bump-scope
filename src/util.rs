@@ -75,6 +75,7 @@ pub(crate) fn bump_down(addr: NonZeroUsize, size: usize, align: usize) -> usize 
     down_align_usize(subtracted, align)
 }
 
+#[cfg(feature = "alloc")]
 pub(crate) trait SizedTypeProperties: Sized {
     const SIZE: usize = size_of::<Self>();
     const ALIGN: usize = align_of::<Self>();
@@ -86,6 +87,7 @@ pub(crate) trait SizedTypeProperties: Sized {
     const IS_ZST: bool = size_of::<Self>() == 0;
 }
 
+#[cfg(feature = "alloc")]
 impl<T> SizedTypeProperties for T {}
 
 /// Aligns a bump address to the `min_align`.

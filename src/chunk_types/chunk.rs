@@ -1,11 +1,17 @@
-use core::{cell::Cell, mem::transmute, ops::Range, ptr::NonNull};
+use core::{cell::Cell, mem::transmute, ptr::NonNull};
+
+#[cfg(feature = "alloc")]
+use core::ops::Range;
 
 use crate::{
-    bumping::{BumpProps, BumpUp, bump_down, bump_prepare_down, bump_prepare_up, bump_up},
+    bumping::{BumpProps, BumpUp, bump_down, bump_up},
     chunk_types::{AllocatedChunk, DummyChunk},
     config::{BumpConfig, config},
     layout::LayoutProps,
 };
+
+#[cfg(feature = "alloc")]
+use crate::bumping::{bump_prepare_down, bump_prepare_up};
 
 #[repr(C, align(16))]
 struct Header {
@@ -123,6 +129,7 @@ impl<const C: BumpConfig> Chunk<C> {
     ///
     /// This is like [`alloc`](Self::alloc), except that it won't change the bump pointer.
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn prepare_allocation(self, layout: impl LayoutProps) -> Option<NonNull<u8>> {
         let props = self.bump_props(layout);
 
@@ -158,6 +165,7 @@ impl<const C: BumpConfig> Chunk<C> {
     /// [`MutBumpVec`]: crate::MutBumpVec
     /// [`into_slice`]: crate::MutBumpVec::into_slice
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn prepare_allocation_range(self, layout: impl LayoutProps) -> Option<Range<NonNull<u8>>> {
         let props = self.bump_props(layout);
 

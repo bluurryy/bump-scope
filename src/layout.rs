@@ -1,8 +1,7 @@
-use core::{
-    alloc::{Layout, LayoutError},
-    fmt,
-    ops::Deref,
-};
+use core::{alloc::Layout, fmt, ops::Deref};
+
+#[cfg(feature = "alloc")]
+use core::alloc::LayoutError;
 
 pub(crate) trait LayoutProps: Deref<Target = Layout> + Copy {
     const ALIGN_IS_CONST: bool;
@@ -11,14 +10,17 @@ pub(crate) trait LayoutProps: Deref<Target = Layout> + Copy {
 }
 
 #[derive(Clone, Copy)]
+#[cfg(feature = "alloc")]
 pub(crate) struct SizedLayout(Layout);
 
+#[cfg(feature = "alloc")]
 impl LayoutProps for SizedLayout {
     const ALIGN_IS_CONST: bool = true;
     const SIZE_IS_CONST: bool = true;
     const SIZE_IS_MULTIPLE_OF_ALIGN: bool = true;
 }
 
+#[cfg(feature = "alloc")]
 impl SizedLayout {
     #[inline(always)]
     pub(crate) const fn new<T>() -> Self {
@@ -34,6 +36,7 @@ impl SizedLayout {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl Deref for SizedLayout {
     type Target = Layout;
 
@@ -53,11 +56,13 @@ impl LayoutProps for ArrayLayout {
 
 impl ArrayLayout {
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn for_value<T>(value: &[T]) -> Self {
         Self(Layout::for_value(value))
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn array<T>(len: usize) -> Result<Self, LayoutError> {
         Ok(Self(Layout::array::<T>(len)?))
     }

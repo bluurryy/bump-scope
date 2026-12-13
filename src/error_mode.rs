@@ -16,37 +16,7 @@ pub(crate) fn panic_on_err<T>(result: Result<T, !>) -> T {
 ///
 /// This is either [`AllocError`] or [`!`](prim@never). When choosing `!`,
 /// the allocation method will panic on allocation failure instead of returning an error.
-///
-/// # Examples
-///
-/// Infallible aka panicking allocation.
-/// ```
-/// use core::alloc::Layout;
-///
-/// type Bump = bump_scope::Bump;
-///
-/// let bump = Bump::const_new();
-/// let layout = Layout::new::<u8>();
-///
-/// let ptr = match bump.raw_alloc::<!>(layout) {
-///     Ok(ok) => ok,
-/// };
-/// # _ = ptr;
-///
-/// // in rust version 1.101.0 you'll be able to write `into_ok`
-/// #[cfg(feature = "nightly")]
-/// let ptr = bump.raw_alloc::<!>(layout).into_ok();
-/// # _ = ptr;
-/// ```
-#[expect(private_bounds)]
-pub trait ErrorMode: Sealed {}
-
-impl ErrorMode for AllocError {}
-
-#[cfg(feature = "panic-on-alloc")]
-impl ErrorMode for ! {}
-
-pub(crate) trait Sealed: Sized {
+pub(crate) trait ErrorMode: Sized {
     #[cfg(feature = "alloc")]
     const FALLIBLE: bool;
     fn capacity_overflow() -> Self;
@@ -60,7 +30,7 @@ pub(crate) trait Sealed: Sized {
     fn vec_reserve_if_fallible<T, A: Allocator>(vec: &mut Vec<T, A>, additional: usize) -> Result<(), Self>;
 }
 
-impl Sealed for AllocError {
+impl ErrorMode for AllocError {
     #[cfg(feature = "alloc")]
     const FALLIBLE: bool = true;
 
@@ -99,7 +69,7 @@ impl Sealed for AllocError {
 }
 
 #[cfg(feature = "panic-on-alloc")]
-impl Sealed for ! {
+impl ErrorMode for ! {
     #[cfg(feature = "alloc")]
     const FALLIBLE: bool = false;
 

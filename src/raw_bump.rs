@@ -2,24 +2,30 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
     hint::cold_path,
-    num::NonZeroUsize,
-    ops::Range,
     ptr::NonNull,
 };
 
+#[cfg(feature = "alloc")]
+use core::{num::NonZeroUsize, ops::Range};
+
 use crate::{
-    BumpClaimGuard, BumpScopeGuard, Checkpoint, ErrorMode, allocator_impl,
+    BumpClaimGuard, BumpScopeGuard, Checkpoint, allocator_impl,
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     config::{BumpConfig, config},
     error_mode,
-    layout::{ArrayLayout, CustomLayout, LayoutProps, SizedLayout},
+    error_mode::ErrorMode,
+    layout::{CustomLayout, LayoutProps},
     polyfill::hint::unlikely,
     stats::Stats,
-    util::{
-        SizedTypeProperties, align_pos, bump_down, const_assert, const_assert_matches_upwards, up_align_usize_unchecked,
-    },
+    util::{align_pos, const_assert, const_assert_matches_upwards},
+};
+
+#[cfg(feature = "alloc")]
+use crate::{
+    layout::{ArrayLayout, SizedLayout},
+    util::{SizedTypeProperties, bump_down, up_align_usize_unchecked},
 };
 
 #[allow(unused_imports, reason = "for doc")]
@@ -287,6 +293,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// But `end - start` is *not* a multiple of `size_of::<T>()`.
     /// So `end.offset_from_unsigned(start)` may not be used!
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     fn prepare_allocation_range<B: ErrorMode, T>(&self, cap: usize) -> Result<Range<NonNull<T>>, B> {
         let Ok(layout) = ArrayLayout::array::<T>(cap) else {
             return Err(B::capacity_overflow());
@@ -313,12 +320,14 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     #[cold]
     #[inline(never)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn alloc_sized_in_another_chunk<E: ErrorMode, T>(&self) -> Result<NonNull<u8>, E> {
         self.alloc_in_another_chunk(Layout::new::<T>())
     }
 
     #[cold]
     #[inline(never)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn alloc_slice_in_another_chunk<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<u8>, E> {
         let Ok(layout) = Layout::array::<T>(len) else {
             return Err(E::capacity_overflow());
@@ -329,6 +338,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     #[cold]
     #[inline(never)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn prepare_allocation_in_another_chunk<E: ErrorMode, T>(&self) -> Result<NonNull<u8>, E> {
         let layout = CustomLayout(Layout::new::<T>());
         unsafe { self.in_another_chunk(layout, Chunk::prepare_allocation) }
@@ -336,6 +346,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     #[cold]
     #[inline(never)]
+    #[cfg(feature = "alloc")]
     fn prepare_allocation_range_in_another_chunk<E: ErrorMode>(&self, layout: ArrayLayout) -> Result<Range<NonNull<u8>>, E> {
         unsafe { self.in_another_chunk(layout, Chunk::prepare_allocation_range) }
     }
@@ -552,6 +563,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_alloc_sized<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
         let layout = const {
             match SizedLayout::new::<T>().increase_align(config!(min_align)) {
@@ -570,6 +582,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_alloc_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<T>, E> {
         let Ok(layout) = ArrayLayout::array::<T>(len) else {
             return Err(E::capacity_overflow());
@@ -585,6 +598,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
         let layout = ArrayLayout::for_value(slice);
 
@@ -598,6 +612,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
         let range = self.prepare_allocation_range::<E, T>(len)?;
 
@@ -614,6 +629,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
         unsafe {
             // SAFETY: successful `spec_prepare_slice` guarantees an allocated chunk
@@ -634,6 +650,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
         if !config!(shrinks) {
             return None;
@@ -686,6 +703,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_prepare_sized_allocation<E: ErrorMode, T>(&self) -> Result<NonNull<T>, E> {
         match self.chunk().prepare_allocation(SizedLayout::new::<T>()) {
             Some(ptr) => Ok(ptr.cast()),
@@ -697,11 +715,13 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) fn raw_pos(&self) -> NonNull<u8> {
         self.chunk().pos()
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) unsafe fn raw_set_pos(&self, addr: usize) {
         // SAFETY: callee must guarantee that the chunk is allocated
         unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };

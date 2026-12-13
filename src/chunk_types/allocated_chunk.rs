@@ -2,9 +2,11 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
     num::NonZeroUsize,
-    ops::Range,
     ptr::NonNull,
 };
+
+#[cfg(feature = "alloc")]
+use core::ops::Range;
 
 use crate::{
     bumping::MIN_CHUNK_ALIGN,
@@ -75,6 +77,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
     }
 
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) unsafe fn content_ptr_from_addr_range(self, range: Range<usize>) -> Range<NonNull<u8>> {
         unsafe {
             debug_assert!(range.start <= range.end);
@@ -104,6 +107,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
     /// This should only be called when the `pos_align` is statically known so
     /// the branch gets optimized out.
     #[inline(always)]
+    #[cfg(feature = "alloc")]
     pub(crate) unsafe fn set_pos_addr_and_align_from(self, mut pos: usize, pos_align: usize) {
         debug_assert_eq!(pos % pos_align, 0);
 

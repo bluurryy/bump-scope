@@ -74,12 +74,14 @@ check-clippy:
 [group('check')]
 check-clippy-stable:
     cargo +stable clippy --tests --no-default-features -- -Dwarnings
+    cargo +stable clippy --tests --no-default-features -F alloc -- -Dwarnings
     cargo +stable clippy --tests --features bytemuck,zerocopy-08 -- -Dwarnings
 
 # Runs clippy on the nightly toolchain.
 [group('check')]
 check-clippy-nightly:
     cargo +nightly clippy --tests --no-default-features -- -Dwarnings
+    cargo +nightly clippy --tests --no-default-features -F alloc -- -Dwarnings
     cargo +nightly clippy --tests --features bytemuck,zerocopy-08 -- -Dwarnings
     cargo +nightly clippy --tests --all-features -- -Dwarnings
     cd benches && cargo +nightly clippy --tests --benches --workspace -- -Dwarnings

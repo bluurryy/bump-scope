@@ -5,9 +5,10 @@ use core::{
 };
 
 use crate::{
-    BumpScope, Checkpoint, ErrorMode,
+    BumpScope, Checkpoint,
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
+    error_mode::ErrorMode,
     global::Global,
     raw_bump::RawBump,
     util::const_assert_matches_upwards,

@@ -241,7 +241,6 @@ pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
 pub use checkpoint::Checkpoint;
-pub use error_mode::ErrorMode;
 pub use no_drop::NoDrop;
 pub use unmanaged::Unmanaged;
 
