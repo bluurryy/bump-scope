@@ -144,9 +144,10 @@ pub(crate) mod panic {
     use core::alloc::Layout;
 
     #[cold]
+    #[doc(hidden)]
     #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub(crate) fn capacity_overflow() -> ! {
+    pub fn capacity_overflow() -> ! {
         panic!("capacity overflow");
     }
 
@@ -176,10 +177,11 @@ pub(crate) mod panic {
     }
 
     #[cold]
+    #[doc(hidden)]
     #[cfg(feature = "alloc")]
     #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub(crate) const fn format_trait_error() -> ! {
+    pub const fn format_trait_error() -> ! {
         panic!("formatting trait implementation returned an error");
     }
 }

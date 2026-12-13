@@ -13,28 +13,17 @@ use crate::{
     extra::{OwnedSlice, TakeOwnedSlice as _},
 };
 
+#[cfg(feature = "alloc")]
+#[cfg(feature = "panic-on-alloc")]
+use crate::error_mode::panic_on_err;
+
 pub extern crate core;
 
 #[cfg(feature = "alloc")]
 pub extern crate alloc;
 
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_err;
-
-#[cold]
-#[cfg(feature = "panic-on-alloc")]
-#[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-pub const fn capacity_overflow() -> ! {
-    panic!("capacity overflow");
-}
-
-#[cold]
-#[cfg(feature = "alloc")]
-#[cfg(feature = "panic-on-alloc")]
-#[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-pub const fn format_trait_error() -> ! {
-    panic!("formatting trait implementation returned an error");
-}
+pub use crate::error_mode::panic::{capacity_overflow, format_trait_error};
 
 #[cfg(feature = "alloc")]
 pub fn box_try_new_in<T, A>(value: T, alloc: A) -> Result<Box<T, A>, AllocError>
