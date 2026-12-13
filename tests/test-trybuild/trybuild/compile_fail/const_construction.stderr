@@ -1,10 +1,10 @@
 error[E0080]: evaluation panicked: assertion failed: config!(const_constructible)
- --> $WORKSPACE/core/src/util.rs
+ --> $WORKSPACE/src/util.rs
   |
   |         const { assert!($($tt)*) }
   |                 ^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<185531151349166460822651694835692470272>::const_new_in::{constant#0}` failed here
   |
- ::: $WORKSPACE/core/src/bump.rs
+ ::: $WORKSPACE/src/bump.rs
   |
   |         const_assert!(config!(const_constructible));
   |         ------------------------------------------- in this macro invocation
@@ -12,12 +12,12 @@ error[E0080]: evaluation panicked: assertion failed: config!(const_constructible
   = note: this error originates in the macro `assert` which comes from the expansion of the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 note: erroneous constant encountered
- --> $WORKSPACE/core/src/util.rs
+ --> $WORKSPACE/src/util.rs
   |
   |         const { assert!($($tt)*) }
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
- ::: $WORKSPACE/core/src/bump.rs
+ ::: $WORKSPACE/src/bump.rs
   |
   |         const_assert!(config!(const_constructible));
   |         ------------------------------------------- in this macro invocation
@@ -25,7 +25,7 @@ note: erroneous constant encountered
   = note: this note originates in the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 note: the above error was encountered while instantiating `fn Bump::<185531151349166460822651694835692470272>::const_new_in`
- --> $WORKSPACE/core/src/bump.rs
+ --> $WORKSPACE/src/bump.rs
   |
   |         Bump::const_new_in(A::CONST_DEFAULT)
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

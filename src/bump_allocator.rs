@@ -1120,7 +1120,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
 /// This function is sound:
 /// ```
 /// # #![expect(dead_code)]
-/// use bump_scope_core::BumpAllocatorScope;
+/// use bump_scope::BumpAllocatorScope;
 /// use core::alloc::Layout;
 ///
 /// fn allocate_zeroed_bytes<'a>(allocator: impl BumpAllocatorScope<'a>, len: usize) -> &'a [u8] {
@@ -1503,8 +1503,12 @@ unsafe impl<'a, B: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut B {
 unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for B {}
 
 mod bump_allocator_or_unmanaged {
-    #[expect(clippy::wildcard_imports)]
-    use super::*;
+    use core::alloc::Allocator;
+
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Unmanaged, config::BumpConfig};
+
+    #[cfg(feature = "std")]
+    use crate::BumpPoolGuard;
 
     pub(super) trait Sealed {}
     impl<T: Sealed> Sealed for &T {}
@@ -1532,8 +1536,12 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for Bump
 unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpPoolGuard<'_, C, A> {}
 
 mod bump_allocator_scope_or_unmanaged {
-    #[expect(clippy::wildcard_imports)]
-    use super::*;
+    use core::alloc::Allocator;
+
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Unmanaged, config::BumpConfig};
+
+    #[cfg(feature = "std")]
+    use crate::BumpPoolGuard;
 
     pub(super) trait Sealed {}
     impl<T: Sealed> Sealed for &T {}
@@ -3266,7 +3274,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3302,7 +3310,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///
@@ -3389,7 +3397,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// type Bump = bump_scope_core::Bump;
+            /// type Bump = bump_scope::Bump;
             ///
             /// let bump = Bump::new();
             /// assert!(bump.stats().capacity() < 4096);
@@ -3437,7 +3445,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// type Bump = bump_scope_core::Bump;
+            /// type Bump = bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3659,7 +3667,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3683,7 +3691,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3704,7 +3712,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3731,7 +3739,7 @@ pub(crate) mod real_doc {
             /// #![feature(clone_to_uninit)]
             ///
             /// use std::path::Path;
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3754,7 +3762,7 @@ pub(crate) mod real_doc {
             /// #![feature(clone_to_uninit)]
             ///
             /// use core::clone::CloneToUninit;
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// trait FnClone: Fn() -> String + CloneToUninit {}
             /// impl<T: ?Sized + Fn() -> String + CloneToUninit> FnClone for T {}
@@ -3792,7 +3800,7 @@ pub(crate) mod real_doc {
             /// # Examples
             /// Safely:
             /// ```
-            /// use bump_scope_core::{Bump, extra};
+            /// use bump_scope::{Bump, extra};
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3804,7 +3812,7 @@ pub(crate) mod real_doc {
             ///
             /// Unsafely:
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3829,7 +3837,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3860,7 +3868,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3879,7 +3887,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3898,7 +3906,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3922,7 +3930,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3949,7 +3957,7 @@ pub(crate) mod real_doc {
             /// # Examples
             /// Safely:
             /// ```
-            /// use bump_scope_core::{Bump, extra::boxed_slice_init_copy};
+            /// use bump_scope::{Bump, extra::boxed_slice_init_copy};
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3961,7 +3969,7 @@ pub(crate) mod real_doc {
             ///
             /// Unsafely:
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -3999,7 +4007,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             /// let bump: Bump = Bump::new();
             ///
             /// let slice: &[u32] = &[1, 2, 3];
@@ -4018,7 +4026,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4051,7 +4059,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4073,7 +4081,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4094,7 +4102,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4132,7 +4140,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4164,7 +4172,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4185,7 +4193,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4211,7 +4219,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4220,7 +4228,7 @@ pub(crate) mod real_doc {
             /// assert_eq!(*result.unwrap().into_boxu(), 123);
             /// ```
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let bump: Bump = Bump::new();
             ///
@@ -4246,7 +4254,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///
@@ -4276,7 +4284,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///
@@ -4311,7 +4319,7 @@ pub(crate) mod real_doc {
             ///
             /// # Examples
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///
@@ -4347,7 +4355,7 @@ pub(crate) mod real_doc {
             #[cfg_attr(not(feature = "nightly"), doc = "```ignore")]
             /// #![feature(offset_of_enum)]
             /// use core::mem::offset_of;
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///
@@ -4360,7 +4368,7 @@ pub(crate) mod real_doc {
             /// }
             /// ```
             /// ```
-            /// use bump_scope_core::Bump;
+            /// use bump_scope::Bump;
             ///
             /// let mut bump: Bump = Bump::new();
             ///

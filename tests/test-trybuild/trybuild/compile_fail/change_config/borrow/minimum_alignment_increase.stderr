@@ -2,9 +2,9 @@ error[E0080]: evaluation panicked: can't change `min_align` using `ref_change_co
  --> $RUST/core/src/panic.rs
   |
   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope_core::raw_bump::RawBump::<190848063332306124314266923076813848576, std::alloc::Global>::assert_valid_ref_change_config::<212115711264864778280727836041299361792>::{constant#0}` failed here
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::raw_bump::RawBump::<190848063332306124314266923076813848576, std::alloc::Global>::assert_valid_ref_change_config::<212115711264864778280727836041299361792>::{constant#0}` failed here
   |
- ::: $WORKSPACE/core/src/raw_bump.rs
+ ::: $WORKSPACE/src/raw_bump.rs
   |
   | /         const_assert!(
   | |             config!(NEW_C, min_align) == config!(min_align),
@@ -15,12 +15,12 @@ error[E0080]: evaluation panicked: can't change `min_align` using `ref_change_co
   = note: this error originates in the macro `$crate::panic::panic_2021` which comes from the expansion of the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 note: erroneous constant encountered
- --> $WORKSPACE/core/src/util.rs
+ --> $WORKSPACE/src/util.rs
   |
   |           const { assert!($($tt)*) }
   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
- ::: $WORKSPACE/core/src/raw_bump.rs
+ ::: $WORKSPACE/src/raw_bump.rs
   |
   | /         const_assert!(
   | |             config!(NEW_C, min_align) == config!(min_align),
@@ -30,8 +30,8 @@ note: erroneous constant encountered
   |
   = note: this note originates in the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn bump_scope_core::raw_bump::RawBump::<190848063332306124314266923076813848576, std::alloc::Global>::assert_valid_ref_change_config::<212115711264864778280727836041299361792>`
- --> $WORKSPACE/core/src/bump.rs
+note: the above error was encountered while instantiating `fn bump_scope::raw_bump::RawBump::<190848063332306124314266923076813848576, std::alloc::Global>::assert_valid_ref_change_config::<212115711264864778280727836041299361792>`
+ --> $WORKSPACE/src/bump.rs
   |
   |         self.raw.assert_valid_ref_change_config::<NEW_C>();
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

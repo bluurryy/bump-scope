@@ -23,7 +23,7 @@ pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::{Bump, BoxU};
+/// use bump_scope::{Bump, BoxU};
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -110,7 +110,7 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
     /// # Examples
     ///
     /// ```
-    /// use bump_scope_core::{Bump, BumpAllocation};
+    /// use bump_scope::{Bump, BumpAllocation};
     ///
     /// let bump: Bump = Bump::new();
     ///

@@ -23,7 +23,7 @@ pub(crate) fn panic_on_alloc<T>(result: Result<T, !>) -> T {
 /// ```
 /// use core::alloc::Layout;
 ///
-/// type Bump = bump_scope_core::Bump;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::const_new();
 /// let layout = Layout::new::<u8>();

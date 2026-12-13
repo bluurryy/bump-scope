@@ -27,8 +27,8 @@ macro_rules! make {
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope_core::", stringify!($mod), "::box_zero_init;")]
-            /// type Bump = bump_scope_core::Bump;
+            #[doc = concat!("use bump_scope::", stringify!($mod), "::box_zero_init;")]
+            /// type Bump = bump_scope::Bump;
             ///
             /// let bump = Bump::new();
             ///
@@ -53,8 +53,8 @@ macro_rules! make {
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope_core::", stringify!($mod), "::box_zero_init_slice;")]
-            /// type Bump = bump_scope_core::Bump;
+            #[doc = concat!("use bump_scope::", stringify!($mod), "::box_zero_init_slice;")]
+            /// type Bump = bump_scope::Bump;
             ///
             /// let bump = Bump::new();
             ///
@@ -87,7 +87,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.alloc_zeroed::<i32>().into_boxu();
@@ -109,7 +109,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.try_alloc_zeroed::<i32>()?.into_boxu();
@@ -131,7 +131,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.alloc_zeroed_slice::<i32>(3).into_boxu();
@@ -153,7 +153,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.try_alloc_zeroed_slice::<i32>(3)?.into_boxu();

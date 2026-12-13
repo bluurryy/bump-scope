@@ -152,7 +152,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # Examples
     ///
     /// ```
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::const_new();
     /// # _ = bump;
@@ -179,7 +179,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::Global;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::const_new_in(Global);
     /// # _ = bump;
@@ -204,7 +204,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # Examples
     /// ```
     /// # extern crate alloc;
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::new();
     /// # _ = bump;
@@ -234,7 +234,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::Global;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::new_in(Global);
     /// # _ = bump;
@@ -260,7 +260,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # Examples
     /// ```
     /// # extern crate alloc;
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::try_new()?;
     /// # _ = bump;
@@ -289,7 +289,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::Global;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::try_new_in(Global)?;
     /// # _ = bump;
@@ -321,7 +321,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// # Examples
     /// ```
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// // `Bump` with a 1 Mebibyte sized chunk
     /// let bump_1mib = Bump::with_size(1024 * 1024);
@@ -357,7 +357,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::Global;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// // `Bump` with a 1 Mebibyte sized chunk
     /// let bump_1mib = Bump::with_size_in(1024 * 1024, Global);
@@ -388,7 +388,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// # Examples
     /// ```
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// // `Bump` with a 1 Mebibyte sized chunk
     /// let bump_1mib = Bump::try_with_size(1024 * 1024)?;
@@ -423,7 +423,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::Global;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// // `Bump` with a 1 Mebibyte sized chunk
     /// let bump_1mib = Bump::try_with_size_in(1024 * 1024, Global)?;
@@ -448,7 +448,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use core::alloc::Layout;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::with_capacity(layout);
@@ -475,7 +475,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     /// # extern crate alloc;
     /// use alloc::alloc::{Layout, Global};
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::with_capacity_in(layout, Global);
@@ -500,7 +500,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     /// use core::alloc::Layout;
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::try_with_capacity(layout)?;
@@ -527,7 +527,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::{Layout, Global};
     ///
-    /// type Bump = bump_scope_core::Bump;
+    /// type Bump = bump_scope::Bump;
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::try_with_capacity_in(layout, Global)?;
@@ -594,7 +594,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// # extern crate alloc;
     /// use alloc::alloc::{Allocator, Layout};
     ///
-    /// use bump_scope_core::Bump;
+    /// use bump_scope::Bump;
     ///
     /// let mut scratch_allocator: Bump = Bump::new();
     /// let items = [1, 2, 3];
@@ -618,7 +618,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     /// # extern crate alloc;
     /// use alloc::alloc::{Allocator, Layout};
-    /// use bump_scope_core::Bump;
+    /// use bump_scope::Bump;
     ///
     /// let mut bump: Bump = Bump::with_size(512);
     ///
@@ -677,7 +677,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Basic usage:
     ///
     /// ```
-    /// use bump_scope_core::Bump;
+    /// use bump_scope::Bump;
     ///
     /// let mut scratch_allocator: Bump = Bump::new();
     /// let items = [1, 2, 3];
@@ -702,7 +702,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     /// # extern crate alloc;
     /// use alloc::alloc::{Allocator, Layout};
-    /// use bump_scope_core::Bump;
+    /// use bump_scope::Bump;
     ///
     /// let mut bump: Bump = Bump::with_size(512);
     ///
@@ -808,7 +808,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// ```
     /// # extern crate alloc;
     /// use alloc::alloc::{Allocator, Layout};
-    /// use bump_scope_core::Bump;
+    /// use bump_scope::Bump;
     ///
     /// let bump: Bump = Bump::new();
     ///

@@ -25,7 +25,7 @@ use crate::{
 /// ```
 /// # println!("this is actually tested in tests/test-behavior/src/bump_pool_doc.rs");
 /// # /*
-/// use bump_scope_core::{BumpPool, BumpAllocator};
+/// use bump_scope::{BumpPool, BumpAllocator};
 /// use rayon::prelude::{ParallelIterator, IntoParallelIterator};
 /// # if cfg!(miri) { return } // rayon violates strict-provenance :(
 ///
@@ -50,7 +50,7 @@ use crate::{
 ///
 /// Using `BumpPool` with [`std::thread::scope`]:
 /// ```
-/// use bump_scope_core::BumpPool;
+/// use bump_scope::BumpPool;
 ///
 /// let pool: BumpPool = BumpPool::new();
 /// let (sender, receiver) = std::sync::mpsc::sync_channel(10);

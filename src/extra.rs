@@ -103,8 +103,8 @@ pub fn box_init<T, A: Allocator>(boxed: Box<MaybeUninit<T>, A>, value: T) -> Box
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_move;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_move;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -155,8 +155,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_clone;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_clone;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -203,8 +203,8 @@ where
 /// # Examples
 ///
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_copy;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_copy;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -235,8 +235,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_fill;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_fill;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -278,8 +278,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_fill_with;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_fill_with;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -309,8 +309,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::boxed_slice_init_fill_iter;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::boxed_slice_init_fill_iter;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -452,8 +452,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::vec_append;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::vec_append;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -499,8 +499,8 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope_core::extra::vec_try_append;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra::vec_try_append;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///

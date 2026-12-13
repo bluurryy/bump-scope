@@ -52,13 +52,6 @@ dependencies = [
 name = "bump-scope"
 version = "3.0.0-dev"
 dependencies = [
- "bump-scope-core",
-]
-
-[[package]]
-name = "bump-scope-core"
-version = "0.0.0"
-dependencies = [
  "bytemuck",
  "zerocopy",
 ]

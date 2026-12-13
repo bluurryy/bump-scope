@@ -106,7 +106,7 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// use bump_scope_core::{Bump, config::{BumpConfig, BumpConfigBuilder}};
+    /// use bump_scope::{Bump, config::{BumpConfig, BumpConfigBuilder}};
     ///
     /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
     ///     .min_align(8)

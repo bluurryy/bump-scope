@@ -63,7 +63,7 @@ Entering and exiting scopes is virtually free. Allocating within a scope has no 
 
 You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 ```rust
-type Bump = bump_scope_core::Bump;
+type Bump = bump_scope::Bump;
 
 let bump = Bump::new();
 

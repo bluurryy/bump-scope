@@ -26,8 +26,8 @@ use crate::error_mode::panic_on_alloc;
 /// Mapping to a type with an equal alignment and size (no allocation):
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -41,8 +41,8 @@ use crate::error_mode::panic_on_alloc;
 ///
 /// Mapping to a type with a smaller alignment and size (no allocation, capacity may grow):
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -57,8 +57,8 @@ use crate::error_mode::panic_on_alloc;
 ///
 /// Mapping to a type with a higher alignment or size will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -88,8 +88,8 @@ where
 /// Mapping to a type with an equal alignment and size (no allocation):
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -104,8 +104,8 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size (no allocation, capacity may grow):
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -121,8 +121,8 @@ where
 ///
 /// Mapping to a type with a higher alignment or size will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -152,8 +152,8 @@ where
 /// Mapping to a type with an equal alignment and size:
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -167,8 +167,8 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -182,8 +182,8 @@ where
 ///
 /// Mapping to a type with a greater alignment will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -197,8 +197,8 @@ where
 ///
 /// Mapping to a type with a greater size will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -227,8 +227,8 @@ where
 /// Mapping to a type with an equal alignment and size:
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -243,8 +243,8 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -259,8 +259,8 @@ where
 ///
 /// Mapping to a type with a greater alignment will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///
@@ -275,8 +275,8 @@ where
 ///
 /// Mapping to a type with a greater size will allocate:
 /// ```
-/// use bump_scope_core::extra;
-/// type Bump = bump_scope_core::Bump;
+/// use bump_scope::extra;
+/// type Bump = bump_scope::Bump;
 ///
 /// let bump = Bump::new();
 ///

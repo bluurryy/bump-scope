@@ -66,7 +66,7 @@
 //!
 //! A bump allocator is great for *phase-oriented allocations* where you allocate objects in a loop and free them at the end of every iteration.
 //! ```
-//! use bump_scope_core::Bump;
+//! use bump_scope::Bump;
 //! let mut bump: Bump = Bump::new();
 //! # let mut first = true;
 //!
@@ -97,7 +97,7 @@
 //!
 //! You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 //! ```
-//! type Bump = bump_scope_core::Bump;
+//! type Bump = bump_scope::Bump;
 //!
 //! let bump = Bump::new();
 //!
@@ -123,7 +123,7 @@
 //! You can also use the unsafe [`checkpoint`] api
 //! to reset the bump pointer to a previous position.
 //! ```
-//! type Bump = bump_scope_core::Bump;
+//! type Bump = bump_scope::Bump;
 //!
 //! let bump = Bump::new();
 //! let checkpoint = bump.checkpoint();
@@ -141,7 +141,7 @@
 //! # Feature Flags
 //! <!-- feature documentation start -->
 //! - **`std`** *(enabled by default)* — Adds `BumpPool` and implementations of `std::io` traits.
-//! - **`alloc`** *(enabled by default)* — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
+//! - **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 //! - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
 //!   Turn this feature off to avoid allocation errors causing panics.
 //! - **`bytemuck`** — Adds `bytemuck` module with
@@ -265,6 +265,6 @@ pub use bump_pool::{BumpPool, BumpPoolGuard};
 
 /// The changelog.
 ///
-#[doc = include_str!("../../CHANGELOG.md")]
+#[doc = include_str!("../CHANGELOG.md")]
 #[expect(non_snake_case)]
 pub mod CHANGELOG {}

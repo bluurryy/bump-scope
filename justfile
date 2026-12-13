@@ -117,8 +117,7 @@ test:
 # Runs tests for the stable toolchain.
 [group('test')]
 test-stable:
-    cargo +stable test -p bump-scope-core -F alloc,panic-on-alloc
-    cargo +stable test --features bytemuck,zerocopy-08
+    cargo +stable test -F std,alloc,panic-on-alloc,bytemuck,zerocopy-08
     cargo +stable run --example limit_memory_usage
     cargo +stable run --example stack_or_static_memory
     cargo +stable run --example thread_local
@@ -129,7 +128,6 @@ test-stable:
 [arg("miri", long="miri", value="miri")]
 [group('test')]
 test-nightly miri="":
-    cargo +nightly {{ miri }} test --all-features -p bump-scope-core
     cargo +nightly {{ miri }} test --all-features
     cargo +nightly {{ miri }} run --example limit_memory_usage
     cargo +nightly {{ miri }} run --example stack_or_static_memory
@@ -207,8 +205,7 @@ update-bench-results:
 [group('doc')]
 doc *args:
     cargo +nightly fmt
-    cargo insert-docs feature-into-crate --all-features --allow-dirty --skip-doc-links=bump_scope,bump_scope_core --toolchain=nightly -p bump-scope-core
-    cargo insert-docs --all-features --allow-dirty --skip-doc-links=bump_scope,bump_scope_core --toolchain=nightly -p bump-scope
+    cargo insert-docs --all-features --allow-dirty --skip-doc-links=bump_scope --toolchain=nightly -p bump-scope
     nu -c "open src/lib.rs | str replace --regex '(?<=<!--msrv start-->).*(?=<!--msrv end-->)' (open Cargo.toml | get package.rust-version) | save -f src/lib.rs"
     @ just doc-rustdoc {{ args }}
 

@@ -6,7 +6,7 @@
 //! ```
 //! # extern crate alloc;
 //! use alloc::alloc::Global;
-//! use bump_scope_core::config::{BumpConfig, BumpConfigBuilder};
+//! use bump_scope::config::{BumpConfig, BumpConfigBuilder};
 //!
 //! const MY_CONFIG: BumpConfig = BumpConfigBuilder::new()
 //!     .min_align(8)
@@ -18,7 +18,7 @@
 //!     .default_initial_chunk_size(4096)
 //!     .build();
 //!
-//! type Bump = bump_scope_core::Bump<MY_CONFIG, Global>;
+//! type Bump = bump_scope::Bump<MY_CONFIG, Global>;
 //!
 //! let bump = Bump::new();
 //! assert_eq!(bump.stats().size(), 4096);
