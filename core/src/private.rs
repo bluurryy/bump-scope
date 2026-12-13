@@ -1,22 +1,25 @@
+#[cfg(feature = "alloc")]
 use core::{
     alloc::{AllocError, Allocator, Layout},
     ptr,
 };
 
+#[cfg(feature = "alloc")]
 use alloc::{boxed::Box, vec::Vec};
 
-use bump_scope_core::BumpAllocator as _;
-
+#[cfg(feature = "alloc")]
 use crate::{
     BumpAllocator,
-    owned_slice::{OwnedSlice, TakeOwnedSlice as _},
+    extra::{OwnedSlice, TakeOwnedSlice as _},
 };
 
-pub extern crate alloc;
 pub extern crate core;
 
+#[cfg(feature = "alloc")]
+pub extern crate alloc;
+
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_error;
+use crate::error_mode::panic_on_alloc;
 
 #[cold]
 #[cfg(feature = "panic-on-alloc")]
@@ -26,12 +29,14 @@ pub const fn capacity_overflow() -> ! {
 }
 
 #[cold]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
 #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
 pub const fn format_trait_error() -> ! {
     panic!("formatting trait implementation returned an error");
 }
 
+#[cfg(feature = "alloc")]
 pub fn box_try_new_in<T, A>(value: T, alloc: A) -> Result<Box<T, A>, AllocError>
 where
     A: Allocator,
@@ -46,6 +51,7 @@ where
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
 pub fn vec_from_elem_in<T, A>(value: T, count: usize, alloc: A) -> Vec<T, A>
 where
@@ -69,6 +75,7 @@ where
     }
 }
 
+#[cfg(feature = "alloc")]
 pub fn vec_try_from_elem_in<T, A>(value: T, count: usize, alloc: A) -> Result<Vec<T, A>, AllocError>
 where
     T: Clone,
@@ -83,6 +90,7 @@ where
 }
 
 /// See [`BumpAllocator::alloc_slice_move`]
+#[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
 pub fn vec_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Vec<T, A>
 where
@@ -94,7 +102,7 @@ where
 
         let len = owned_slice_ref.len();
         let src = owned_slice_ref.as_ptr();
-        let dst = panic_on_error(alloc.core().raw_alloc(Layout::for_value(owned_slice_ref)))
+        let dst = panic_on_alloc(alloc.raw_alloc(Layout::for_value(owned_slice_ref)))
             .as_ptr()
             .cast();
         ptr::copy_nonoverlapping(src, dst, len);
@@ -105,6 +113,7 @@ where
 }
 
 /// See [`BumpAllocator::try_alloc_slice_move`]
+#[cfg(feature = "alloc")]
 pub fn vec_try_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Result<Vec<T, A>, AllocError>
 where
     A: BumpAllocator,
@@ -115,7 +124,7 @@ where
 
         let len = owned_slice_ref.len();
         let src = owned_slice_ref.as_ptr();
-        let dst = alloc.core().raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
+        let dst = alloc.raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
         ptr::copy_nonoverlapping(src, dst, len);
 
         owned_slice.take_owned_slice();

@@ -3,3 +3,6 @@
 
 pub(crate) mod hint;
 pub(crate) mod non_null;
+
+#[cfg(feature = "alloc")]
+pub(crate) mod slice;

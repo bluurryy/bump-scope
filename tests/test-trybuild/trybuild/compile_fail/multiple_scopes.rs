@@ -1,4 +1,4 @@
-use bump_scope::{Bump, BumpAllocator, BumpScope};
+use bump_scope::{Bump, BumpScope};
 
 #[expect(unused_assignments)]
 fn multiple_scopes(bump: &mut Bump) {

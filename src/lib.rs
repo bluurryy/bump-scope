@@ -5,11 +5,6 @@
 // Especially `BoxU` methods, vectors, strings, `polyfill` and `tests/from_std` are based on code from the standard library.
 
 #![no_std]
-#![cfg_attr(
-    feature = "nightly",
-    feature(clone_to_uninit, ptr_metadata, allocator_ext, doc_notable_trait, const_trait_impl, doc_cfg)
-)]
-#![cfg_attr(all(feature = "nightly", feature = "panic-on-alloc"), feature(vec_repeat))]
 #![cfg_attr(all(feature = "nightly", test, doc), feature(offset_of_enum))]
 #![warn(
     clippy::pedantic,
@@ -30,7 +25,6 @@
     rustdoc::missing_crate_level_docs
 )]
 #![deny(unconditional_recursion)]
-#![expect(clippy::inline_always)]
 #![allow(
     clippy::wildcard_imports, // `expect` is broken for this lint
     clippy::collapsible_else_if, // this is not `expect` because nightly as of 2025-12-28 doesn't warn about this for some reason
@@ -83,24 +77,22 @@
 //!
 //! - Implements `core`'s `Allocator` and takes an `Allocator`.
 //! - Supports [scopes and checkpoints](#scopes-and-checkpoints).
-//! - Has helper methods in [`BumpAllocator`] for safely allocating values, slices, strings, collecting iterators, formatting, etc.
+//! - Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, etc.
 //! - Very fast, see [benches].
 //! - Provides configuration options to let you optimize the bump allocator for your application.
-//! - Supports parallel bump allocation with a [`BumpPool`].
-//! - [bump-scope-core] provides a more stable api but has none of the helper methods
+//! - Supports parallel bump allocation with [`BumpPool`].
 //!
 //! # Scopes and Checkpoints
 //!
 //! You can create scopes to make allocations that live only for a part of its parent scope.
 //! Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 //!
-//! You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
+//! You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 //! ```
-//! use bump_scope::{Bump, BumpAllocator};
+//! type Bump = bump_scope_core::Bump;
 //!
-//! let bump: Bump = Bump::new();
+//! let bump = Bump::new();
 //!
-//! // or you can use scope guards
 //! {
 //!     let bump = bump.begin_scope();
 //!     let hello = bump.alloc_str("hello").into_ref();
@@ -120,12 +112,12 @@
 //!
 //! assert_eq!(bump.allocated(), 0);
 //! ```
-//! You can also use the unsafe [`checkpoint`](Bump::checkpoint) api
+//! You can also use the unsafe [`checkpoint`] api
 //! to reset the bump pointer to a previous position.
 //! ```
-//! use bump_scope::{Bump, BumpAllocator};
+//! type Bump = bump_scope::Bump;
 //!
-//! let bump: Bump = Bump::new();
+//! let bump = Bump::new();
 //! let checkpoint = bump.checkpoint();
 //!
 //! {
@@ -141,6 +133,7 @@
 //! # Feature Flags
 //! <!-- feature documentation start -->
 //! - **`std`** *(enabled by default)* — Adds `BumpPool` and implementations of `std::io` traits.
+//! - **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 //! - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
 //!   Turn this feature off to avoid allocation errors causing panics.
 //! - **`bytemuck`** — Adds `bytemuck` module with
@@ -167,77 +160,19 @@
 //! Check out the [Arenas] post by jdonszelmann.
 //!
 //! [benches]: https://github.com/bluurryy/bump-scope/tree/main/benches
-//! [`new`]: Bump::new
 //! [`Allocator`]: core::alloc::Allocator
-//! [`with_size`]: Bump::with_size
-//! [`with_capacity`]: Bump::with_capacity
+//! [`claim`]: BumpScope::claim
+//! [`checkpoint`]: BumpScope::checkpoint
 //! [`begin_scope`]: BumpScope::begin_scope
 //! [`mut_begin_scope`]: BumpScope::mut_begin_scope
-//! [`claim`]: crate::BumpScope::claim
 //! [Arenas]: https://donsz.nl/blog/arenas
-//! [bump-scope-core]: bump_scope_core
+//! [bump-scope]: https://docs.rs/bump-scope
 //! <!-- crate documentation rest end -->
 
-#[cfg(any(feature = "std", test))]
-extern crate std;
-
+#[cfg(doc)]
 extern crate alloc;
 
-mod bump;
-mod bump_allocation;
-mod bump_claim_guard;
-#[cfg(feature = "std")]
-mod bump_pool;
-mod bump_scope;
-mod bump_scope_guard;
-mod bytemuck_and_zerocopy;
-mod containers;
-mod destructure;
-mod error_mode;
-pub mod extra;
-mod global_or_system;
-mod macros;
-mod no_drop;
-mod owned_slice;
-mod polyfill;
-/// This is not part of the public api. This module is semver-exempt!
-#[doc(hidden)]
-pub mod private;
-#[cfg(test)]
-mod tests;
-mod traits;
-mod unmanaged;
-mod util;
-
-pub use bump_scope_core::{self, Checkpoint, config, stats};
-
-pub use bump::Bump;
-pub use bump_allocation::BumpAllocation;
-pub use bump_claim_guard::BumpClaimGuard;
-#[cfg(feature = "std")]
-pub use bump_pool::{BumpPool, BumpPoolGuard};
-pub use bump_scope::BumpScope;
-pub use bump_scope_guard::BumpScopeGuard;
-pub use no_drop::NoDrop;
-pub use traits::{
-    AsBumpScope, BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged,
-    MutBumpAllocator, MutBumpAllocatorScope,
-};
-pub use unmanaged::Unmanaged;
-
-#[cfg(feature = "bytemuck")]
-pub use bytemuck_and_zerocopy::bytemuck;
-
-#[cfg(feature = "zerocopy-08")]
-pub use bytemuck_and_zerocopy::zerocopy_08;
-
-/// A `Box` without an allocator, alias for <code>Box<T, [Unmanaged]<'a>></code>.
-pub type BoxU<'a, T> = Box<T, Unmanaged<'a>>;
-
-/// A `Vec` without an allocator, alias for <code>Vec<T, [Unmanaged]<'a>></code>.
-pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
-
-use alloc::{boxed::Box, vec::Vec};
+pub use bump_scope_core::*;
 
 /// The changelog.
 ///

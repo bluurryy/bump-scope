@@ -7,15 +7,13 @@ use core::{
 
 use alloc::{boxed::Box, vec::Vec};
 
-use bump_scope_core::BumpAllocator as _;
-
-use crate::{error_mode::ErrorMode, extra::imp_vec_extend, traits::BumpAllocatorPrivate, util::SizedTypeProperties};
+use crate::{BumpAllocator, error_mode::ErrorMode, extra::imp_vec_extend, util::SizedTypeProperties};
 
 // The vector is wrapped in a `ManuallyDrop` since we don't want the vector to try to deallocate
 // since we didn't allocate anything in the first place.
-pub(crate) struct MutBumpVec<'a, T, A: BumpAllocatorPrivate>(ManuallyDrop<Vec<T, AllocatorWrapper<'a, A>>>);
+pub(crate) struct MutBumpVec<'a, T, A: BumpAllocator>(ManuallyDrop<Vec<T, AllocatorWrapper<'a, A>>>);
 
-impl<'a, T, A: BumpAllocatorPrivate> MutBumpVec<'a, T, A> {
+impl<'a, T, A: BumpAllocator> MutBumpVec<'a, T, A> {
     pub(crate) fn new<E>(min_cap: usize, alloc: &'a mut A) -> Result<Self, E>
     where
         E: ErrorMode,
@@ -26,7 +24,7 @@ impl<'a, T, A: BumpAllocatorPrivate> MutBumpVec<'a, T, A> {
             return Ok(Self(ManuallyDrop::new(Vec::new_in(alloc))));
         }
 
-        let slice = alloc.0.core().raw_prepare_slice::<E, T>(min_cap)?;
+        let slice = alloc.0.raw_prepare_slice::<E, T>(min_cap)?;
         let cap = slice.len();
         let ptr = slice.as_ptr().cast::<T>();
         let vec = unsafe { Vec::from_raw_parts_in(ptr, 0, cap, alloc) };
@@ -59,7 +57,7 @@ impl<'a, T, A: BumpAllocatorPrivate> MutBumpVec<'a, T, A> {
         unsafe {
             let vec = ManuallyDrop::take(&mut self.0);
             let (ptr, len, cap, AllocatorWrapper(alloc)) = Vec::into_raw_parts_with_allocator(vec);
-            let slice = alloc.core().raw_commit_slice(NonNull::new_unchecked(ptr), len, cap);
+            let slice = alloc.raw_commit_slice(NonNull::new_unchecked(ptr), len, cap);
             Box::from_raw_in(slice.as_ptr(), alloc)
         }
     }
@@ -102,7 +100,7 @@ impl<'a, T, A: BumpAllocatorPrivate> MutBumpVec<'a, T, A> {
     }
 }
 
-impl<T, A: BumpAllocatorPrivate> Drop for MutBumpVec<'_, T, A> {
+impl<T, A: BumpAllocator> Drop for MutBumpVec<'_, T, A> {
     fn drop(&mut self) {
         let len = self.0.len();
         let ptr = self.0.as_mut_ptr();
@@ -112,7 +110,7 @@ impl<T, A: BumpAllocatorPrivate> Drop for MutBumpVec<'_, T, A> {
 
 struct AllocatorWrapper<'a, A>(&'a A);
 
-unsafe impl<A: BumpAllocatorPrivate> Allocator for AllocatorWrapper<'_, A> {
+unsafe impl<A: BumpAllocator> Allocator for AllocatorWrapper<'_, A> {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         self.0.allocate(layout)
     }

@@ -16,6 +16,7 @@ use crate::{
 /// Returned from [`BumpScope::claim`].
 #[repr(C)] // we put the hot field at the start
 #[must_use]
+#[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct BumpClaimGuard<'b, 'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     claimant: BumpScope<'a, C, A>,
     original: &'b BumpScope<'a, C, A>,

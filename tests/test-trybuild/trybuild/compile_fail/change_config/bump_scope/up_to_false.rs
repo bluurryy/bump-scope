@@ -1,5 +1,5 @@
 use bump_scope::{
-    Bump, BumpAllocator, BumpScope,
+    Bump, BumpScope,
     config::{BumpConfig, BumpConfigBuilder},
 };
 

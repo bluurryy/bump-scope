@@ -20,10 +20,7 @@ mod create_bump_by_library {
         ($min_align:literal, $upwards:literal) => {
             use ::std::{alloc::Layout, ptr::NonNull};
 
-            use ::bump_scope::{
-                BumpAllocator as _,
-                config::{BumpConfig, BumpConfigBuilder},
-            };
+            use ::bump_scope::config::{BumpConfig, BumpConfigBuilder};
 
             const C: BumpConfig = BumpConfigBuilder::new()
                 .upwards($upwards)

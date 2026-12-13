@@ -1,4 +1,4 @@
-use bump_scope::{Bump, BumpAllocator as _};
+use bump_scope::Bump;
 
 fn main() {
     let bump = Bump::<0>::new();

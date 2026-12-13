@@ -1,13 +1,17 @@
+#[cfg(feature = "nightly")]
 use std::mem::forget;
 
+#[cfg(feature = "nightly")]
 use bump_scope::Bump;
 
-use crate::common::{allocate_another_chunk, up_and_down};
+use crate::common::up_and_down;
 
 up_and_down! {
+    #[cfg(feature = "nightly")]
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
+    #[cfg(feature = "nightly")]
     fn test_reset() {
         let bump: Bump<C> = Bump::new();
 
@@ -47,6 +51,7 @@ up_and_down! {
     }
 
     #[test]
+    #[cfg(feature = "nightly")]
     fn test_reset_mut() {
         let mut bump: Bump<C> = Bump::new();
 
@@ -86,6 +91,7 @@ up_and_down! {
     }
 
     #[test]
+    #[cfg(feature = "nightly")]
     fn test_drop() {
         let bump: Bump<C> = Bump::new();
 
@@ -119,6 +125,7 @@ up_and_down! {
     }
 
     #[test]
+    #[cfg(feature = "nightly")]
     fn test_drop_mut() {
         let mut bump: Bump<C> = Bump::new();
 

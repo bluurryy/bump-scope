@@ -9,7 +9,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use bump_scope::{BumpAllocator as _, config::DEFAULT_BUMP_CONFIG};
+use bump_scope::config::DEFAULT_BUMP_CONFIG;
 
 #[repr(C, align(16))]
 struct StaticAllocator<const SIZE: usize> {

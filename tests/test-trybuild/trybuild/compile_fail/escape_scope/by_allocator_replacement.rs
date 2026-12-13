@@ -1,4 +1,4 @@
-use bump_scope::{Bump, BumpAllocator, Unmanaged, extra::box_replace_allocator};
+use bump_scope::{Bump, Unmanaged, extra::box_replace_allocator};
 
 #[expect(unused_variables, unused_assignments)]
 fn escape_by_allocator_replacement(bump: &mut Bump) {

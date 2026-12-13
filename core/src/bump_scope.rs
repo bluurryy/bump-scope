@@ -2,6 +2,7 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     fmt,
     marker::PhantomData,
+    panic::{RefUnwindSafe, UnwindSafe},
     ptr::NonNull,
 };
 
@@ -17,15 +18,21 @@ use crate::{
 
 /// A bump allocation scope.
 ///
-/// [`Bump`] and [`BumpScopeGuard`] dereference to this type.
+/// A `BumpScope`'s allocations are live for `'a`, which is the lifetime of its associated [`BumpScopeGuard`], [`BumpClaimGuard`], [`BumpPoolGuard`] or [`Bump`].
 ///
-/// [`Bump`]: crate::Bump
 /// [`BumpScopeGuard`]: crate::BumpScopeGuard
+/// [`BumpClaimGuard`]: crate::BumpClaimGuard
+/// [`BumpPoolGuard`]: crate::BumpPoolGuard
+/// [`Bump`]: crate::Bump
 #[repr(transparent)]
+#[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct BumpScope<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A = Global> {
     raw: RawBump<C, A>,
     marker: PhantomData<&'a ()>,
 }
+
+impl<const C: BumpConfig, A: Allocator + UnwindSafe + RefUnwindSafe> UnwindSafe for BumpScope<'_, C, A> {}
+impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for BumpScope<'_, C, A> {}
 
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -58,6 +65,11 @@ impl<'a, const C: BumpConfig, A> BumpScope<'a, C, A> {
     }
 
     pub(crate) unsafe fn change_lifetime<'new_a>(&self) -> &BumpScope<'new_a, C, A> {
+        unsafe { transmute_ref(self) }
+    }
+
+    #[cfg(feature = "std")]
+    pub(crate) unsafe fn ref_change_lifetime<'new_a>(&self) -> &BumpScope<'new_a, C, A> {
         unsafe { transmute_ref(self) }
     }
 

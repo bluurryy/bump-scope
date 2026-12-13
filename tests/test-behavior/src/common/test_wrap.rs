@@ -43,6 +43,7 @@ impl<T> Drop for TestWrap<T> {
 }
 
 impl<T> TestWrap<T> {
+    #[cfg_attr(not(feature = "nightly"), expect(unused))]
     pub(crate) fn peel_slice(this: &[TestWrap<T>]) -> &[T] {
         unsafe { &*(ptr::from_ref(this) as *const [T]) }
     }
@@ -82,6 +83,7 @@ impl TestZstExpect {
         self
     }
 
+    #[cfg_attr(not(feature = "nightly"), expect(unused))]
     pub(crate) fn clones(mut self, amount: usize) -> Self {
         self.clones = amount;
         self

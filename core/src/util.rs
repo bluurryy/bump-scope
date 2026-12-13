@@ -1,5 +1,8 @@
 use core::{any::type_name, mem::ManuallyDrop, num::NonZeroUsize, ptr};
 
+#[cfg(feature = "alloc")]
+use core::alloc::Layout;
+
 use crate::config::{BumpConfig, config};
 
 #[inline(always)]
@@ -75,6 +78,12 @@ pub(crate) fn bump_down(addr: NonZeroUsize, size: usize, align: usize) -> usize 
 pub(crate) trait SizedTypeProperties: Sized {
     const SIZE: usize = size_of::<Self>();
     const ALIGN: usize = align_of::<Self>();
+
+    #[cfg(feature = "alloc")]
+    const LAYOUT: Layout = Layout::new::<Self>();
+
+    #[cfg(feature = "alloc")]
+    const IS_ZST: bool = size_of::<Self>() == 0;
 }
 
 impl<T> SizedTypeProperties for T {}
@@ -95,5 +104,16 @@ pub(crate) fn align_pos(up: bool, min_align: usize, pos: usize) -> usize {
         // `MIN_ALIGN <= MIN_CHUNK_ALIGN` will never pass the chunk start
         // and stay non-zero.
         down_align_usize(pos, min_align)
+    }
+}
+
+#[inline(always)]
+#[cfg(feature = "alloc")]
+pub(crate) unsafe fn ptr_result<T, E>(ptr: *mut Result<T, E>) -> Result<*mut T, *mut E> {
+    unsafe {
+        match &mut *ptr {
+            Ok(ok) => Ok(ok),
+            Err(err) => Err(err),
+        }
     }
 }

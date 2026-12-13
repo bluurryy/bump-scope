@@ -8,7 +8,7 @@ use std::{
 
 use arbitrary::{Arbitrary, Unstructured};
 use bump_scope::{
-    Bump, BumpAllocator,
+    Bump,
     config::{BumpConfig, BumpConfigBuilder},
 };
 use log::debug;

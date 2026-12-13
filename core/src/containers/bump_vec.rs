@@ -12,19 +12,17 @@ use core::{
 
 use alloc::{boxed::Box, vec::Vec};
 
-use bump_scope_core::BumpAllocator as _;
-
 use crate::{
+    BumpAllocator,
     error_mode::ErrorMode,
     extra::{imp_vec_extend, imp_vec_into_boxed_slice_without_shrink},
-    traits::BumpAllocatorPrivate,
     util::SizedTypeProperties,
 };
 
 #[repr(transparent)]
 pub(crate) struct BumpVec<T, A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     vec: Vec<T, A>,
@@ -33,7 +31,7 @@ where
 
 impl<T, A, E> BumpVec<T, A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     #[inline]
@@ -80,7 +78,7 @@ where
 
             if !T::IS_ZST
                 && len < cap
-                && let Some(new_ptr) = alloc.core().raw_shrink_slice(NonNull::new_unchecked(ptr), cap, len)
+                && let Some(new_ptr) = alloc.raw_shrink_slice(NonNull::new_unchecked(ptr), cap, len)
             {
                 ptr = new_ptr.as_ptr();
                 cap = len;
@@ -93,7 +91,7 @@ where
 
 impl<T, A, E> Deref for BumpVec<T, A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     type Target = Vec<T, A>;
@@ -105,7 +103,7 @@ where
 
 impl<T, A, E> DerefMut for BumpVec<T, A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     fn deref_mut(&mut self) -> &mut Self::Target {

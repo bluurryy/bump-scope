@@ -1,4 +1,4 @@
-use bump_scope::{Bump, BumpAllocator};
+use bump_scope::Bump;
 
 #[expect(unused_assignments)]
 fn escape_closure(bump: &Bump) {

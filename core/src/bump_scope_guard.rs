@@ -18,6 +18,7 @@ use crate::{
 /// [`BumpScope::begin_scope`]: crate::BumpScope::begin_scope
 #[repr(C)] // we put the hot field at the start
 #[must_use]
+#[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct BumpScopeGuard<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     scope: RawBump<C, A>,
     parent: &'a RawBump<C, A>,
@@ -105,27 +106,19 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     ///
     /// # Examples
     /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Global, Allocator, Layout, AllocError};
-    ///
-    /// use bump_scope_core::{
-    ///     BumpAllocator,
-    ///     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
-    /// };
-    ///
-    /// type Bump = bump_scope_core::Bump;
+    /// use bump_scope_core::{Bump, config::{BumpConfig, BumpConfigBuilder}};
     ///
     /// const CONFIG_MIN_ALIGN_8: BumpConfig = BumpConfigBuilder::new()
     ///     .min_align(8)
     ///     .build();
     ///
-    /// let mut bump = Bump::new();
+    /// let mut bump: Bump = Bump::new();
     ///
     /// // bump starts off by being aligned to 16
     /// assert!(bump.stats().bump_position().unwrap().addr().get() % 16 == 0);
     ///
     /// // allocate one byte
-    /// bump.allocate(Layout::new::<u8>()).unwrap();
+    /// bump.alloc(1u8).into_ref();
     ///
     /// // now the bump is only aligned to 1
     /// // (if our `MIN_ALIGN` was higher, it would be that)
@@ -139,13 +132,13 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
     ///
     ///     // allocating a value with its size being a multiple of 8 will no longer have
     ///     // to align the bump pointer before allocation
-    ///     bump.allocate(Layout::new::<u64>()).unwrap();
+    ///     bump.alloc(1u64).into_ref();
     ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
     ///     assert_eq!(bump.allocated(), 16);
     ///
     ///     // allocating a value smaller than the minimum alignment must align the bump pointer
     ///     // after the allocation, resulting in some wasted space
-    ///     bump.allocate(Layout::new::<u8>()).unwrap();
+    ///     bump.alloc(1u8).into_ref();
     ///     assert!(bump.stats().bump_position().unwrap().addr().get() % 8 == 0);
     ///     assert_eq!(bump.allocated(), 24);
     /// });

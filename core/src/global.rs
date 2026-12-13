@@ -14,7 +14,7 @@ cfg_select! {
         pub(crate) struct GlobalStub;
 
         unsafe impl Allocator for GlobalStub {
-            fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, core::alloc::AllocError> {
+            fn allocate(&self, _: Layout) -> Result<NonNull<[u8]>, core::alloc::AllocError> {
                 unimplemented!(
                     "this `Global` type is just a placeholder since the \"alloc\" feature of `bump-scope-core` is not active"
                 )

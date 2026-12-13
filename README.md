@@ -51,24 +51,22 @@ The introduction of scopes makes this bump allocator also great for temporary al
 
 - Implements `core`'s `Allocator` and takes an `Allocator`.
 - Supports [scopes and checkpoints](#scopes-and-checkpoints).
-- Has helper methods in `BumpAllocator` for safely allocating values, slices, strings, collecting iterators, formatting, etc.
+- Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, etc.
 - Very fast, see [benches].
 - Provides configuration options to let you optimize the bump allocator for your application.
-- Supports parallel bump allocation with a `BumpPool`.
-- [bump-scope-core] provides a more stable api but has none of the helper methods
+- Supports parallel bump allocation with `BumpPool`.
 
 ## Scopes and Checkpoints
 
 You can create scopes to make allocations that live only for a part of its parent scope.
 Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 
-You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
+You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
 ```rust
-use bump_scope::{Bump, BumpAllocator};
+type Bump = bump_scope_core::Bump;
 
-let bump: Bump = Bump::new();
+let bump = Bump::new();
 
-// or you can use scope guards
 {
     let bump = bump.begin_scope();
     let hello = bump.alloc_str("hello").into_ref();
@@ -88,12 +86,12 @@ let bump: Bump = Bump::new();
 
 assert_eq!(bump.allocated(), 0);
 ```
-You can also use the unsafe `checkpoint` api
+You can also use the unsafe [`checkpoint`] api
 to reset the bump pointer to a previous position.
 ```rust
-use bump_scope::{Bump, BumpAllocator};
+type Bump = bump_scope::Bump;
 
-let bump: Bump = Bump::new();
+let bump = Bump::new();
 let checkpoint = bump.checkpoint();
 
 {
@@ -108,6 +106,7 @@ assert_eq!(bump.allocated(), 0);
 ## Feature Flags
 <!-- feature documentation start -->
 - **`std`** *(enabled by default)* — Adds `BumpPool` and implementations of `std::io` traits.
+- **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
   Turn this feature off to avoid allocation errors causing panics.
 - **`bytemuck`** — Adds `bytemuck` module with
@@ -137,6 +136,8 @@ Check out the [Arenas] post by jdonszelmann.
 [benches]: https://github.com/bluurryy/bump-scope/tree/main/benches
 [`Allocator`]: https://doc.rust-lang.org/core/alloc/trait.Allocator.html
 [Arenas]: https://donsz.nl/blog/arenas
+[bump-scope]: https://docs.rs/bump-scope
+[`alloc::alloc::handle_alloc_error`]: https://doc.rust-lang.org/alloc/alloc/fn.handle_alloc_error.html
 <!-- crate documentation rest end -->
 
 ## Contributing

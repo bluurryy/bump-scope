@@ -8,7 +8,7 @@ use std::{
     vec::Vec,
 };
 
-use bump_scope::{Bump, BumpAllocator as _};
+use bump_scope::Bump;
 
 #[test]
 fn test_slice() {

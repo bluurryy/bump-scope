@@ -2,7 +2,7 @@
 
 use std::{string::ToString, vec::Vec};
 
-use bump_scope::{Bump, BumpAllocator as _, extra};
+use bump_scope::{Bump, extra};
 
 use crate::common::TestWrap;
 

@@ -2,7 +2,7 @@ error[E0080]: evaluation panicked: can't change `const_constructible` using `mut
  --> $RUST/core/src/panic.rs
   |
   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::bump_scope_core::raw_bump::RawBump::<185531151349166460822651694835692470272, std::alloc::Global>::assert_valid_mut_change_config::<190848063332306124314266923076813848576>::{constant#2}` failed here
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope_core::raw_bump::RawBump::<185531151349166460822651694835692470272, std::alloc::Global>::assert_valid_mut_change_config::<190848063332306124314266923076813848576>::{constant#2}` failed here
   |
  ::: $WORKSPACE/core/src/raw_bump.rs
   |

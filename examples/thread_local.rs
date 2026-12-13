@@ -1,6 +1,6 @@
 #![cfg(feature = "std")]
 
-use bump_scope::{Bump, BumpAllocator as _};
+use bump_scope::Bump;
 
 thread_local! {
     static BUMP: Bump = const { Bump::const_new() };

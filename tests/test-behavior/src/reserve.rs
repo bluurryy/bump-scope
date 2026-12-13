@@ -1,7 +1,7 @@
 use std::alloc::{Allocator, Layout};
 
 use bump_scope::{
-    Bump, BumpAllocator as _,
+    Bump,
     config::{BumpConfig, BumpConfigBuilder},
 };
 

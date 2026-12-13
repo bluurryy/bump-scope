@@ -19,7 +19,7 @@ macro_rules! make {
 
             use crate::{
                 BumpAllocation,
-                traits::{BumpAllocator},
+                BumpAllocator,
             };
 
             /// Initializes a boxed `MaybeUninit` by filling it with zeroes.
@@ -27,9 +27,10 @@ macro_rules! make {
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope::{Bump, BumpAllocator, ", stringify!($mod), "::box_zero_init};")]
+            #[doc = concat!("use bump_scope_core::", stringify!($mod), "::box_zero_init;")]
+            /// type Bump = bump_scope_core::Bump;
             ///
-            /// let bump: Bump = Bump::new();
+            /// let bump = Bump::new();
             ///
             /// let uninit = bump.alloc_uninit::<i32>().into_boxu();
             /// let init = box_zero_init(uninit);
@@ -52,9 +53,10 @@ macro_rules! make {
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope::{Bump, BumpAllocator, ", stringify!($mod), "::box_zero_init_slice};")]
+            #[doc = concat!("use bump_scope_core::", stringify!($mod), "::box_zero_init_slice;")]
+            /// type Bump = bump_scope_core::Bump;
             ///
-            /// let bump: Bump = Bump::new();
+            /// let bump = Bump::new();
             ///
             /// let uninit = bump.alloc_uninit_slice::<i32>(10).into_boxu();
             /// let init = box_zero_init_slice(uninit);
@@ -85,7 +87,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.alloc_zeroed::<i32>().into_boxu();
@@ -107,7 +109,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.try_alloc_zeroed::<i32>()?.into_boxu();
@@ -129,7 +131,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.alloc_zeroed_slice::<i32>(3).into_boxu();
@@ -151,7 +153,7 @@ macro_rules! make {
                 ///
                 /// # Examples
                 /// ```
-                #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                #[doc = concat!("use bump_scope_core::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.try_alloc_zeroed_slice::<i32>(3)?.into_boxu();

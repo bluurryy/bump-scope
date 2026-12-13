@@ -1,3 +1,4 @@
+use core::ptr::NonNull;
 use std::{
     alloc::{AllocError, Allocator, Layout},
     mem::ManuallyDrop,
@@ -7,9 +8,12 @@ use std::{
 };
 
 use alloc::alloc::Global;
-use bump_scope_core::config::{BumpConfig, DEFAULT_BUMP_CONFIG};
 
-use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuard};
+use crate::{
+    Bump, BumpAllocator, BumpScope,
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG},
+    raw_bump::RawBump,
+};
 
 /// A pool of bump allocators.
 ///
@@ -21,7 +25,7 @@ use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuard};
 /// ```
 /// # println!("this is actually tested in tests/test-behavior/src/bump_pool_doc.rs");
 /// # /*
-/// use bump_scope::{BumpPool, BumpAllocator};
+/// use bump_scope_core::{BumpPool, BumpAllocator};
 /// use rayon::prelude::{ParallelIterator, IntoParallelIterator};
 /// # if cfg!(miri) { return } // rayon violates strict-provenance :(
 ///
@@ -46,7 +50,7 @@ use crate::{AsBumpScope as _, Bump, BumpAllocator, BumpScope, BumpScopeGuard};
 ///
 /// Using `BumpPool` with [`std::thread::scope`]:
 /// ```
-/// use bump_scope::{BumpPool, BumpAllocator};
+/// use bump_scope_core::BumpPool;
 ///
 /// let pool: BumpPool = BumpPool::new();
 /// let (sender, receiver) = std::sync::mpsc::sync_channel(10);
@@ -260,6 +264,16 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpPoolGuard<'a, C, A> {
     pub fn pool(&self) -> &'a BumpPool<C, A> {
         self.pool
     }
+
+    #[inline(always)]
+    pub(crate) fn raw(&self) -> &RawBump<C, A> {
+        self.bump.raw()
+    }
+
+    #[inline(always)]
+    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
+        self.bump.raw_mut()
+    }
 }
 
 impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
@@ -267,7 +281,7 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
 
     #[inline(always)]
     fn deref(&self) -> &Self::Target {
-        let scope = self.bump.as_bump_scope();
+        let scope = self.bump.as_scope();
 
         // SAFETY: We return allocations for the lifetime of the pool reference
         // instead of `bump`s own lifetime. This is fine because `BumpPool` and
@@ -281,7 +295,7 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
         // - `mem::forget(bump_pool_guard)` will not return the `Bump` to its pool,
         //   however the `Bump` won't be dropped either, so its allocations will
         //   live for `'static` which is compatible with `'a`.
-        unsafe { scope.ref_change_alloc_lifetime() }
+        unsafe { scope.ref_change_lifetime() }
     }
 }
 
@@ -292,18 +306,44 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpPoolGuard<'_, C, A> {
     }
 }
 
-impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A> {
-    /// See [`BumpScope::mut_begin_scope`].
+unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpPoolGuard<'_, C, A> {
     #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, C, A> {
-        self.bump.mut_begin_scope()
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.bump.allocate(layout)
     }
 
-    /// See [`BumpScope::mut_try_begin_scope`].
     #[inline(always)]
-    #[expect(clippy::missing_errors_doc, reason = "forwarding")]
-    pub fn mut_try_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, C, A>, AllocError> {
-        self.bump.mut_try_begin_scope()
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { self.bump.deallocate(ptr, layout) };
     }
+
+    #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        self.bump.allocate_zeroed(layout)
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.bump.grow(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.bump.grow_zeroed(ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { self.bump.shrink(ptr, old_layout, new_layout) }
+    }
+}
+
+crate::bump_allocator::impl_traits! {
+    impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A>;
+    impl<'a, const C: BumpConfig, A: Allocator> BumpPoolGuard<'a, C, A>;
 }

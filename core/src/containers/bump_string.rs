@@ -8,14 +8,13 @@ use core::{ffi::CStr, fmt};
 use alloc::boxed::Box;
 
 use crate::{
-    bump_allocation::IntoRef, containers::BumpVec, error_mode::ErrorMode, extra::box_from_utf8_unchecked,
-    traits::BumpAllocatorPrivate,
+    BumpAllocator, bump_allocation::IntoRef, containers::BumpVec, error_mode::ErrorMode, extra::box_from_utf8_unchecked,
 };
 
 #[repr(transparent)]
 pub(crate) struct BumpString<A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     vec: BumpVec<u8, A, E>,
@@ -23,7 +22,7 @@ where
 
 impl<A, E> BumpString<A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     #[inline]
@@ -74,7 +73,7 @@ where
 
 impl<A, E> fmt::Write for BumpString<A, E>
 where
-    A: BumpAllocatorPrivate,
+    A: BumpAllocator,
     E: ErrorMode,
 {
     #[inline(always)]

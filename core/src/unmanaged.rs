@@ -4,7 +4,7 @@ use core::{
     ptr::NonNull,
 };
 
-#[cfg(feature = "nightly")]
+#[cfg(all(feature = "alloc", feature = "nightly"))]
 use alloc::alloc::AllocatorNightly;
 
 /// A zero sized dummy allocator.
@@ -61,5 +61,5 @@ unsafe impl Allocator for Unmanaged<'_> {
     }
 }
 
-#[cfg(feature = "nightly")]
+#[cfg(all(feature = "alloc", feature = "nightly"))]
 impl AllocatorNightly for Unmanaged<'_> {}

@@ -1,7 +1,7 @@
 #![expect(clippy::similar_names)]
 
 use bump_scope::{
-    Bump, BumpAllocator as _,
+    Bump,
     extra::{self, boxed_slice_split_off, boxed_str_split_off, vec_append, vec_split_off},
 };
 

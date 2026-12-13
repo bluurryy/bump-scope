@@ -9,7 +9,7 @@ use std::{
 };
 
 use bump_scope::{
-    BoxU, Bump, BumpAllocator as _, VecU,
+    BoxU, Bump, VecU,
     extra::{OwnedSlice, TakeOwnedSlice, vec_append},
 };
 

@@ -3,8 +3,8 @@
     just --list
 
 stable:
-    cargo +stable test
+    RUSTFLAGS="-Dwarnings" cargo +stable test
 
 [arg("miri", long="miri", value="miri")]
 nightly miri="":
-    cargo +nightly {{ miri }} test -F nightly
+    RUSTFLAGS="-Dwarnings" cargo +nightly {{ miri }} test -F nightly

@@ -31,7 +31,7 @@ use crate::{
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, extra::vec_split_off};
+/// use bump_scope_core::{Bump, extra::vec_split_off};
 /// let bump: Bump = Bump::new();
 ///
 /// let mut vec = Vec::new_in(&bump);
@@ -170,8 +170,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_split_off};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_split_off;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let mut slice = bump.alloc_slice_copy(&[1, 2, 3, 4, 5, 6, 7, 8]).into_boxu();
 ///
@@ -283,8 +285,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_str_split_off};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_str_split_off;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let mut string = bump.alloc_str("foobarbazqux").into_boxu();
 ///

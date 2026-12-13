@@ -15,7 +15,7 @@ use crate::{
 };
 
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_error;
+use crate::error_mode::panic_on_alloc;
 
 /// Maps the elements of a vector, reusing the allocation if possible.
 ///
@@ -26,7 +26,8 @@ use crate::error_mode::panic_on_error;
 /// Mapping to a type with an equal alignment and size (no allocation):
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -40,7 +41,8 @@ use crate::error_mode::panic_on_error;
 ///
 /// Mapping to a type with a smaller alignment and size (no allocation, capacity may grow):
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -55,7 +57,8 @@ use crate::error_mode::panic_on_error;
 ///
 /// Mapping to a type with a higher alignment or size will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -73,7 +76,7 @@ pub fn vec_map<T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Vec<U, A>
 where
     A: BumpAllocatorOrUnmanaged,
 {
-    panic_on_error(imp_vec_map(vec, f))
+    panic_on_alloc(imp_vec_map(vec, f))
 }
 
 /// Maps the elements of a vector, reusing the allocation if possible.
@@ -85,7 +88,8 @@ where
 /// Mapping to a type with an equal alignment and size (no allocation):
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -100,9 +104,10 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size (no allocation, capacity may grow):
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
-/// let bump: Bump = Bump::new();
+/// let bump = Bump::new();
 ///
 /// let vec_a: Vec<u32, _> = bump.try_alloc_iter_exact([1, 2, 3, 4])?.into_box().into_vec();
 /// assert_eq!(vec_a.capacity(), 4);
@@ -116,9 +121,10 @@ where
 ///
 /// Mapping to a type with a higher alignment or size will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
 ///
-/// let bump: Bump = Bump::new();
+/// let bump = Bump::new();
 ///
 /// let vec_a: Vec<u16, _> = bump.try_alloc_iter_exact([1, 2, 3, 4])?.into_box().into_vec();
 /// assert_eq!(vec_a.capacity(), 4);
@@ -146,8 +152,10 @@ where
 /// Mapping to a type with an equal alignment and size:
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a = bump.alloc_slice_copy(&[0, 1, 2]).into_box();
 /// assert_eq!(bump.allocated(), 12);
@@ -159,8 +167,10 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[u32], _> = bump.alloc_slice_copy(&[0, 1, 2]).into_box();
 /// assert_eq!(bump.allocated(), 12);   
@@ -172,8 +182,10 @@ where
 ///
 /// Mapping to a type with a greater alignment will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[[u8; 4]], _> = bump.alloc_slice_copy(&[[0, 1, 2, 3]]).into_box();
 /// assert_eq!(bump.allocated(), 4);
@@ -185,8 +197,10 @@ where
 ///
 /// Mapping to a type with a greater size will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[u32], _> = bump.alloc_slice_copy(&[42]).into_box();
 /// assert_eq!(bump.allocated(), 4);
@@ -213,8 +227,10 @@ where
 /// Mapping to a type with an equal alignment and size:
 /// ```
 /// use core::num::NonZero;
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a = bump.alloc_slice_copy(&[0, 1, 2]).into_box();
 /// assert_eq!(bump.allocated(), 12);
@@ -227,8 +243,10 @@ where
 ///
 /// Mapping to a type with a smaller alignment and size:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[u32], _> = bump.try_alloc_slice_copy(&[0, 1, 2])?.into_box();
 /// assert_eq!(bump.allocated(), 12);   
@@ -241,8 +259,10 @@ where
 ///
 /// Mapping to a type with a greater alignment will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[[u8; 4]], _> = bump.try_alloc_slice_copy(&[[0, 1, 2, 3]])?.into_box();
 /// assert_eq!(bump.allocated(), 4);
@@ -255,8 +275,10 @@ where
 ///
 /// Mapping to a type with a greater size will allocate:
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let a: Box<[u32], _> = bump.try_alloc_slice_copy(&[42])?.into_box();
 /// assert_eq!(bump.allocated(), 4);

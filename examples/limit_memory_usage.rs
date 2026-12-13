@@ -6,7 +6,7 @@ use std::{
     ptr::NonNull,
 };
 
-use bump_scope::{BumpAllocator as _, config::DEFAULT_BUMP_CONFIG};
+use bump_scope::config::DEFAULT_BUMP_CONFIG;
 
 struct Limited<A> {
     current: Cell<usize>,

@@ -29,6 +29,7 @@
 //!   - [`vec_append`]
 //!   - [`vec_try_append`]
 mod map;
+mod owned_slice;
 mod replace_allocator;
 mod split;
 
@@ -45,8 +46,10 @@ use crate::{
     error_mode::ErrorMode, util::SizedTypeProperties,
 };
 
-pub use crate::owned_slice::{OwnedSlice, TakeOwnedSlice};
+pub(crate) use replace_allocator::box_replace_allocator_unchecked;
+
 pub use map::{boxed_slice_try_map, vec_try_map};
+pub use owned_slice::{OwnedSlice, TakeOwnedSlice};
 pub use replace_allocator::{box_replace_allocator, vec_replace_allocator};
 pub use split::{boxed_slice_split_off, boxed_str_split_off, vec_split_off};
 
@@ -100,8 +103,10 @@ pub fn box_init<T, A: Allocator>(boxed: Box<MaybeUninit<T>, A>, value: T) -> Box
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_move};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_move;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -150,8 +155,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_clone};;
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_clone;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -196,8 +203,10 @@ where
 /// # Examples
 ///
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_copy};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_copy;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -226,8 +235,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_fill};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_fill;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<i32>(10)?.into_box();
 /// let init = boxed_slice_init_fill(uninit, 1);
@@ -267,8 +278,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_fill_with};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_fill_with;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<i32>(10)?.into_box();
 /// let init = boxed_slice_init_fill_with(uninit, Default::default);
@@ -296,8 +309,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::boxed_slice_init_fill_iter};
-/// let bump: Bump = Bump::new();
+/// use bump_scope_core::extra::boxed_slice_init_fill_iter;
+/// type Bump = bump_scope_core::Bump;
+///
+/// let bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<char>(5)?.into_box();
 /// let init = boxed_slice_init_fill_iter(uninit, ['a', 'b'].iter().copied().cycle());
@@ -437,9 +452,10 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::vec_append};
+/// use bump_scope_core::extra::vec_append;
+/// type Bump = bump_scope_core::Bump;
 ///
-/// let bump: Bump = Bump::new();
+/// let bump = Bump::new();
 ///
 /// let mut vec = Vec::<i32, _>::new_in(&bump);
 ///
@@ -483,20 +499,21 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, extra::vec_try_append};
+/// use bump_scope_core::extra::vec_try_append;
+/// type Bump = bump_scope_core::Bump;
 ///
-/// let bump: Bump = Bump::new();
+/// let bump = Bump::new();
 ///
 /// let mut vec = Vec::<i32, _>::new_in(&bump);
 ///
 /// // append by value
-/// vec_try_append(&mut vec, [1, 2]);
-/// vec_try_append(&mut vec, vec![3, 4]);
-/// vec_try_append(&mut vec, bump.try_alloc_iter(5..=6)?.into_boxu());
+/// vec_try_append(&mut vec, [1, 2])?;
+/// vec_try_append(&mut vec, vec![3, 4])?;
+/// vec_try_append(&mut vec, bump.try_alloc_iter(5..=6)?.into_boxu())?;
 ///
 /// // append by mutable reference
 /// let mut other = vec![7, 8];
-/// vec_try_append(&mut vec, &mut other);
+/// vec_try_append(&mut vec, &mut other)?;
 ///
 /// assert_eq!(other, []);
 /// assert_eq!(vec, [1, 2, 3, 4, 5, 6, 7, 8]);

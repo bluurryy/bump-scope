@@ -9,7 +9,7 @@ use alloc::{
 use core::{alloc::Layout, ffi::CStr, fmt, mem::MaybeUninit, ptr::NonNull};
 
 use bump_scope::{
-    Bump, BumpAllocation, BumpAllocator as _, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator as _,
+    Bump, BumpAllocation, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint,
     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
 };
 
@@ -223,13 +223,13 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
+    pub fn bump_begin_scope(bump: &Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
         bump.try_begin_scope()
     }
 
     #[inline(never)]
     pub fn bump_mut_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
-        bump.mut_try_begin_scope()
+        bump.try_mut_begin_scope()
     }
 
     // BUMP ALLOCATOR
@@ -353,22 +353,22 @@ up_and_down! {
 
     #[inline(never)]
     pub fn bump_mut_try_alloc_iter<'a>(bump: &'a mut Bump<DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
-        bump.mut_try_alloc_iter(iter)
+        bump.try_mut_alloc_iter(iter)
     }
 
     #[inline(never)]
     pub fn bump_mut_try_alloc_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<DEFAULT>>, AllocError> {
-        bump.mut_try_alloc_fmt(args)
+        bump.try_mut_alloc_fmt(args)
     }
 
     #[inline(never)]
     pub fn bump_mut_try_alloc_cstr_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<&'a CStr, AllocError> {
-        Ok(bump.mut_try_alloc_cstr_fmt(args)?.into_ref())
+        Ok(bump.try_mut_alloc_cstr_fmt(args)?.into_ref())
     }
 
     #[inline(never)]
     pub fn bump_mut_try_alloc_try_with<'a>(bump: &'a mut Bump<DEFAULT>, f: &dyn Fn() -> Result<u32, i32>) -> Result<Result<BumpAllocation<u32, &'a Bump<DEFAULT>>, i32>, AllocError> {
-        bump.mut_try_alloc_try_with(f)
+        bump.try_mut_alloc_try_with(f)
     }
 
     // ZEROCOPY

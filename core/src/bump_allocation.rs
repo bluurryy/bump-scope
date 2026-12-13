@@ -1,12 +1,17 @@
-use core::alloc::Allocator;
-
-use alloc::{boxed::Box, fmt};
+use alloc::{alloc::Allocator, boxed::Box, fmt, vec::Vec};
 
 use crate::{
-    BoxU, NoDrop, Unmanaged,
+    BumpAllocatorScope, NoDrop, Unmanaged,
     extra::{box_leak, box_replace_allocator},
-    traits::BumpAllocatorScope,
 };
+
+/// A `Box` without an allocator, alias for <code>Box<T, [Unmanaged]<'a>></code>.
+#[cfg(feature = "alloc")]
+pub type BoxU<'a, T> = Box<T, Unmanaged<'a>>;
+
+/// A `Vec` without an allocator, alias for <code>Vec<T, [Unmanaged]<'a>></code>.
+#[cfg(feature = "alloc")]
+pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
 
 /// A bump allocation, returned from one of the `alloc_*` methods of [`BumpAllocator`] or [`MutBumpAllocator`].
 ///
@@ -18,7 +23,7 @@ use crate::{
 ///
 /// # Examples
 /// ```
-/// use bump_scope::{Bump, BumpAllocator, BoxU};
+/// use bump_scope_core::{Bump, BoxU};
 ///
 /// let bump: Bump = Bump::new();
 ///
@@ -26,6 +31,10 @@ use crate::{
 /// let as_mut: &mut i32 = bump.alloc(123).into_mut();
 /// let as_box: Box<i32, &Bump> = bump.alloc(123).into_box();
 /// let as_boxu: BoxU<i32> = bump.alloc(123).into_boxu();
+/// # _ = as_ref;
+/// # _ = as_mut;
+/// # _ = as_box;
+/// # _ = as_boxu;
 /// ```
 #[must_use]
 #[repr(transparent)]
@@ -101,7 +110,7 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
     /// # Examples
     ///
     /// ```
-    /// use bump_scope::{Bump, BumpAllocator, BumpAllocation};
+    /// use bump_scope_core::{Bump, BumpAllocation};
     ///
     /// let bump: Bump = Bump::new();
     ///
@@ -131,13 +140,17 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
 /// This is only used for `CStr` allocation apis.
 pub struct IntoRef<T: ?Sized, A> {
     ptr: *const T,
-    #[expect(unused)]
     alloc: A,
 }
 
 impl<T: ?Sized, A> IntoRef<T, A> {
     pub(crate) unsafe fn new(ptr: *const T, alloc: A) -> Self {
         Self { ptr, alloc }
+    }
+
+    pub(crate) unsafe fn replace_allocator_unchecked<NewA>(self, new_alloc: NewA) -> (IntoRef<T, NewA>, A) {
+        let Self { ptr, alloc: old_alloc } = self;
+        (IntoRef { ptr, alloc: new_alloc }, old_alloc)
     }
 }
 

@@ -8,7 +8,7 @@ use std::{
     ptr::NonNull,
 };
 
-use bump_scope::{Bump, BumpAllocator as _, extra};
+use bump_scope::{Bump, extra};
 
 macro_rules! zst_or_not {
     (
