@@ -19,7 +19,7 @@ use crate::{
 };
 
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_alloc;
+use crate::error_mode::panic_on_err;
 
 #[cfg(feature = "alloc")]
 use crate::const_default::ConstDefault;
@@ -246,7 +246,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn new_in(allocator: A) -> Self {
-        let raw = panic_on_alloc(RawBump::new_in(ChunkSizeDefault, allocator));
+        let raw = panic_on_err(RawBump::new_in(ChunkSizeDefault, allocator));
         Self { raw }
     }
 
@@ -367,7 +367,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn with_size_in(size: usize, allocator: A) -> Self {
-        let raw = panic_on_alloc(RawBump::new_in(ChunkSize(size), allocator));
+        let raw = panic_on_err(RawBump::new_in(ChunkSize(size), allocator));
         Self { raw }
     }
 
@@ -485,7 +485,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
     pub fn with_capacity_in(layout: Layout, allocator: A) -> Self {
-        let raw = panic_on_alloc(RawBump::new_in(ChunkSizeCapacity(layout), allocator));
+        let raw = panic_on_err(RawBump::new_in(ChunkSizeCapacity(layout), allocator));
         Self { raw }
     }
 

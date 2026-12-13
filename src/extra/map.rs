@@ -15,7 +15,7 @@ use crate::{
 };
 
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_alloc;
+use crate::error_mode::panic_on_err;
 
 /// Maps the elements of a vector, reusing the allocation if possible.
 ///
@@ -76,7 +76,7 @@ pub fn vec_map<T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Vec<U, A>
 where
     A: BumpAllocatorOrUnmanaged,
 {
-    panic_on_alloc(imp_vec_map(vec, f))
+    panic_on_err(imp_vec_map(vec, f))
 }
 
 /// Maps the elements of a vector, reusing the allocation if possible.

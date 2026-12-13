@@ -6,7 +6,7 @@ use alloc::{alloc::Allocator, vec::Vec};
 /// This is just `Result::into_ok` but with a name to match our use case.
 #[inline(always)]
 #[cfg(feature = "panic-on-alloc")]
-pub(crate) fn panic_on_alloc<T>(result: Result<T, !>) -> T {
+pub(crate) fn panic_on_err<T>(result: Result<T, !>) -> T {
     match result {
         Ok(ok) => ok,
     }
