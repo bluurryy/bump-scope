@@ -203,7 +203,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// # Examples
     /// ```
-    /// # extern crate alloc;
     /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::new();
@@ -259,7 +258,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// # Examples
     /// ```
-    /// # extern crate alloc;
     /// type Bump = bump_scope::Bump;
     ///
     /// let bump = Bump::try_new()?;
@@ -445,7 +443,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// # Examples
     /// ```
-    /// # extern crate alloc;
     /// use core::alloc::Layout;
     ///
     /// type Bump = bump_scope::Bump;
@@ -591,8 +588,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Basic usage:
     ///
     /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Allocator, Layout};
+    /// use core::alloc::{Allocator, Layout};
     ///
     /// use bump_scope::Bump;
     ///
@@ -610,14 +606,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///     // reset the scratch allocator for the next iteration
     ///     scratch_allocator.reset();
     /// }
-    /// # Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     ///
     /// Detailed behavior:
     ///
     /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Allocator, Layout};
+    /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
     /// let mut bump: Bump = Bump::with_size(512);
@@ -638,7 +633,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// assert_eq!(chunks.len(), 1);
     /// assert_eq!(chunks[0].size(), last_chunk_size);
     /// assert_eq!(chunks[0].allocated(), 0);
-    /// # Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     pub fn reset(&mut self) {
         let Some(mut chunk) = self.chunk().as_allocated() else {
@@ -700,8 +695,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Detailed behavior:
     ///
     /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Allocator, Layout};
+    /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
     /// let mut bump: Bump = Bump::with_size(512);
@@ -725,7 +719,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// // we are back at the first chunk
     /// assert!(bump.stats().current_chunk().unwrap().prev().is_none());
-    /// # Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     pub fn reset_to_start(&mut self) {
         // SAFETY: by taking a mutable reference to self, we invalidate all memory blocks
@@ -806,8 +800,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// Converts this `Bump` into a raw pointer.
     ///
     /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Allocator, Layout};
+    /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
     /// let bump: Bump = Bump::new();
@@ -819,7 +812,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// bump.allocate(Layout::new::<[u8; 456]>())?;
     /// assert_eq!(bump.allocated(), 123 + 456);
-    /// # Ok::<(), alloc::alloc::AllocError>(())
+    /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     #[inline]
     #[must_use]
