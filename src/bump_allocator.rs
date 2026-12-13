@@ -392,7 +392,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
     /// The allocator used to allocate chunks.
     type BaseAllocator: Allocator;
 
-    real_doc::doc_begin_scope! {
+    doc::doc_begin_scope! {
         panics_on_alloc
 
         #[cfg(feature = "nightly")]
@@ -400,14 +400,14 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         fn begin_scope(&self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
     }
 
-    real_doc::doc_begin_scope! {
+    doc::doc_begin_scope! {
         errors_on_alloc
 
         #[cfg(feature = "nightly")]
         fn try_begin_scope(&self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
-    real_doc::doc_alloc! {
+    doc::doc_alloc! {
         panics_on_alloc
 
         #[inline(always)]
@@ -419,7 +419,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc! {
+    doc::doc_alloc! {
         errors_on_alloc
 
         #[inline(always)]
@@ -430,7 +430,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_with! {
+    doc::doc_alloc_with! {
         panics_on_alloc
 
         #[inline(always)]
@@ -442,7 +442,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_with! {
+    doc::doc_alloc_with! {
         errors_on_alloc
 
         #[inline(always)]
@@ -453,7 +453,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_default! {
+    doc::doc_alloc_default! {
         panics_on_alloc
 
         #[inline(always)]
@@ -467,7 +467,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_default! {
+    doc::doc_alloc_default! {
         errors_on_alloc
 
         #[inline(always)]
@@ -480,7 +480,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_clone! {
+    doc::doc_alloc_clone! {
         panics_on_alloc
 
         #[inline(always)]
@@ -496,7 +496,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_clone! {
+    doc::doc_alloc_clone! {
         errors_on_alloc
 
         #[inline(always)]
@@ -511,7 +511,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit! {
+    doc::doc_alloc_uninit! {
         panics_on_alloc
 
         #[inline(always)]
@@ -523,7 +523,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit! {
+    doc::doc_alloc_uninit! {
         errors_on_alloc
 
         #[inline(always)]
@@ -534,7 +534,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_move! {
+    doc::doc_alloc_slice_move! {
         panics_on_alloc
 
         #[inline(always)]
@@ -546,7 +546,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_move! {
+    doc::doc_alloc_slice_move! {
         errors_on_alloc
 
         #[inline(always)]
@@ -557,7 +557,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_copy! {
+    doc::doc_alloc_slice_copy! {
         panics_on_alloc
 
         #[inline(always)]
@@ -572,7 +572,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_copy! {
+    doc::doc_alloc_slice_copy! {
         errors_on_alloc
 
         #[inline(always)]
@@ -586,7 +586,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_clone! {
+    doc::doc_alloc_slice_clone! {
         panics_on_alloc
 
         #[inline(always)]
@@ -601,7 +601,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_clone! {
+    doc::doc_alloc_slice_clone! {
         errors_on_alloc
 
         #[inline(always)]
@@ -615,7 +615,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_fill! {
+    doc::doc_alloc_slice_fill! {
         panics_on_alloc
 
         #[inline(always)]
@@ -630,7 +630,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_fill! {
+    doc::doc_alloc_slice_fill! {
         errors_on_alloc
 
         #[inline(always)]
@@ -644,7 +644,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_fill_with! {
+    doc::doc_alloc_slice_fill_with! {
         panics_on_alloc
 
         #[inline(always)]
@@ -656,7 +656,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_slice_fill_with! {
+    doc::doc_alloc_slice_fill_with! {
         errors_on_alloc
 
         #[inline(always)]
@@ -667,7 +667,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit_slice! {
+    doc::doc_alloc_uninit_slice! {
         panics_on_alloc
 
         #[inline(always)]
@@ -679,7 +679,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit_slice! {
+    doc::doc_alloc_uninit_slice! {
         errors_on_alloc
 
         #[inline(always)]
@@ -690,7 +690,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit_slice_for! {
+    doc::doc_alloc_uninit_slice_for! {
         panics_on_alloc
 
         #[inline(always)]
@@ -702,7 +702,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_uninit_slice_for! {
+    doc::doc_alloc_uninit_slice_for! {
         errors_on_alloc
 
         #[inline(always)]
@@ -713,7 +713,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_str! {
+    doc::doc_alloc_str! {
         panics_on_alloc
 
         #[inline(always)]
@@ -725,7 +725,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_str! {
+    doc::doc_alloc_str! {
         errors_on_alloc
 
         #[inline(always)]
@@ -736,7 +736,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_fmt! {
+    doc::doc_alloc_fmt! {
         panics_on_alloc
 
         #[inline(always)]
@@ -748,7 +748,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_fmt! {
+    doc::doc_alloc_fmt! {
         errors_on_alloc
 
         #[inline(always)]
@@ -759,7 +759,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr! {
+    doc::doc_alloc_cstr! {
         panics_on_alloc
 
         #[inline(always)]
@@ -770,7 +770,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr! {
+    doc::doc_alloc_cstr! {
         errors_on_alloc
 
         #[inline(always)]
@@ -780,7 +780,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr_from_str! {
+    doc::doc_alloc_cstr_from_str! {
         panics_on_alloc
 
         #[inline(always)]
@@ -791,7 +791,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr_from_str! {
+    doc::doc_alloc_cstr_from_str! {
         errors_on_alloc
 
         #[inline(always)]
@@ -801,7 +801,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr_fmt! {
+    doc::doc_alloc_cstr_fmt! {
         panics_on_alloc
 
         #[inline(always)]
@@ -812,7 +812,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_cstr_fmt! {
+    doc::doc_alloc_cstr_fmt! {
         errors_on_alloc
 
         #[inline(always)]
@@ -822,7 +822,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_iter! {
+    doc::doc_alloc_iter! {
         panics_on_alloc
 
         #[inline(always)]
@@ -834,7 +834,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_iter! {
+    doc::doc_alloc_iter! {
         errors_on_alloc
 
         #[inline(always)]
@@ -845,7 +845,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_iter_exact! {
+    doc::doc_alloc_iter_exact! {
         panics_on_alloc
 
         #[inline(always)]
@@ -860,7 +860,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_iter_exact! {
+    doc::doc_alloc_iter_exact! {
         errors_on_alloc
 
         #[inline(always)]
@@ -874,7 +874,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_try_with! {
+    doc::doc_alloc_try_with! {
         panics_on_alloc
 
         #[inline(always)]
@@ -888,7 +888,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    real_doc::doc_alloc_try_with! {
+    doc::doc_alloc_try_with! {
         errors_on_alloc
 
         #[inline(always)]
@@ -1206,43 +1206,43 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         })
     }
 
-    real_doc::doc_allocated! {
+    doc::doc_allocated! {
         fn allocated(&self) -> usize;
     }
 
-    real_doc::doc_allocated! {
+    doc::doc_allocated! {
         #[cfg(feature = "nightly")]
         fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)>;
     }
 
-    real_doc::doc_is_claimed! {
+    doc::doc_is_claimed! {
         fn is_claimed(&self) -> bool;
     }
 
-    real_doc::doc_allocator! {
+    doc::doc_allocator! {
         #[must_use]
         fn allocator(&self) -> &Self::BaseAllocator;
     }
 
-    real_doc::doc_reserve! {
+    doc::doc_reserve! {
         panics_on_alloc
 
         #[cfg(feature = "panic-on-alloc")]
         fn reserve(&self, additional: usize);
     }
 
-    real_doc::doc_reserve! {
+    doc::doc_reserve! {
         errors_on_alloc
 
         fn try_reserve(&self, additional: usize) -> Result<(), AllocError>;
     }
 
-    real_doc::doc_checkpoint! {
+    doc::doc_checkpoint! {
         #[must_use]
         fn checkpoint(&self) -> Checkpoint;
     }
 
-    real_doc::doc_reset_to! {
+    doc::doc_reset_to! {
         unsafe fn reset_to(&self, checkpoint: Checkpoint);
     }
 }
@@ -1250,7 +1250,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
 /// Provides optimized `alloc` methods that require exclusive access.
 #[expect(clippy::missing_safety_doc)]
 pub unsafe trait MutBumpAllocator: BumpAllocator {
-    real_doc::doc_mut_begin_scope! {
+    doc::doc_mut_begin_scope! {
         panics_on_alloc
 
         #[cfg(feature = "nightly")]
@@ -1258,14 +1258,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
     }
 
-    real_doc::doc_mut_begin_scope! {
+    doc::doc_mut_begin_scope! {
         errors_on_alloc
 
         #[cfg(feature = "nightly")]
         fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
-    real_doc::doc_scope_by_value! {
+    doc::doc_scope_by_value! {
         panics_on_alloc
 
         #[cfg(feature = "nightly")]
@@ -1273,14 +1273,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn scope_by_value(&mut self) -> BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
     }
 
-    real_doc::doc_scope_by_value! {
+    doc::doc_scope_by_value! {
         errors_on_alloc
 
         #[cfg(feature = "nightly")]
         fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
-    real_doc::doc_mut_alloc_iter! {
+    doc::doc_mut_alloc_iter! {
         panics_on_alloc
 
         #[cfg(feature = "alloc")]
@@ -1288,14 +1288,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self>;
     }
 
-    real_doc::doc_mut_alloc_iter! {
+    doc::doc_mut_alloc_iter! {
         errors_on_alloc
 
         #[cfg(feature = "alloc")]
         fn try_mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError>;
     }
 
-    real_doc::doc_mut_alloc_fmt! {
+    doc::doc_mut_alloc_fmt! {
         panics_on_alloc
 
         #[cfg(feature = "alloc")]
@@ -1303,14 +1303,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn mut_alloc_fmt(&mut self, args: fmt::Arguments) -> BumpAllocation<str, &Self>;
     }
 
-    real_doc::doc_mut_alloc_fmt! {
+    doc::doc_mut_alloc_fmt! {
         errors_on_alloc
 
         #[cfg(feature = "alloc")]
         fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError>;
     }
 
-    real_doc::doc_mut_alloc_cstr_fmt! {
+    doc::doc_mut_alloc_cstr_fmt! {
         panics_on_alloc
 
         #[cfg(feature = "alloc")]
@@ -1318,14 +1318,14 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self>;
     }
 
-    real_doc::doc_mut_alloc_cstr_fmt! {
+    doc::doc_mut_alloc_cstr_fmt! {
         errors_on_alloc
 
         #[cfg(feature = "alloc")]
         fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError>;
     }
 
-    real_doc::doc_mut_alloc_try_with! {
+    doc::doc_mut_alloc_try_with! {
         panics_on_alloc
 
         #[cfg(feature = "alloc")]
@@ -1333,7 +1333,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
         fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E>;
     }
 
-    real_doc::doc_mut_alloc_try_with! {
+    doc::doc_mut_alloc_try_with! {
         errors_on_alloc
 
         #[cfg(feature = "alloc")]
@@ -1361,7 +1361,7 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
 /// ```
 #[expect(clippy::missing_safety_doc)]
 pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator + BumpAllocatorScopeOrUnmanaged<'a> {
-    real_doc::doc_claim! {
+    doc::doc_claim! {
         #[cfg(feature = "nightly")]
         fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator>;
     }
@@ -3343,10 +3343,10 @@ pub(crate) mod doc_no_doctest {
 
 #[cfg(not(doctest))]
 pub(crate) mod doc_no_doctest {
-    pub(crate) use super::real_doc::*;
+    pub(crate) use super::doc::*;
 }
 
-pub(crate) mod real_doc {
+pub(crate) mod doc {
     macro_rules! doc_begin_scope {
         ($error_mode:ident $item:item) => {
             /// Creates a new child scope.
