@@ -1788,47 +1788,15 @@ unsafe impl<const C: BumpConfig, A: Allocator> RawBumpAllocator for BumpPoolGuar
 
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
-        const _: () = {
-            use core::alloc::AllocError;
-
-            #[cfg(feature = "alloc")]
-            use core::{ffi::CStr, fmt, mem::MaybeUninit, ptr};
-
-            #[cfg(all(feature = "alloc", feature = "nightly"))]
-            use core::clone::CloneToUninit;
-
-            #[cfg(feature = "alloc")]
-            use alloc::boxed::Box;
-
-            use crate::{Checkpoint, bump_allocator::*, stats::Stats, util::transmute_to_same_type};
-
-            #[cfg(feature = "panic-on-alloc")]
-            use crate::error_mode::panic_on_err;
-
-            #[cfg(feature = "alloc")]
-            use crate::{
-                BumpAllocation,
-                bump_allocation::IntoRef,
-                containers::{BumpString, BumpVec},
-                error_mode::ErrorMode,
-                extra::{
-                    OwnedSlice, TakeOwnedSlice, box_from_utf8_unchecked, box_init, box_uninit_zst_slice_in,
-                    boxed_slice_init_clone, boxed_slice_init_fill, boxed_slice_init_fill_with,
-                    imp_vec_into_boxed_slice_without_shrink, vec_from_uninit_boxed_slice,
-                },
-                util::{SizedTypeProperties, ptr_result},
-            };
-
-            /// <br />
-            ///
-            /// # Methods from [`BumpAllocator`]
-            ///
-            /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
-            ///
-            /// <br />
-            /// <br />
-            $impl
-        };
+        /// <br />
+        ///
+        /// # Methods from [`BumpAllocator`]
+        ///
+        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
+        ///
+        /// <br />
+        /// <br />
+        $impl
     };
 }
 
@@ -3157,14 +3125,18 @@ macro_rules! impl_traits_imports {
         use core::alloc::{AllocError, Allocator};
 
         #[cfg(feature = "alloc")]
-        use core::{alloc::Layout, ffi::CStr, fmt};
+        use core::{alloc::Layout, ffi::CStr, fmt, mem::MaybeUninit, ptr};
+
+        #[cfg(feature = "alloc")]
+        #[cfg(feature = "nightly")]
+        use core::clone::CloneToUninit;
 
         #[cfg(feature = "alloc")]
         use alloc::{boxed::Box, vec::Vec};
 
         use crate::{
-            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, MutBumpAllocator, bump_allocator::*,
-            config::BumpConfig, util::transmute_to_same_type,
+            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, bump_allocator::*,
+            config::BumpConfig, stats::Stats, util::transmute_to_same_type,
         };
 
         #[cfg(feature = "alloc")]
@@ -3172,8 +3144,13 @@ macro_rules! impl_traits_imports {
             BumpAllocation,
             bump_allocation::IntoRef,
             config::config,
-            containers::{MutBumpString, MutBumpVec},
+            containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
             error_mode::ErrorMode,
+            extra::{
+                OwnedSlice, TakeOwnedSlice, box_from_utf8_unchecked, box_init, box_uninit_zst_slice_in,
+                boxed_slice_init_clone, boxed_slice_init_fill, boxed_slice_init_fill_with,
+                imp_vec_into_boxed_slice_without_shrink, vec_from_uninit_boxed_slice,
+            },
             util::{SizedTypeProperties, down_align_usize, ptr_result, up_align_usize_unchecked},
         };
 
