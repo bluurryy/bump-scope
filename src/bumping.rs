@@ -5,11 +5,6 @@
 
 use core::{alloc::Layout, hint::cold_path, num::NonZeroUsize, ops::Range};
 
-#[cold]
-#[allow(dead_code)]
-#[inline(always)]
-pub(crate) fn cold() {}
-
 #[inline(always)]
 pub(crate) fn unlikely(condition: bool) -> bool {
     if condition {
@@ -405,7 +400,7 @@ pub(crate) fn bump_prepare_up(props: BumpProps) -> Option<Range<usize>> {
             start = if let Some(some) = up_align(start, layout.align()) {
                 some.get()
             } else {
-                cold();
+                cold_path();
                 return None;
             };
 
