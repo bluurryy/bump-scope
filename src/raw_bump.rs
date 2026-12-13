@@ -443,117 +443,10 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
     }
 }
 
-/// Implementations for [`BumpAllocator`].
+/// Implementations for [`RawBumpAllocator`].
 ///
-/// [`BumpAllocator`]: crate::BumpAllocator
+/// [`RawBumpAllocator`]: crate::bump_allocator::BumpAllocator
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
-    #[inline(always)]
-    pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        BumpScopeGuard::new_claim(self)
-    }
-
-    #[inline(always)]
-    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
-        BumpScopeGuard::new_mut(self)
-    }
-
-    #[inline(always)]
-    pub(crate) fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
-        self.make_not_const_constructed()?;
-
-        let scope = BumpScope::from_raw_mut(self);
-
-        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
-        unsafe { Ok(scope.clone_unchecked()) }
-    }
-
-    #[inline(always)]
-    pub(crate) fn allocated(&self) -> usize {
-        self.stats().allocated()
-    }
-
-    #[inline(always)]
-    pub(crate) fn stats(&self) -> Stats<'_, C> {
-        Stats::from_raw_chunk(self.chunk())
-    }
-
-    #[inline(always)]
-    pub(crate) fn is_claimed(&self) -> bool {
-        self.chunk().is_claimed()
-    }
-
-    #[inline(always)]
-    pub(crate) fn allocator(&self) -> &A {
-        &self.allocator
-    }
-
-    #[inline(always)]
-    pub(crate) fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        let chunk = self.chunk();
-
-        match chunk.kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
-            ChunkKind::ConstConstructed => {
-                let Ok(layout) = Layout::from_size_align(additional, 1) else {
-                    return Err(E::capacity_overflow());
-                };
-
-                let allocator = self.allocator();
-                let size = ChunkSizeCapacityFirst(layout);
-                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
-                self.set_chunk(Chunk::from_allocated(chunk));
-                Ok(())
-            }
-            ChunkKind::Allocated(mut chunk) => {
-                let mut additional = additional;
-
-                if let Some(rest) = additional.checked_sub(chunk.remaining()) {
-                    additional = rest;
-                } else {
-                    return Ok(());
-                }
-
-                while let Some(next) = chunk.next() {
-                    chunk = next;
-
-                    if let Some(rest) = additional.checked_sub(chunk.capacity()) {
-                        additional = rest;
-                    } else {
-                        return Ok(());
-                    }
-                }
-
-                if additional == 0 {
-                    return Ok(());
-                }
-
-                let Ok(layout) = Layout::from_size_align(additional, 1) else {
-                    return Err(E::capacity_overflow());
-                };
-
-                AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
-            }
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn checkpoint(&self) -> Checkpoint {
-        Checkpoint::new(self.chunk())
-    }
-
-    #[inline]
-    pub(crate) unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-        // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
-        // when the current bump allocator is neither const constructible nor claimable.
-        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy::<C>();
-
-        if unlikely(is_dummy_checkpoint) {
-            unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
-        } else {
-            unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) }
-        }
-    }
-
     #[inline(always)]
     pub(crate) fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
         match self.chunk().alloc(CustomLayout(layout)) {
@@ -725,6 +618,123 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     pub(crate) unsafe fn raw_set_pos(&self, addr: usize) {
         // SAFETY: callee must guarantee that the chunk is allocated
         unsafe { self.chunk().as_allocated_unchecked().set_pos_addr(addr) };
+    }
+}
+
+/// Implementations for [`BumpAllocator`].
+///
+/// [`BumpAllocator`]: crate::BumpAllocator
+impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
+    #[inline(always)]
+    pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        BumpScopeGuard::new_claim(self)
+    }
+
+    #[inline(always)]
+    pub(crate) fn allocated(&self) -> usize {
+        self.stats().allocated()
+    }
+
+    #[inline(always)]
+    pub(crate) fn stats(&self) -> Stats<'_, C> {
+        Stats::from_raw_chunk(self.chunk())
+    }
+
+    #[inline(always)]
+    pub(crate) fn is_claimed(&self) -> bool {
+        self.chunk().is_claimed()
+    }
+
+    #[inline(always)]
+    pub(crate) fn allocator(&self) -> &A {
+        &self.allocator
+    }
+
+    #[inline(always)]
+    pub(crate) fn reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
+        let chunk = self.chunk();
+
+        match chunk.kind() {
+            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::ConstConstructed => {
+                let Ok(layout) = Layout::from_size_align(additional, 1) else {
+                    return Err(E::capacity_overflow());
+                };
+
+                let allocator = self.allocator();
+                let size = ChunkSizeCapacityFirst(layout);
+                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
+                self.set_chunk(Chunk::from_allocated(chunk));
+                Ok(())
+            }
+            ChunkKind::Allocated(mut chunk) => {
+                let mut additional = additional;
+
+                if let Some(rest) = additional.checked_sub(chunk.remaining()) {
+                    additional = rest;
+                } else {
+                    return Ok(());
+                }
+
+                while let Some(next) = chunk.next() {
+                    chunk = next;
+
+                    if let Some(rest) = additional.checked_sub(chunk.capacity()) {
+                        additional = rest;
+                    } else {
+                        return Ok(());
+                    }
+                }
+
+                if additional == 0 {
+                    return Ok(());
+                }
+
+                let Ok(layout) = Layout::from_size_align(additional, 1) else {
+                    return Err(E::capacity_overflow());
+                };
+
+                AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn checkpoint(&self) -> Checkpoint {
+        Checkpoint::new(self.chunk())
+    }
+
+    #[inline]
+    pub(crate) unsafe fn reset_to(&self, checkpoint: Checkpoint) {
+        // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
+        // when the current bump allocator is neither const constructible nor claimable.
+        let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy::<C>();
+
+        if unlikely(is_dummy_checkpoint) {
+            unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
+        } else {
+            unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) }
+        }
+    }
+}
+
+/// Implementations for [`MutBumpAllocator`].
+///
+/// [`MutBumpAllocator`]: crate::MutBumpAllocator
+impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
+    #[inline(always)]
+    pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
+        BumpScopeGuard::new_mut(self)
+    }
+
+    #[inline(always)]
+    pub(crate) fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+        self.make_not_const_constructed()?;
+
+        let scope = BumpScope::from_raw_mut(self);
+
+        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
+        unsafe { Ok(scope.clone_unchecked()) }
     }
 }
 
