@@ -1206,11 +1206,11 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         })
     }
 
-    real_doc::doc_raw_allocated! {
+    real_doc::doc_allocated! {
         fn allocated(&self) -> usize;
     }
 
-    real_doc::doc_raw_allocated! {
+    real_doc::doc_allocated! {
         #[cfg(feature = "nightly")]
         fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)>;
     }
@@ -1219,7 +1219,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         fn is_claimed(&self) -> bool;
     }
 
-    real_doc::doc_raw_allocator! {
+    real_doc::doc_allocator! {
         #[must_use]
         fn allocator(&self) -> &Self::BaseAllocator;
     }
@@ -2627,7 +2627,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             })
         }
 
-        doc::doc_raw_allocated! {
+        doc::doc_allocated! {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
                 self.raw().allocated()
@@ -2648,7 +2648,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             }
         }
 
-        doc::doc_raw_allocator! {
+        doc::doc_allocator! {
             #[must_use]
             #[inline(always)]
             pub fn allocator(&self) -> &$A {
@@ -3304,20 +3304,12 @@ pub(crate) mod doc {
         };
     }
 
-    pub(crate) use fake_doc as doc_raw_allocated;
+    pub(crate) use fake_doc as doc_allocated;
     pub(crate) use fake_doc as doc_stats;
     pub(crate) use fake_doc as doc_is_claimed;
-    pub(crate) use fake_doc as doc_raw_allocator;
+    pub(crate) use fake_doc as doc_allocator;
     pub(crate) use fake_doc as doc_checkpoint;
     pub(crate) use fake_doc as doc_reset_to;
-    pub(crate) use fake_doc as doc_raw_alloc;
-    pub(crate) use fake_doc as doc_raw_alloc_sized;
-    pub(crate) use fake_doc as doc_raw_alloc_slice;
-    pub(crate) use fake_doc as doc_raw_alloc_slice_for;
-    pub(crate) use fake_doc as doc_raw_prepare_slice;
-    pub(crate) use fake_doc as doc_raw_commit_slice;
-    pub(crate) use fake_doc as doc_raw_shrink_slice;
-    pub(crate) use fake_doc as doc_raw_prepare_sized_allocation;
     pub(crate) use fake_doc as doc_claim;
     pub(crate) use fake_doc_err as doc_begin_scope;
     pub(crate) use fake_doc_err as doc_mut_begin_scope;
@@ -3439,7 +3431,7 @@ pub(crate) mod real_doc {
         };
     }
 
-    macro_rules! doc_raw_allocated {
+    macro_rules! doc_allocated {
         ($item:item) => {
             /// Returns the amount of allocated bytes.
             /// This includes padding and wasted space due to reallocations.
@@ -3469,7 +3461,7 @@ pub(crate) mod real_doc {
         };
     }
 
-    macro_rules! doc_raw_allocator {
+    macro_rules! doc_allocator {
         ($item:item) => {
             /// Returns a reference to the base allocator.
             $item
@@ -4325,6 +4317,8 @@ pub(crate) mod real_doc {
     pub(crate) use doc_alloc_uninit_slice;
     pub(crate) use doc_alloc_uninit_slice_for;
     pub(crate) use doc_alloc_with;
+    pub(crate) use doc_allocated;
+    pub(crate) use doc_allocator;
     pub(crate) use doc_begin_scope;
     pub(crate) use doc_checkpoint;
     pub(crate) use doc_claim;
@@ -4334,8 +4328,6 @@ pub(crate) mod real_doc {
     pub(crate) use doc_mut_alloc_iter;
     pub(crate) use doc_mut_alloc_try_with;
     pub(crate) use doc_mut_begin_scope;
-    pub(crate) use doc_raw_allocated;
-    pub(crate) use doc_raw_allocator;
     pub(crate) use doc_reserve;
     pub(crate) use doc_reset_to;
     pub(crate) use doc_scope_by_value;
