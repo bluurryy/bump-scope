@@ -10,22 +10,24 @@ use core::gca;
 use core::clone::CloneToUninit;
 
 use crate::{
-    Checkpoint,
+    Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint,
     config::BumpConfig,
+    stats::Stats,
     traits::{BumpAllocatorOrUnmanaged, doc, errors_on_alloc},
+    util::transmute_to_same_type,
 };
 
 #[cfg(feature = "alloc")]
 use crate::{BumpAllocation, bump_allocation::IntoRef, extra::OwnedSlice};
+
+#[cfg(feature = "std")]
+use crate::BumpPoolGuard;
 
 #[cfg(feature = "panic-on-alloc")]
 use crate::traits::panics_on_alloc;
 
 #[cfg(all(feature = "alloc", feature = "panic-on-alloc"))]
 use crate::error_mode::panic_on_err;
-
-#[cfg(feature = "nightly")]
-use crate::{BumpScopeGuard, stats::Stats, util::transmute_to_same_type};
 
 #[allow(unused_imports)]
 #[cfg(feature = "alloc")]
@@ -1417,6 +1419,24 @@ macro_rules! impl_items {
     };
 }
 
-pub(crate) use impl_inherent;
-pub(crate) use impl_inherent_items;
-pub(crate) use impl_items;
+macro_rules! do_impl {
+    ($ty:ty) => {
+        impl_inherent! {
+            impl<const C: BumpConfig, A: Allocator> $ty {
+                impl_inherent_items!(C, A);
+            }
+        }
+
+        unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for $ty {
+            impl_items!(C, A);
+        }
+    };
+}
+
+do_impl!(Bump<C, A>);
+do_impl!(BumpScope<'_, C, A>);
+do_impl!(BumpScopeGuard<'_, C, A>);
+do_impl!(BumpClaimGuard<'_, '_, C, A>);
+
+#[cfg(feature = "std")]
+do_impl!(BumpPoolGuard<'_, C, A>);

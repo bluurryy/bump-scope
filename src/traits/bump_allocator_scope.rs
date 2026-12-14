@@ -1,10 +1,18 @@
+use core::alloc::Allocator;
+
 #[cfg(feature = "nightly")]
 use core::gca;
 
-use crate::{BumpAllocator, BumpAllocatorScopeOrUnmanaged, traits::doc};
+use crate::{
+    Bump, BumpAllocator, BumpAllocatorScopeOrUnmanaged, BumpClaimGuard, BumpScope, BumpScopeGuard, config::BumpConfig,
+    traits::doc,
+};
+
+#[cfg(feature = "std")]
+use crate::BumpPoolGuard;
 
 #[cfg(feature = "nightly")]
-use crate::{BumpClaimGuard, util::transmute_to_same_type};
+use crate::util::transmute_to_same_type;
 
 #[allow(unused_imports)]
 #[cfg(feature = "alloc")]
@@ -102,7 +110,39 @@ macro_rules! impl_items_by_deref {
     };
 }
 
-pub(crate) use impl_inherent;
-pub(crate) use impl_inherent_items;
-pub(crate) use impl_items;
-pub(crate) use impl_items_by_deref;
+macro_rules! do_impl {
+    ($lt:lifetime => $ty_with_lt:ty) => {
+        impl_inherent! {
+            impl<$lt, const C: BumpConfig, A: Allocator> $ty_with_lt {
+                impl_inherent_items!(C, A, $lt);
+            }
+        }
+
+        unsafe impl<$lt, const C: BumpConfig, A: Allocator> BumpAllocatorScope<$lt> for $ty_with_lt {
+            impl_items!(C, A);
+        }
+    };
+    ($ty:ty) => {
+        impl_inherent! {
+            impl<const C: BumpConfig, A: Allocator> $ty {
+                impl_inherent_items!(C, A, '_);
+            }
+        }
+
+        unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a $ty {
+            impl_items_by_deref!(C, A);
+        }
+
+        unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut $ty {
+            impl_items_by_deref!(C, A);
+        }
+    };
+}
+
+do_impl!(Bump<C, A>);
+do_impl!('a => BumpScope<'a, C, A>);
+do_impl!(BumpScopeGuard<'_, C, A>);
+do_impl!('a => BumpClaimGuard<'_, 'a, C, A>);
+
+#[cfg(feature = "std")]
+do_impl!('a => BumpPoolGuard<'a, C, A>);

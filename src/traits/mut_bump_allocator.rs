@@ -1,30 +1,29 @@
+use core::alloc::{AllocError, Allocator};
+
 #[cfg(feature = "alloc")]
-use core::{alloc::AllocError, ffi::CStr, fmt};
+use core::{ffi::CStr, fmt};
 
 #[cfg(feature = "nightly")]
 use core::gca;
 
-use crate::traits::{BumpAllocator, doc};
+use crate::{
+    Bump, BumpClaimGuard, BumpScope, BumpScopeGuard,
+    traits::{BumpAllocator, BumpConfig, doc, errors_on_alloc},
+    util::transmute_to_same_type,
+};
 
 #[cfg(feature = "alloc")]
 use crate::{BumpAllocation, Unmanaged, bump_allocation::IntoRef, extra::box_replace_allocator_unchecked};
+
+#[cfg(feature = "std")]
+use crate::BumpPoolGuard;
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
 use crate::error_mode::panic_on_err;
 
-#[cfg(feature = "nightly")]
-use crate::util::transmute_to_same_type;
-
-#[cfg(any(feature = "alloc", feature = "nightly"))]
-use crate::traits::errors_on_alloc;
-
 #[cfg(feature = "panic-on-alloc")]
-#[cfg(any(feature = "alloc", feature = "nightly"))]
 use crate::traits::panics_on_alloc;
-
-#[cfg(feature = "nightly")]
-use crate::{BumpScope, BumpScopeGuard};
 
 mod sealed {
     use core::alloc::Allocator;
@@ -470,6 +469,24 @@ macro_rules! impl_items {
     };
 }
 
-pub(crate) use impl_inherent;
-pub(crate) use impl_inherent_items;
-pub(crate) use impl_items;
+macro_rules! do_impl {
+    ($ty:ty) => {
+        impl_inherent! {
+            impl<const C: BumpConfig, A: Allocator> $ty {
+                impl_inherent_items!(C, A);
+            }
+        }
+
+        unsafe impl<const C: BumpConfig, A: Allocator> MutBumpAllocator for $ty {
+            impl_items!(C, A);
+        }
+    };
+}
+
+do_impl!(Bump<C, A>);
+do_impl!(BumpScope<'_, C, A>);
+do_impl!(BumpScopeGuard<'_, C, A>);
+do_impl!(BumpClaimGuard<'_, '_, C, A>);
+
+#[cfg(feature = "std")]
+do_impl!(BumpPoolGuard<'_, C, A>);

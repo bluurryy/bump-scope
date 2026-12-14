@@ -113,8 +113,3 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
         unsafe { self.claimant.shrink(ptr, old_layout, new_layout) }
     }
 }
-
-crate::traits::impl_traits! {
-    impl<const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, '_, C, A>;
-    impl<'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, 'a, C, A>;
-}

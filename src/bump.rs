@@ -875,7 +875,3 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
         unsafe { self.raw.shrink(ptr, old_layout, new_layout) }
     }
 }
-
-crate::traits::impl_traits! {
-    impl<const C: BumpConfig, A: Allocator> Bump<C, A>;
-}

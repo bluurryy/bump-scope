@@ -205,7 +205,3 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
         unsafe { self.scope.shrink(ptr, old_layout, new_layout) }
     }
 }
-
-crate::traits::impl_traits! {
-    impl<const C: BumpConfig, A: Allocator> BumpScopeGuard<'_, C, A>;
-}

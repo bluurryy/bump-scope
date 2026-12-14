@@ -342,8 +342,3 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpPoolGuard<'_, C
         unsafe { self.bump.shrink(ptr, old_layout, new_layout) }
     }
 }
-
-crate::traits::impl_traits! {
-    impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A>;
-    impl<'a, const C: BumpConfig, A: Allocator> BumpPoolGuard<'a, C, A>;
-}
