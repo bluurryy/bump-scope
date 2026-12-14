@@ -47,7 +47,7 @@ macro_rules! config {
 
 /// See [`BumpAllocator`].
 ///
-/// [`BumpAllocator`]: crate::BumpAllocator
+/// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[expect(clippy::missing_safety_doc)]
 pub(crate) unsafe trait RawBumpAllocator: BumpAllocatorOrUnmanaged + Allocator + Sized {
     #[cfg(feature = "alloc")]

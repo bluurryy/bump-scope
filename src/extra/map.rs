@@ -7,10 +7,10 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    BumpAllocatorOrUnmanaged,
     destructure::destructure,
     error_mode::ErrorMode,
     extra::{imp_vec_extend, vec_remove_allocator_unchecked},
+    traits::BumpAllocatorOrUnmanaged,
     util::SizedTypeProperties,
 };
 

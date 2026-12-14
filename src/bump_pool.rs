@@ -10,9 +10,10 @@ use std::{
 use alloc::alloc::Global;
 
 use crate::{
-    Bump, BumpAllocator, BumpScope,
+    Bump, BumpScope,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
     raw_bump::RawBump,
+    traits::BumpAllocator,
 };
 
 /// A pool of bump allocators.

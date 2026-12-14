@@ -646,7 +646,7 @@ macro_rules! doc_alloc_uninit_slice_for {
         /// assert_eq!(uninit_slice.len(), 3);
         /// ```
         ///
-        /// [`alloc_uninit_slice`]: crate::BumpAllocator::alloc_uninit_slice
+        /// [`alloc_uninit_slice`]: crate::traits::BumpAllocator::alloc_uninit_slice
         /// [`assume_init`]: alloc::boxed::Box::assume_init
         /// [`boxed_slice_init_fill`]: crate::extra::boxed_slice_init_fill
         /// [`boxed_slice_init_fill_with`]: crate::extra::boxed_slice_init_fill_with
@@ -678,7 +678,7 @@ macro_rules! doc_alloc_fmt {
     ($error_mode:ident $item:item) => {
         /// Allocate a `str` from format arguments.
         ///
-        /// If you have a `&mut self` you can use [`mut_alloc_fmt`](crate::MutBumpAllocator::mut_alloc_fmt)
+        /// If you have a `&mut self` you can use [`mut_alloc_fmt`](crate::traits::MutBumpAllocator::mut_alloc_fmt)
         /// instead for better performance.
         ///
         /// # Config
@@ -759,7 +759,7 @@ macro_rules! doc_alloc_cstr_fmt {
         ///
         /// If the string contains a `'\0'` then the `CStr` will stop at the first `'\0'`.
         ///
-        /// If you have a `&mut self` you can use [`mut_alloc_cstr_fmt`](crate::MutBumpAllocator::mut_alloc_cstr_fmt)
+        /// If you have a `&mut self` you can use [`mut_alloc_cstr_fmt`](crate::traits::MutBumpAllocator::mut_alloc_cstr_fmt)
         /// instead for better performance.
         ///
         /// # Config
@@ -817,7 +817,7 @@ macro_rules! doc_alloc_iter {
         /// assert_eq!(&*slice, [1, 2, 3]);
         /// ```
         ///
-        /// [`mut_alloc_iter`]: crate::MutBumpAllocator::mut_alloc_iter
+        /// [`mut_alloc_iter`]: crate::traits::MutBumpAllocator::mut_alloc_iter
         $item
     };
 }
@@ -874,7 +874,7 @@ macro_rules! doc_alloc_try_with {
         /// assert_eq!(result.unwrap_err(), 123);
         /// ```
         ///
-        /// [`mut_alloc_try_with`]: crate::MutBumpAllocator::mut_alloc_try_with
+        /// [`mut_alloc_try_with`]: crate::traits::MutBumpAllocator::mut_alloc_try_with
         $item
     };
 }

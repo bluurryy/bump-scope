@@ -8,7 +8,7 @@ use std::{
 use bump_scope::{Bump, config, stats::Chunk};
 
 #[cfg(feature = "nightly")]
-use bump_scope::BumpAllocator;
+use bump_scope::traits::BumpAllocator;
 
 use crate::common::up_and_down;
 

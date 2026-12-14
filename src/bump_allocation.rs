@@ -1,8 +1,9 @@
 use alloc::{alloc::Allocator, boxed::Box, fmt, vec::Vec};
 
 use crate::{
-    BumpAllocatorScope, NoDrop, Unmanaged,
+    NoDrop, Unmanaged,
     extra::{box_leak, box_replace_allocator},
+    traits::BumpAllocatorScope,
 };
 
 /// A `Box` without an allocator, alias for <code>Box<T, [Unmanaged]<'a>></code>.
@@ -18,8 +19,8 @@ pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
 /// This type is meant to be immediately turned into
 /// the desired output type using one of its `.into_*()` methods.
 ///
-/// [`BumpAllocator`]: crate::BumpAllocator
-/// [`MutBumpAllocator`]: crate::MutBumpAllocator
+/// [`BumpAllocator`]: crate::traits::BumpAllocator
+/// [`MutBumpAllocator`]: crate::traits::MutBumpAllocator
 ///
 /// # Examples
 /// ```

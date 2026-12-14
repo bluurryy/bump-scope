@@ -6,7 +6,6 @@ use core::{
 };
 
 use crate::{
-    BumpAllocator,
     chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::Chunk,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
@@ -15,6 +14,7 @@ use crate::{
     global::Global,
     polyfill::hint::unlikely,
     raw_bump::RawBump,
+    traits::BumpAllocator,
     util::{const_assert, const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -74,7 +74,7 @@ use crate::BumpScope;
 /// [`mut_change_config`]: Bump::mut_change_config
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
 /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-/// [`BumpAllocator`]: crate::BumpAllocator
+/// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct Bump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     raw: RawBump<C, A>,

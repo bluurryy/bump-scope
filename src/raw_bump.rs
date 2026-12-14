@@ -623,7 +623,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
 /// Implementations for [`BumpAllocator`].
 ///
-/// [`BumpAllocator`]: crate::BumpAllocator
+/// [`BumpAllocator`]: crate::traits::BumpAllocator
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn begin_scope<E: ErrorMode>(&self) -> Result<BumpScopeGuard<'_, C, A>, E> {
@@ -720,7 +720,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
 /// Implementations for [`MutBumpAllocator`].
 ///
-/// [`MutBumpAllocator`]: crate::MutBumpAllocator
+/// [`MutBumpAllocator`]: crate::traits::MutBumpAllocator
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
@@ -740,7 +740,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
 /// Implementations for [`BumpAllocatorScope`].
 ///
-/// [`BumpAllocatorScope`]: crate::BumpAllocatorScope
+/// [`BumpAllocatorScope`]: crate::traits::BumpAllocatorScope
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     /// # Safety
     /// Allocations must stay valid for the lifetime of `'a`.

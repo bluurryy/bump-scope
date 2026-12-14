@@ -4,8 +4,9 @@ use core::alloc::Allocator;
 use core::gca;
 
 use crate::{
-    Bump, BumpAllocator, BumpAllocatorScopeOrUnmanaged, BumpClaimGuard, BumpScope, BumpScopeGuard, config::BumpConfig,
-    traits::doc,
+    Bump, BumpClaimGuard, BumpScope, BumpScopeGuard,
+    config::BumpConfig,
+    traits::{BumpAllocator, BumpAllocatorScopeOrUnmanaged, doc},
 };
 
 #[cfg(feature = "std")]
@@ -27,7 +28,7 @@ use crate::extra;
 /// This function is sound:
 /// ```
 /// # #![expect(dead_code)]
-/// use bump_scope::BumpAllocatorScope;
+/// use bump_scope::traits::BumpAllocatorScope;
 /// use core::alloc::Layout;
 ///
 /// fn allocate_zeroed_bytes<'a>(allocator: impl BumpAllocatorScope<'a>, len: usize) -> &'a [u8] {

@@ -14,7 +14,7 @@ use std::{
 use std::alloc::Layout;
 
 #[cfg(feature = "nightly")]
-use bump_scope::BumpAllocator;
+use bump_scope::traits::BumpAllocator;
 
 pub(crate) use disaligning_allocator::DisaligningAllocator;
 pub(crate) use expect_leaks::ExpectLeaks;
@@ -30,9 +30,9 @@ macro_rules! up_and_down_imports {
 
         #[allow(unused_imports)]
         use bump_scope::{
-            BumpAllocator, BumpAllocatorScope, MutBumpAllocator,
             config::{BumpConfig, BumpConfigBuilder},
             extra,
+            traits::{BumpAllocator, BumpAllocatorScope, MutBumpAllocator},
         };
 
         #[allow(unused_imports)]

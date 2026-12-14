@@ -19,7 +19,7 @@ macro_rules! make {
 
             use crate::{
                 BumpAllocation,
-                BumpAllocator,
+                traits::BumpAllocator,
             };
 
             /// Initializes a boxed `MaybeUninit` by filling it with zeroes.

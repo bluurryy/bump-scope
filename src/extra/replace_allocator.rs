@@ -1,6 +1,6 @@
 use alloc::{boxed::Box, vec::Vec};
 
-use crate::{BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged};
+use crate::traits::{BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged};
 
 /// Replaces the bump allocator of a box.
 pub fn box_replace_allocator<'old, 'new, Old, New, T>(boxed: Box<T, Old>, new: New) -> (Box<T, New>, Old)

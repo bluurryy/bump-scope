@@ -14,7 +14,7 @@ mod sealed {
 
 /// Either a [`BumpAllocator`] or [`Unmanaged<'_>`].
 ///
-/// [`BumpAllocator`]: crate::BumpAllocator
+/// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[expect(private_bounds, clippy::missing_safety_doc)]
 pub unsafe trait BumpAllocatorOrUnmanaged: Allocator + sealed::Sealed {}
 unsafe impl<T: BumpAllocatorOrUnmanaged> BumpAllocatorOrUnmanaged for &T {}

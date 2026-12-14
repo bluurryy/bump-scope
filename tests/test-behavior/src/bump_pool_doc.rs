@@ -1,7 +1,7 @@
 #[test]
 #[cfg(not(miri))] // rayon violates strict-provenance :(
 fn test_rayon() {
-    use bump_scope::{BumpAllocator, BumpPool};
+    use bump_scope::{BumpPool, traits::BumpAllocator};
     use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 
     let mut pool: BumpPool = BumpPool::new();

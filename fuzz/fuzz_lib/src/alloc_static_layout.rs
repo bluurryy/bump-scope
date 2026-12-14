@@ -5,8 +5,9 @@ use std::{
 
 use arbitrary::Arbitrary;
 use bump_scope::{
-    Bump, BumpAllocator,
+    Bump,
     config::{BumpConfig, BumpConfigBuilder},
+    traits::BumpAllocator,
 };
 
 use crate::{MinAlign, UpTo};

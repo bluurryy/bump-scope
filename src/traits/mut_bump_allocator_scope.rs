@@ -1,4 +1,4 @@
-use crate::{BumpAllocatorScope, MutBumpAllocator};
+use crate::traits::{BumpAllocatorScope, MutBumpAllocator};
 
 /// <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
 #[expect(clippy::missing_safety_doc)]

@@ -1,3 +1,13 @@
+//! Traits that allow you to be generic over bump allocator types.
+//!
+//! You should only need these traits when you are writing code generic over `Bump*` allocator types
+//! since all the methods of these traits are also available as inherent methods on their implementers.
+//!
+//! Methods that return const generic types, like [`begin_scope`] are only available with the nightly feature,
+//! but they are still available as inherent methods.
+//!
+//! [`begin_scope`]: BumpAllocator::begin_scope
+
 mod bump_allocator_or_unmanaged;
 mod bump_allocator_scope_or_unmanaged;
 mod mut_bump_allocator_scope;

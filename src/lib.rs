@@ -202,7 +202,6 @@ mod macros;
 mod no_drop;
 mod polyfill;
 mod raw_bump;
-mod traits;
 mod unmanaged;
 mod util;
 
@@ -221,6 +220,8 @@ mod bump_pool;
 #[cfg(feature = "alloc")]
 pub mod extra;
 
+pub mod traits;
+
 /// This is not part of the public api. This module is semver-exempt!
 #[doc(hidden)]
 pub mod private;
@@ -238,10 +239,6 @@ pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
 pub use checkpoint::Checkpoint;
 pub use no_drop::NoDrop;
-pub use traits::{
-    BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, MutBumpAllocator,
-    MutBumpAllocatorScope,
-};
 pub use unmanaged::Unmanaged;
 
 #[cfg(feature = "alloc")]

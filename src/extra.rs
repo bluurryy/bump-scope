@@ -42,8 +42,11 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged, NoDrop, Unmanaged, VecU, containers::BoxedSliceInitializer,
-    error_mode::ErrorMode, util::SizedTypeProperties,
+    NoDrop, Unmanaged, VecU,
+    containers::BoxedSliceInitializer,
+    error_mode::ErrorMode,
+    traits::{BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged},
+    util::SizedTypeProperties,
 };
 
 pub(crate) use replace_allocator::box_replace_allocator_unchecked;

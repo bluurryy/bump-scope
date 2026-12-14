@@ -9,8 +9,8 @@ use alloc::{boxed::Box, vec::Vec};
 
 #[cfg(feature = "alloc")]
 use crate::{
-    BumpAllocator,
     extra::{OwnedSlice, TakeOwnedSlice as _},
+    traits::BumpAllocator,
 };
 
 #[cfg(feature = "alloc")]

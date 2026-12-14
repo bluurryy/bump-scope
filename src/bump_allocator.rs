@@ -1394,7 +1394,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
 mod mut_bump_allocator_inner {
     use core::alloc::Allocator;
 
-    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, traits::RawMutBumpAllocator, config::BumpConfig};
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, config::BumpConfig, traits::RawMutBumpAllocator};
 
     #[cfg(feature = "std")]
     use crate::BumpPoolGuard;
@@ -2903,8 +2903,8 @@ macro_rules! impl_traits_imports {
         use core::clone::CloneToUninit;
 
         use crate::{
-            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, traits::*,
-            config::BumpConfig, stats::Stats, util::transmute_to_same_type,
+            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, config::BumpConfig,
+            stats::Stats, traits::*, util::transmute_to_same_type,
         };
 
         #[cfg(feature = "alloc")]
@@ -3667,7 +3667,7 @@ pub(crate) mod doc {
             /// assert_eq!(uninit_slice.len(), 3);
             /// ```
             ///
-            /// [`alloc_uninit_slice`]: crate::BumpAllocator::alloc_uninit_slice
+            /// [`alloc_uninit_slice`]: crate::traits::BumpAllocator::alloc_uninit_slice
             /// [`assume_init`]: alloc::boxed::Box::assume_init
             /// [`boxed_slice_init_fill`]: crate::extra::boxed_slice_init_fill
             /// [`boxed_slice_init_fill_with`]: crate::extra::boxed_slice_init_fill_with

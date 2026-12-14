@@ -60,8 +60,8 @@ mod sealed {
 ///
 /// #### Allocate ...
 /// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]
-/// - strings: [`alloc_str`], <code>([mut_](crate::MutBumpAllocator::mut_alloc_fmt))[alloc_fmt](BumpAllocator::alloc_fmt)</code>
-/// - c strings: [`alloc_cstr`], [`alloc_cstr_from_str`], <code>([mut_](crate::MutBumpAllocator::mut_alloc_cstr_fmt))[alloc_cstr_fmt](BumpAllocator::alloc_cstr_fmt)</code>
+/// - strings: [`alloc_str`], <code>([mut_](crate::traits::MutBumpAllocator::mut_alloc_fmt))[alloc_fmt](BumpAllocator::alloc_fmt)</code>
+/// - c strings: [`alloc_cstr`], [`alloc_cstr_from_str`], <code>([mut_](crate::traits::MutBumpAllocator::mut_alloc_cstr_fmt))[alloc_cstr_fmt](BumpAllocator::alloc_cstr_fmt)</code>
 /// - slices: <code>alloc_slice_{[copy](BumpAllocator::alloc_slice_copy), [clone](BumpAllocator::alloc_slice_clone), [move](BumpAllocator::alloc_slice_move), [fill](BumpAllocator::alloc_slice_fill), [fill_with](BumpAllocator::alloc_slice_fill_with)}</code>, [`alloc_zeroed_slice`]
 /// - slices from an iterator: [`alloc_iter`], [`alloc_iter_exact`], [`mut_alloc_iter`]
 /// - uninitialized values: [`alloc_uninit`], [`alloc_uninit_slice`], [`alloc_uninit_slice_for`]
@@ -86,14 +86,14 @@ mod sealed {
 ///
 /// [`alloc_iter`]: BumpAllocator::alloc_iter
 /// [`alloc_iter_exact`]: BumpAllocator::alloc_iter_exact
-/// [`mut_alloc_iter`]: crate::MutBumpAllocator::mut_alloc_iter
+/// [`mut_alloc_iter`]: crate::traits::MutBumpAllocator::mut_alloc_iter
 ///
 /// [`alloc_uninit`]: BumpAllocator::alloc_uninit
 /// [`alloc_uninit_slice`]: BumpAllocator::alloc_uninit_slice
 /// [`alloc_uninit_slice_for`]: BumpAllocator::alloc_uninit_slice_for
 ///
 /// [`alloc_try_with`]: BumpAllocator::alloc_try_with
-/// [`mut_alloc_try_with`]: crate::MutBumpAllocator::mut_alloc_try_with
+/// [`mut_alloc_try_with`]: crate::traits::MutBumpAllocator::mut_alloc_try_with
 ///
 /// [`alloc_clone`]: BumpAllocator::alloc_clone
 ///

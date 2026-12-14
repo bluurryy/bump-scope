@@ -17,7 +17,7 @@ use alloc::{
 ///
 /// Any implementor of `TakeOwnedSlice` automatically implements this trait.
 ///
-/// [`alloc_slice_move`]: crate::BumpAllocator::alloc_slice_move
+/// [`alloc_slice_move`]: crate::traits::BumpAllocator::alloc_slice_move
 /// [`boxed_slice_init_move`]: crate::extra::boxed_slice_init_move
 /// [`vec_append`]: crate::extra::vec_append
 pub trait OwnedSlice {
