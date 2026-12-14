@@ -55,13 +55,14 @@ The introduction of scopes makes this bump allocator also great for temporary al
 - Very fast, see [benches].
 - Provides configuration options to let you optimize the bump allocator for your application.
 - Supports parallel bump allocation with `BumpPool`.
+- All methods that allocate, have a `try_`-prefixed variant that returns a `Result` instead of panicking
 
 ## Scopes and Checkpoints
 
 You can create scopes to make allocations that live only for a part of its parent scope.
 Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 
-You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
+You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
 ```rust
 type Bump = bump_scope::Bump;
 

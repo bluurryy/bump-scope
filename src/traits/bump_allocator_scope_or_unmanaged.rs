@@ -25,7 +25,7 @@ macro_rules! do_impl {
     };
 }
 
-do_impl!([] Unmanaged<'_>);
+do_impl!([] Unmanaged<'a>);
 do_impl!([const C: BumpConfig, A: Allocator] &'a Bump<C, A>);
 do_impl!([const C: BumpConfig, A: Allocator] &'a mut Bump<C, A>);
 do_impl!([const C: BumpConfig, A: Allocator] BumpScope<'a, C, A>);
