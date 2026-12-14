@@ -13,7 +13,7 @@ use crate::{
     Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint,
     config::BumpConfig,
     stats::Stats,
-    traits::{BumpAllocatorOrUnmanaged, doc, errors_on_alloc},
+    traits::{BumpAllocatorOrUnmanaged, RawBumpAllocator, doc, errors_on_alloc},
     util::transmute_to_same_type,
 };
 
@@ -33,25 +33,10 @@ use crate::error_mode::panic_on_err;
 #[cfg(feature = "alloc")]
 use crate::extra;
 
-mod sealed {
-    use core::alloc::Allocator;
-
-    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, config::BumpConfig, traits::RawBumpAllocator};
-
-    #[cfg(feature = "std")]
-    use crate::BumpPoolGuard;
-
-    pub(crate) trait Sealed: RawBumpAllocator + Sized {}
-
-    impl<T: Sealed> Sealed for &T {}
-    impl<T: Sealed> Sealed for &mut T {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
-    #[cfg(feature = "std")]
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpPoolGuard<'_, C, A> {}
-}
+#[expect(clippy::missing_safety_doc)]
+unsafe trait Sealed: RawBumpAllocator + Sized {}
+unsafe impl<T: Sealed> Sealed for &T {}
+unsafe impl<T: Sealed> Sealed for &mut T {}
 
 /// A bump allocator.
 ///
@@ -107,7 +92,7 @@ mod sealed {
 ///
 /// [equivalent]: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#equivalent-allocators
 #[expect(private_bounds)]
-pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + sealed::Sealed {
+pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
     /// The bump allocator configuration value.
     const CONFIG: BumpConfig;
 
@@ -1421,6 +1406,8 @@ macro_rules! impl_items {
 
 macro_rules! do_impl {
     ($ty:ty) => {
+        unsafe impl<const C: BumpConfig, A: Allocator> Sealed for $ty {}
+
         impl_inherent! {
             impl<const C: BumpConfig, A: Allocator> $ty {
                 impl_inherent_items!(C, A);

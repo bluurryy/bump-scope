@@ -5,24 +5,22 @@ use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Unmanaged, config::
 #[cfg(feature = "std")]
 use crate::BumpPoolGuard;
 
-mod sealed {
-    #[expect(clippy::missing_safety_doc)]
-    pub(super) unsafe trait Sealed {}
-    unsafe impl<T: Sealed> Sealed for &T {}
-    unsafe impl<T: Sealed> Sealed for &mut T {}
-}
+#[expect(clippy::missing_safety_doc)]
+unsafe trait Sealed {}
+unsafe impl<T: Sealed> Sealed for &T {}
+unsafe impl<T: Sealed> Sealed for &mut T {}
 
 /// Either a [`BumpAllocatorScope<'a>`] or [`Unmanaged<'a>`].
 ///
 /// [`BumpAllocatorScope<'a>`]: crate::traits::BumpAllocatorScope
 #[expect(private_bounds, clippy::missing_safety_doc)]
-pub unsafe trait BumpAllocatorScopeOrUnmanaged<'a>: Allocator + sealed::Sealed {}
+pub unsafe trait BumpAllocatorScopeOrUnmanaged<'a>: Allocator + Sealed {}
 unsafe impl<'a, T: BumpAllocatorScopeOrUnmanaged<'a>> BumpAllocatorScopeOrUnmanaged<'a> for &T {}
 unsafe impl<'a, T: BumpAllocatorScopeOrUnmanaged<'a>> BumpAllocatorScopeOrUnmanaged<'a> for &mut T {}
 
 macro_rules! do_impl {
     ([$($impl_params:tt)*] $ty:ty) => {
-        unsafe impl <'a, $($impl_params)*> sealed::Sealed for $ty {}
+        unsafe impl <'a, $($impl_params)*> Sealed for $ty {}
         unsafe impl <'a, $($impl_params)*> BumpAllocatorScopeOrUnmanaged<'a> for $ty {}
     };
 }
