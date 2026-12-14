@@ -96,7 +96,7 @@
 //! You can create scopes to make allocations that live only for a part of its parent scope.
 //! Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 //!
-//! You can create a new scope with a [`begin_scope`] or [`mut_begin_scope`]:
+//! You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
 //! ```
 //! type Bump = bump_scope::Bump;
 //!
