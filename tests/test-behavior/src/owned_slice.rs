@@ -1,4 +1,4 @@
-#![cfg(feature = "nightly")]
+#![cfg(feature = "nightly")] // necessary for `vec::Drain` to implement `OwnedSlice`
 
 use std::{string::ToString, vec::Vec};
 

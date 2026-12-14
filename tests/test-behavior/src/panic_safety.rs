@@ -1,5 +1,3 @@
-#![cfg(feature = "nightly")]
-
 use std::{
     alloc::{AllocError, Allocator, Global, Layout},
     cell::Cell,
