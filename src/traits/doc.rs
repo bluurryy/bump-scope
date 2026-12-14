@@ -2,7 +2,7 @@
 ///
 /// When running doctests, we don't want the same test to be run multiple times so we
 /// don't add any documentation for the type methods for doctest.
-#[cfg(doctest)]
+#[cfg(any(doctest, rust_analyzer))]
 pub(crate) mod no_doctest {
     macro_rules! no_doc {
         ($item:item) => {
@@ -54,7 +54,7 @@ pub(crate) mod no_doctest {
     pub(crate) use no_doc_em as doc_mut_alloc_try_with;
 }
 
-#[cfg(not(doctest))]
+#[cfg(not(any(doctest, rust_analyzer)))]
 pub(crate) mod no_doctest {
     pub(crate) use super::*;
 }
