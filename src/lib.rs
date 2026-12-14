@@ -89,6 +89,7 @@
 //! - Very fast, see [benches].
 //! - Provides configuration options to let you optimize the bump allocator for your application.
 //! - Supports parallel bump allocation with [`BumpPool`].
+//! - All methods that allocate, have a `try_`-prefixed variant that returns a `Result` instead of panicking
 //!
 //! # Scopes and Checkpoints
 //!

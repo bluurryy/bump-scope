@@ -41,9 +41,33 @@ use crate::BumpScope;
 /// - with `default`, which acts like `const_new` if [`const_constructible`] or `new` if not
 ///
 /// # Allocate ...
-/// using the `alloc` methods available as inherent methods and via [`BumpAllocator`]:
+/// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]
+/// - strings: [`alloc_str`], <code>([mut_](crate::traits::MutBumpAllocator::mut_alloc_fmt))[alloc_fmt](BumpAllocator::alloc_fmt)</code>
+/// - c strings: [`alloc_cstr`], [`alloc_cstr_from_str`], <code>([mut_](crate::traits::MutBumpAllocator::mut_alloc_cstr_fmt))[alloc_cstr_fmt](BumpAllocator::alloc_cstr_fmt)</code>
+/// - slices: <code>alloc_slice_{[copy](BumpAllocator::alloc_slice_copy), [clone](BumpAllocator::alloc_slice_clone), [move](BumpAllocator::alloc_slice_move), [fill](BumpAllocator::alloc_slice_fill), [fill_with](BumpAllocator::alloc_slice_fill_with)}</code>, [`alloc_zeroed_slice`]
+/// - slices from an iterator: [`alloc_iter`], [`alloc_iter_exact`], [`mut_alloc_iter`]
+/// - uninitialized values: [`alloc_uninit`], [`alloc_uninit_slice`], [`alloc_uninit_slice_for`]
+///   which can then be initialized by the `init*` methods of [`extra`](crate::extra).
+/// - results: [`alloc_try_with`], [`mut_alloc_try_with`]
+/// - via clone *(nightly only)*: [`alloc_clone`]
 ///
-/// TODO TODO TODO
+/// [`alloc`]: Bump::alloc
+/// [`alloc_with`]: Bump::alloc_with
+/// [`alloc_default`]: Bump::alloc_default
+/// [`alloc_zeroed`]: crate::zerocopy_08::BumpAllocatorExt::alloc_zeroed
+/// [`alloc_str`]: Bump::alloc_str
+/// [`alloc_cstr`]: Bump::alloc_cstr
+/// [`alloc_cstr_from_str`]: Bump::alloc_cstr_from_str
+/// [`alloc_zeroed_slice`]: crate::zerocopy_08::BumpAllocatorExt::alloc_zeroed_slice
+/// [`alloc_iter`]: Bump::alloc_iter
+/// [`alloc_iter_exact`]: Bump::alloc_iter_exact
+/// [`mut_alloc_iter`]: crate::traits::MutBumpAllocator::mut_alloc_iter
+/// [`alloc_uninit`]: Bump::alloc_uninit
+/// [`alloc_uninit_slice`]: Bump::alloc_uninit_slice
+/// [`alloc_uninit_slice_for`]: Bump::alloc_uninit_slice_for
+/// [`alloc_try_with`]: Bump::alloc_try_with
+/// [`mut_alloc_try_with`]: Bump::mut_alloc_try_with
+/// [`alloc_clone`]: Bump::alloc_clone
 ///
 /// # Free memory using ...
 /// - scopes: [`begin_scope`], [`mut_begin_scope`]
