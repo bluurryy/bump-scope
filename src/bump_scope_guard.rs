@@ -206,6 +206,6 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpScopeGuard<'_, 
     }
 }
 
-crate::bump_allocator::impl_traits! {
+crate::traits::impl_traits! {
     impl<const C: BumpConfig, A: Allocator> BumpScopeGuard<'_, C, A>;
 }

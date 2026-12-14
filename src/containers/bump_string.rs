@@ -8,8 +8,8 @@ use core::{ffi::CStr, fmt};
 use alloc::boxed::Box;
 
 use crate::{
-    bump_allocation::IntoRef, bump_allocator::RawBumpAllocator, containers::BumpVec, error_mode::ErrorMode,
-    extra::box_from_utf8_unchecked,
+    bump_allocation::IntoRef, containers::BumpVec, error_mode::ErrorMode, extra::box_from_utf8_unchecked,
+    traits::RawBumpAllocator,
 };
 
 #[repr(transparent)]

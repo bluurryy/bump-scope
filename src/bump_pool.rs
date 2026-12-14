@@ -343,7 +343,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpPoolGuard<'_, C
     }
 }
 
-crate::bump_allocator::impl_traits! {
+crate::traits::impl_traits! {
     impl<const C: BumpConfig, A: Allocator> BumpPoolGuard<'_, C, A>;
     impl<'a, const C: BumpConfig, A: Allocator> BumpPoolGuard<'a, C, A>;
 }

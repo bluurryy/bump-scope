@@ -114,7 +114,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
     }
 }
 
-crate::bump_allocator::impl_traits! {
+crate::traits::impl_traits! {
     impl<const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, '_, C, A>;
     impl<'a, const C: BumpConfig, A: Allocator> BumpClaimGuard<'_, 'a, C, A>;
 }

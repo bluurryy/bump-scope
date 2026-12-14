@@ -876,6 +876,6 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for Bump<C, A> {
     }
 }
 
-crate::bump_allocator::impl_traits! {
+crate::traits::impl_traits! {
     impl<const C: BumpConfig, A: Allocator> Bump<C, A>;
 }

@@ -445,7 +445,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for RawBump<C, A> {
 
 /// Implementations for [`RawBumpAllocator`].
 ///
-/// [`RawBumpAllocator`]: crate::bump_allocator::BumpAllocator
+/// [`RawBumpAllocator`]: crate::traits::BumpAllocator
 impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     #[inline(always)]
     pub(crate) fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {

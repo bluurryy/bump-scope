@@ -186,7 +186,6 @@ extern crate alloc;
 mod allocator_impl;
 mod base_allocator_storage;
 mod bump;
-mod bump_allocator;
 mod bump_claim_guard;
 mod bump_scope;
 mod bump_scope_guard;
@@ -203,6 +202,7 @@ mod macros;
 mod no_drop;
 mod polyfill;
 mod raw_bump;
+mod traits;
 mod unmanaged;
 mod util;
 
@@ -233,15 +233,15 @@ pub mod config;
 pub mod stats;
 
 pub use bump::Bump;
-pub use bump_allocator::{
-    BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, MutBumpAllocator,
-    MutBumpAllocatorScope,
-};
 pub use bump_claim_guard::BumpClaimGuard;
 pub use bump_scope::BumpScope;
 pub use bump_scope_guard::BumpScopeGuard;
 pub use checkpoint::Checkpoint;
 pub use no_drop::NoDrop;
+pub use traits::{
+    BumpAllocator, BumpAllocatorOrUnmanaged, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, MutBumpAllocator,
+    MutBumpAllocatorScope,
+};
 pub use unmanaged::Unmanaged;
 
 #[cfg(feature = "alloc")]

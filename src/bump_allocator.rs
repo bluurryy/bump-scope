@@ -764,7 +764,7 @@ unsafe impl<B: RawMutBumpAllocator> RawMutBumpAllocator for &mut B {
 mod bump_allocator_inner {
     use core::alloc::Allocator;
 
-    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, bump_allocator::RawBumpAllocator, config::BumpConfig};
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, config::BumpConfig, traits::RawBumpAllocator};
 
     #[cfg(feature = "std")]
     use crate::BumpPoolGuard;
@@ -1394,7 +1394,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allo
 mod mut_bump_allocator_inner {
     use core::alloc::Allocator;
 
-    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, bump_allocator::RawMutBumpAllocator, config::BumpConfig};
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, traits::RawMutBumpAllocator, config::BumpConfig};
 
     #[cfg(feature = "std")]
     use crate::BumpPoolGuard;
@@ -2903,7 +2903,7 @@ macro_rules! impl_traits_imports {
         use core::clone::CloneToUninit;
 
         use crate::{
-            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, bump_allocator::*,
+            BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, traits::*,
             config::BumpConfig, stats::Stats, util::transmute_to_same_type,
         };
 
@@ -2920,7 +2920,7 @@ macro_rules! impl_traits {
         impl<const C: BumpConfig, A: Allocator> $ty:ty;
     ) => {
         const _: () = {
-            $crate::bump_allocator::impl_traits_imports!();
+            $crate::traits::impl_traits_imports!();
 
             impl_bump_allocator_inherent! {
                 impl<const C: BumpConfig, A: Allocator> $ty {
@@ -2962,7 +2962,7 @@ macro_rules! impl_traits {
         impl<$lt:lifetime, const C: BumpConfig, A: Allocator> $ty_with_lt:ty;
     ) => {
         const _: () = {
-            $crate::bump_allocator::impl_traits_imports!();
+            $crate::traits::impl_traits_imports!();
 
             impl_bump_allocator_inherent! {
                 impl<const C: BumpConfig, A: Allocator> $ty {
