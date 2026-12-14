@@ -303,7 +303,7 @@ macro_rules! impl_inherent {
 
 macro_rules! impl_inherent_items {
     ($C:ident, $A:ident) => {
-        doc_no_doctest::doc_mut_begin_scope! {
+        doc::no_doctest::doc_mut_begin_scope! {
             panics_on_alloc
 
             #[inline(always)]
@@ -314,7 +314,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_begin_scope! {
+        doc::no_doctest::doc_mut_begin_scope! {
             errors_on_alloc
 
             #[inline(always)]
@@ -325,7 +325,7 @@ macro_rules! impl_inherent_items {
         }
 
         // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
-        doc_no_doctest::doc_scope_by_value! {
+        doc::no_doctest::doc_scope_by_value! {
             panics_on_alloc
 
             #[inline(always)]
@@ -336,7 +336,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_scope_by_value! {
+        doc::no_doctest::doc_scope_by_value! {
             errors_on_alloc
 
             #[inline(always)]
@@ -346,7 +346,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_iter! {
+        doc::no_doctest::doc_mut_alloc_iter! {
             panics_on_alloc
 
             #[inline(always)]
@@ -357,7 +357,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_iter! {
+        doc::no_doctest::doc_mut_alloc_iter! {
             errors_on_alloc
 
             #[inline(always)]
@@ -367,7 +367,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_fmt! {
+        doc::no_doctest::doc_mut_alloc_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -378,7 +378,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_fmt! {
+        doc::no_doctest::doc_mut_alloc_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -388,7 +388,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_cstr_fmt! {
+        doc::no_doctest::doc_mut_alloc_cstr_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -399,7 +399,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_cstr_fmt! {
+        doc::no_doctest::doc_mut_alloc_cstr_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -409,7 +409,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_try_with! {
+        doc::no_doctest::doc_mut_alloc_try_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -420,7 +420,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_mut_alloc_try_with! {
+        doc::no_doctest::doc_mut_alloc_try_with! {
             errors_on_alloc
 
             #[inline(always)]

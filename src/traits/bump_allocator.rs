@@ -806,7 +806,7 @@ macro_rules! impl_inherent {
 
 macro_rules! impl_inherent_items {
     ($C:ident, $A:ident) => {
-        doc_no_doctest::doc_begin_scope! {
+        doc::no_doctest::doc_begin_scope! {
             panics_on_alloc
 
             #[inline(always)]
@@ -817,7 +817,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_begin_scope! {
+        doc::no_doctest::doc_begin_scope! {
             errors_on_alloc
 
             #[inline(always)]
@@ -827,7 +827,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc! {
+        doc::no_doctest::doc_alloc! {
             panics_on_alloc
 
             #[inline(always)]
@@ -838,7 +838,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc! {
+        doc::no_doctest::doc_alloc! {
             errors_on_alloc
 
             #[inline(always)]
@@ -848,7 +848,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_with! {
+        doc::no_doctest::doc_alloc_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -859,7 +859,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_with! {
+        doc::no_doctest::doc_alloc_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -869,7 +869,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_default! {
+        doc::no_doctest::doc_alloc_default! {
             panics_on_alloc
 
             #[inline(always)]
@@ -883,7 +883,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_default! {
+        doc::no_doctest::doc_alloc_default! {
             errors_on_alloc
 
             #[inline(always)]
@@ -896,7 +896,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_clone! {
+        doc::no_doctest::doc_alloc_clone! {
             panics_on_alloc
 
             #[inline(always)]
@@ -911,7 +911,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_clone! {
+        doc::no_doctest::doc_alloc_clone! {
             errors_on_alloc
 
             #[inline(always)]
@@ -925,7 +925,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit! {
+        doc::no_doctest::doc_alloc_uninit! {
             panics_on_alloc
 
             #[inline(always)]
@@ -936,7 +936,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit! {
+        doc::no_doctest::doc_alloc_uninit! {
             errors_on_alloc
 
             #[inline(always)]
@@ -946,7 +946,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_move! {
+        doc::no_doctest::doc_alloc_slice_move! {
             panics_on_alloc
 
             #[inline(always)]
@@ -957,7 +957,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_move! {
+        doc::no_doctest::doc_alloc_slice_move! {
             errors_on_alloc
 
             #[inline(always)]
@@ -967,7 +967,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_copy! {
+        doc::no_doctest::doc_alloc_slice_copy! {
             panics_on_alloc
 
             #[inline(always)]
@@ -981,7 +981,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_copy! {
+        doc::no_doctest::doc_alloc_slice_copy! {
             errors_on_alloc
 
             #[inline(always)]
@@ -994,7 +994,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_clone! {
+        doc::no_doctest::doc_alloc_slice_clone! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1008,7 +1008,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_clone! {
+        doc::no_doctest::doc_alloc_slice_clone! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1021,7 +1021,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_fill! {
+        doc::no_doctest::doc_alloc_slice_fill! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1035,7 +1035,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_fill! {
+        doc::no_doctest::doc_alloc_slice_fill! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1048,7 +1048,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_fill_with! {
+        doc::no_doctest::doc_alloc_slice_fill_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1059,7 +1059,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_slice_fill_with! {
+        doc::no_doctest::doc_alloc_slice_fill_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1069,7 +1069,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit_slice! {
+        doc::no_doctest::doc_alloc_uninit_slice! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1080,7 +1080,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit_slice! {
+        doc::no_doctest::doc_alloc_uninit_slice! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1090,7 +1090,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit_slice_for! {
+        doc::no_doctest::doc_alloc_uninit_slice_for! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1101,7 +1101,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_uninit_slice_for! {
+        doc::no_doctest::doc_alloc_uninit_slice_for! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1111,7 +1111,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_str! {
+        doc::no_doctest::doc_alloc_str! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1122,7 +1122,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_str! {
+        doc::no_doctest::doc_alloc_str! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1132,7 +1132,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_fmt! {
+        doc::no_doctest::doc_alloc_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1143,7 +1143,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_fmt! {
+        doc::no_doctest::doc_alloc_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1153,7 +1153,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr! {
+        doc::no_doctest::doc_alloc_cstr! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1164,7 +1164,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr! {
+        doc::no_doctest::doc_alloc_cstr! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1174,7 +1174,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr_from_str! {
+        doc::no_doctest::doc_alloc_cstr_from_str! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1185,7 +1185,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr_from_str! {
+        doc::no_doctest::doc_alloc_cstr_from_str! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1195,7 +1195,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr_fmt! {
+        doc::no_doctest::doc_alloc_cstr_fmt! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1206,7 +1206,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_cstr_fmt! {
+        doc::no_doctest::doc_alloc_cstr_fmt! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1216,7 +1216,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_iter! {
+        doc::no_doctest::doc_alloc_iter! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1227,7 +1227,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_iter! {
+        doc::no_doctest::doc_alloc_iter! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1237,7 +1237,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_iter_exact! {
+        doc::no_doctest::doc_alloc_iter_exact! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1251,7 +1251,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_iter_exact! {
+        doc::no_doctest::doc_alloc_iter_exact! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1264,7 +1264,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_try_with! {
+        doc::no_doctest::doc_alloc_try_with! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1275,7 +1275,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_alloc_try_with! {
+        doc::no_doctest::doc_alloc_try_with! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1285,28 +1285,28 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_allocated! {
+        doc::no_doctest::doc_allocated! {
             #[inline(always)]
             pub fn allocated(&self) -> usize {
                 self.raw().allocated()
             }
         }
 
-        doc_no_doctest::doc_stats! {
+        doc::no_doctest::doc_stats! {
             #[inline(always)]
             pub fn stats(&self) -> Stats<'_, $C> {
                 self.raw().stats()
             }
         }
 
-        doc_no_doctest::doc_is_claimed! {
+        doc::no_doctest::doc_is_claimed! {
             #[inline(always)]
             pub fn is_claimed(&self) -> bool {
                 self.raw().is_claimed()
             }
         }
 
-        doc_no_doctest::doc_allocator! {
+        doc::no_doctest::doc_allocator! {
             #[must_use]
             #[inline(always)]
             pub fn allocator(&self) -> &$A {
@@ -1314,7 +1314,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_reserve! {
+        doc::no_doctest::doc_reserve! {
             panics_on_alloc
 
             #[inline(always)]
@@ -1324,7 +1324,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_reserve! {
+        doc::no_doctest::doc_reserve! {
             errors_on_alloc
 
             #[inline(always)]
@@ -1333,7 +1333,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_checkpoint! {
+        doc::no_doctest::doc_checkpoint! {
             #[must_use]
             #[inline(always)]
             pub fn checkpoint(&self) -> Checkpoint {
@@ -1341,7 +1341,7 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc_no_doctest::doc_reset_to! {
+        doc::no_doctest::doc_reset_to! {
             #[inline(always)]
             pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
                 unsafe { self.raw().reset_to(checkpoint) };

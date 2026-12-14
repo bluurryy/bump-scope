@@ -69,7 +69,7 @@ macro_rules! impl_inherent {
 
 macro_rules! impl_inherent_items {
     ($C:ident, $A:ident, $lt:lifetime) => {
-        doc_no_doctest::doc_claim! {
+        doc::no_doctest::doc_claim! {
             #[inline(always)]
             pub fn claim(&self) -> $crate::BumpClaimGuard<'_, $lt, $C, $A> {
                 // SAFETY: by implementing `BumpAllocatorScope<'a>` it is
