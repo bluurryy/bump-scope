@@ -1,76 +1,29 @@
 pub(crate) mod bump_allocator;
+pub(crate) mod bump_allocator_scope;
 pub(crate) mod mut_bump_allocator;
 mod raw_bump_allocator;
 mod raw_mut_bump_allocator;
 
 pub use bump_allocator::BumpAllocator;
+pub use bump_allocator_scope::BumpAllocatorScope;
 pub use mut_bump_allocator::MutBumpAllocator;
 pub(crate) use raw_bump_allocator::RawBumpAllocator;
 pub(crate) use raw_mut_bump_allocator::RawMutBumpAllocator;
 
 use core::alloc::Allocator;
 
-#[cfg(feature = "nightly")]
-use core::gca;
-
 use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Unmanaged, config::BumpConfig};
 
 #[cfg(feature = "std")]
 use crate::BumpPoolGuard;
 
-#[cfg(feature = "nightly")]
-use crate::util::transmute_to_same_type;
-
 #[allow(unused_imports)]
 #[cfg(feature = "alloc")]
 use crate::extra;
 
-/// A bump allocator scope.
-///
-/// This is a [`BumpAllocator`] which can make allocations that live for the lifetime
-/// of `'a` instead of (just) the lifetime of itself.
-///
-/// # Examples
-/// This function is sound:
-/// ```
-/// # #![expect(dead_code)]
-/// use bump_scope::BumpAllocatorScope;
-/// use core::alloc::Layout;
-///
-/// fn allocate_zeroed_bytes<'a>(allocator: impl BumpAllocatorScope<'a>, len: usize) -> &'a [u8] {
-///     let layout = Layout::array::<u8>(len).unwrap();
-///     let ptr = allocator.allocate_zeroed(layout).unwrap();
-///     unsafe { ptr.as_ref() }
-/// }
-/// ```
-#[expect(clippy::missing_safety_doc)]
-pub unsafe trait BumpAllocatorScope<'a>: BumpAllocator + BumpAllocatorScopeOrUnmanaged<'a> {
-    doc::doc_claim! {
-        #[cfg(feature = "nightly")]
-        fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator>;
-    }
-}
-
 /// <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
 #[expect(clippy::missing_safety_doc)]
 pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> {}
-
-unsafe impl<'a, B: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &B {
-    #[inline(always)]
-    #[cfg(feature = "nightly")]
-    fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator> {
-        // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::claim(self)) }
-    }
-}
-unsafe impl<'a, B: BumpAllocatorScope<'a>> BumpAllocatorScope<'a> for &mut B {
-    #[inline(always)]
-    #[cfg(feature = "nightly")]
-    fn claim(&self) -> BumpClaimGuard<'_, 'a, gca!(Self::CONFIG), Self::BaseAllocator> {
-        // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::claim(self)) }
-    }
-}
 
 unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for B {}
 
@@ -143,60 +96,6 @@ unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged
 #[cfg(feature = "std")]
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for BumpPoolGuard<'a, C, A> {}
 
-macro_rules! impl_bump_allocator_scope_inherent {
-    ($impl:item) => {
-        /// <br />
-        ///
-        /// # Methods from [`BumpAllocatorScope<'a>`]
-        ///
-        /// Copied here so you don't need to import the trait and don't need a nightly feature for the methods returning `C`.
-        ///
-        /// <br />
-        /// <br />
-        $impl
-    };
-}
-
-macro_rules! impl_bump_allocator_scope_inherent_items {
-    ($C:ident, $A:ident, $lt:lifetime) => {
-        doc_no_doctest::doc_claim! {
-            #[inline(always)]
-            pub fn claim(&self) -> $crate::BumpClaimGuard<'_, $lt, $C, $A> {
-                // SAFETY: by implementing `BumpAllocatorScope<'a>` it is
-                // guaranteed that allocations stay valid for the lifetime of `'a`
-                unsafe { self.raw().claim() }
-            }
-        }
-    };
-}
-
-macro_rules! impl_bump_allocator_scope {
-    ($C:ident, $A:ident) => {
-        #[inline(always)]
-        #[cfg(feature = "nightly")]
-        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.claim()) }
-        }
-    };
-}
-
-macro_rules! impl_bump_allocator_scope_by_deref {
-    ($C:ident, $A:ident) => {
-        #[inline(always)]
-        #[cfg(feature = "nightly")]
-        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type((**self).claim()) }
-        }
-    };
-}
-
-pub(crate) use impl_bump_allocator_scope;
-pub(crate) use impl_bump_allocator_scope_by_deref;
-pub(crate) use impl_bump_allocator_scope_inherent;
-pub(crate) use impl_bump_allocator_scope_inherent_items;
-
 macro_rules! impl_traits_imports {
     () => {
         use core::alloc::{AllocError, Allocator};
@@ -248,18 +147,18 @@ macro_rules! impl_traits {
                 $crate::traits::mut_bump_allocator::impl_items!(C, A);
             }
 
-            impl_bump_allocator_scope_inherent! {
+            $crate::traits::bump_allocator_scope::impl_inherent! {
                 impl<const C: BumpConfig, A: Allocator> $ty {
-                    impl_bump_allocator_scope_inherent_items!(C, A, '_);
+                    $crate::traits::bump_allocator_scope::impl_inherent_items!(C, A, '_);
                 }
             }
 
             unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a $ty {
-                impl_bump_allocator_scope_by_deref!(C, A);
+                $crate::traits::bump_allocator_scope::impl_items_by_deref!(C, A);
             }
 
             unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut $ty {
-                impl_bump_allocator_scope_by_deref!(C, A);
+                $crate::traits::bump_allocator_scope::impl_items_by_deref!(C, A);
             }
         };
     };
@@ -290,14 +189,14 @@ macro_rules! impl_traits {
                 $crate::traits::mut_bump_allocator::impl_items!(C, A);
             }
 
-            impl_bump_allocator_scope_inherent! {
+            $crate::traits::bump_allocator_scope::impl_inherent! {
                 impl<$lt, const C: BumpConfig, A: Allocator> $ty_with_lt {
-                    impl_bump_allocator_scope_inherent_items!(C, A, $lt);
+                    $crate::traits::bump_allocator_scope::impl_inherent_items!(C, A, $lt);
                 }
             }
 
             unsafe impl<$lt, const C: BumpConfig, A: Allocator> BumpAllocatorScope<$lt> for $ty_with_lt {
-                impl_bump_allocator_scope!(C, A);
+                $crate::traits::bump_allocator_scope::impl_items!(C, A);
             }
         };
     };
