@@ -11,7 +11,7 @@ use alloc::alloc::AllocatorNightly;
 ///
 /// It carries only the lifetime for the bump allocation.
 ///
-/// Allocating, growing and shrinking with a higher alignment will fail,
+/// Allocating, growing, and shrinking with a higher alignment will fail,
 /// deallocating or shrinking with a smaller or equal alignment will succeed.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy)]
