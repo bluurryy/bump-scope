@@ -1,15 +1,19 @@
+mod bump_allocator_or_unmanaged;
+mod raw_bump_allocator;
+mod raw_mut_bump_allocator;
+
 pub(crate) mod bump_allocator;
 pub(crate) mod bump_allocator_scope;
 pub(crate) mod doc;
 pub(crate) mod mut_bump_allocator;
-mod raw_bump_allocator;
-mod raw_mut_bump_allocator;
 
-pub use bump_allocator::BumpAllocator;
-pub use bump_allocator_scope::BumpAllocatorScope;
-pub use mut_bump_allocator::MutBumpAllocator;
 pub(crate) use raw_bump_allocator::RawBumpAllocator;
 pub(crate) use raw_mut_bump_allocator::RawMutBumpAllocator;
+
+pub use bump_allocator::BumpAllocator;
+pub use bump_allocator_or_unmanaged::BumpAllocatorOrUnmanaged;
+pub use bump_allocator_scope::BumpAllocatorScope;
+pub use mut_bump_allocator::MutBumpAllocator;
 
 use core::alloc::Allocator;
 
@@ -27,39 +31,6 @@ use crate::extra;
 pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> {}
 
 unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for B {}
-
-mod bump_allocator_or_unmanaged {
-    use core::alloc::Allocator;
-
-    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Unmanaged, config::BumpConfig};
-
-    #[cfg(feature = "std")]
-    use crate::BumpPoolGuard;
-
-    pub(super) trait Sealed {}
-    impl<T: Sealed> Sealed for &T {}
-    impl<T: Sealed> Sealed for &mut T {}
-    impl Sealed for Unmanaged<'_> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
-    #[cfg(feature = "std")]
-    impl<const C: BumpConfig, A: Allocator> Sealed for BumpPoolGuard<'_, C, A> {}
-}
-
-/// Either a [`BumpAllocator<'_>`] or [`Unmanaged<'_>`].
-#[expect(private_bounds, clippy::missing_safety_doc)]
-pub unsafe trait BumpAllocatorOrUnmanaged: Allocator + bump_allocator_or_unmanaged::Sealed {}
-unsafe impl<T: BumpAllocatorOrUnmanaged> BumpAllocatorOrUnmanaged for &T {}
-unsafe impl<T: BumpAllocatorOrUnmanaged> BumpAllocatorOrUnmanaged for &mut T {}
-unsafe impl BumpAllocatorOrUnmanaged for Unmanaged<'_> {}
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for Bump<C, A> {}
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScope<'_, C, A> {}
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpClaimGuard<'_, '_, C, A> {}
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpScopeGuard<'_, C, A> {}
-#[cfg(feature = "std")]
-unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocatorOrUnmanaged for BumpPoolGuard<'_, C, A> {}
 
 mod bump_allocator_scope_or_unmanaged {
     use core::alloc::Allocator;
