@@ -16,7 +16,7 @@ use core::gca;
 use core::clone::CloneToUninit;
 
 #[cfg(feature = "alloc")]
-use alloc::boxed::Box;
+use alloc::{boxed::Box, vec::Vec};
 
 use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, Unmanaged, config::BumpConfig};
 
@@ -24,14 +24,14 @@ use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint, Unmanag
 use crate::{
     BumpAllocation,
     bump_allocation::IntoRef,
-    containers::{BumpString, BumpVec},
+    containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
     error_mode::ErrorMode,
     extra::{
         OwnedSlice, TakeOwnedSlice, box_from_utf8_unchecked, box_init, box_replace_allocator_unchecked,
         box_uninit_zst_slice_in, boxed_slice_init_clone, boxed_slice_init_fill, boxed_slice_init_fill_with,
         imp_vec_into_boxed_slice_without_shrink, vec_from_uninit_boxed_slice,
     },
-    util::{SizedTypeProperties, ptr_result},
+    util::{SizedTypeProperties, down_align_usize, ptr_result, up_align_usize_unchecked},
 };
 
 #[cfg(all(feature = "alloc", feature = "panic-on-alloc"))]
@@ -47,8 +47,27 @@ use crate::{stats::Stats, util::transmute_to_same_type};
 #[cfg(feature = "alloc")]
 use crate::extra;
 
+#[cfg(feature = "alloc")]
+macro_rules! config {
+    ($name:ident) => {
+        const { crate::config::read::$name(<Self as RawBumpAllocator>::RAW_CONFIG) }
+    };
+}
+
 #[expect(clippy::missing_safety_doc)]
 pub(crate) unsafe trait RawBumpAllocator: BumpAllocatorOrUnmanaged + Allocator + Sized {
+    #[cfg(feature = "alloc")]
+    const RAW_CONFIG: BumpConfig;
+
+    /// The same as `checkpoint`.
+    #[must_use]
+    #[cfg(feature = "alloc")]
+    fn raw_checkpoint(&self) -> Checkpoint;
+
+    /// The same as `reset_to`.
+    #[cfg(feature = "alloc")]
+    unsafe fn raw_reset_to(&self, checkpoint: Checkpoint);
+
     /// A specialized version of [`allocate`](core::alloc::Allocator::allocate).
     ///
     /// Behaves like:
@@ -190,9 +209,289 @@ pub(crate) unsafe trait RawBumpAllocator: BumpAllocatorOrUnmanaged + Allocator +
     /// Sets the bump pointer.
     #[cfg(feature = "alloc")]
     unsafe fn raw_set_pos(&self, addr: usize);
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box<E: ErrorMode, T>(&self, value: T) -> Result<Box<T, &Self>, E> {
+        Ok(box_init(self.alloc_box_uninit()?, value))
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_with<E: ErrorMode, T>(&self, f: impl FnOnce() -> T) -> Result<Box<T, &Self>, E> {
+        Ok(box_init(self.alloc_box_uninit()?, f()))
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_default<E: ErrorMode, T: Default>(&self) -> Result<Box<T, &Self>, E> {
+        self.alloc_box_with(T::default)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    #[cfg(feature = "nightly")]
+    fn alloc_box_clone<E: ErrorMode, T: CloneToUninit + ?Sized>(&self, value: &T) -> Result<Box<T, &Self>, E> {
+        let data = self.raw_alloc(Layout::for_value(value))?;
+        let metadata = ptr::metadata(value);
+
+        unsafe {
+            value.clone_to_uninit(data.as_ptr());
+            let ptr = ptr::from_raw_parts_mut(data.as_ptr(), metadata);
+            Ok(Box::from_raw_in(ptr, self))
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<T, &Self>, E> {
+        if T::IS_ZST {
+            return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
+        }
+
+        let ptr = self.raw_alloc_sized()?.as_ptr();
+        unsafe { Ok(Box::from_raw_in(ptr, self)) }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_slice_move<E: ErrorMode, T>(&self, slice: impl OwnedSlice<Item = T>) -> Result<Box<[T], &Self>, E> {
+        unsafe {
+            let mut owned_slice = slice.into_take_owned_slice();
+            let owned_slice_ref = owned_slice.owned_slice_ref();
+
+            let len = owned_slice_ref.len();
+            let src = owned_slice_ref.as_ptr();
+            let dst = self.raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
+            ptr::copy_nonoverlapping(src, dst, len);
+
+            owned_slice.take_owned_slice();
+            Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_slice_copy<E: ErrorMode, T: Copy>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
+        if T::IS_ZST {
+            return Ok(boxed_slice_init_clone(box_uninit_zst_slice_in(slice.len(), self), slice));
+        }
+
+        let len = slice.len();
+        let src = slice.as_ptr();
+        let dst = self.raw_alloc_slice_for(slice)?.as_ptr();
+
+        unsafe {
+            core::ptr::copy_nonoverlapping(src, dst, len);
+            Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_slice_clone<E: ErrorMode, T: Clone>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
+        Ok(boxed_slice_init_clone(self.alloc_box_uninit_slice_for(slice)?, slice))
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_slice_fill<E: ErrorMode, T: Clone>(&self, len: usize, value: T) -> Result<Box<[T], &Self>, E> {
+        Ok(boxed_slice_init_fill(self.alloc_box_uninit_slice(len)?, value))
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_slice_fill_with<E: ErrorMode, T>(&self, len: usize, f: impl FnMut() -> T) -> Result<Box<[T], &Self>, E> {
+        Ok(boxed_slice_init_fill_with(self.alloc_box_uninit_slice(len)?, f))
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_uninit_slice<E: ErrorMode, T>(&self, len: usize) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
+        if T::IS_ZST {
+            return Ok(box_uninit_zst_slice_in(len, self));
+        }
+
+        let ptr = self.raw_alloc_slice::<E, MaybeUninit<T>>(len)?.as_ptr();
+
+        unsafe {
+            let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, len);
+            Ok(Box::from_raw_in(slice_ptr, self))
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_uninit_slice_for<E: ErrorMode, T, U>(&self, slice: &[U]) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
+        if U::LAYOUT != T::LAYOUT {
+            return self.alloc_box_uninit_slice(slice.len());
+        }
+
+        let ptr = self.raw_alloc_slice_for(slice)?.cast::<MaybeUninit<T>>().as_ptr();
+
+        unsafe {
+            let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, slice.len());
+            Ok(Box::from_raw_in(slice_ptr, self))
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_str<E: ErrorMode>(&self, src: &str) -> Result<Box<str, &Self>, E> {
+        let bytes = self.alloc_box_slice_copy(src.as_bytes())?;
+
+        // SAFETY: src is utf8 so this is too
+        Ok(unsafe { box_from_utf8_unchecked(bytes) })
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
+        if let Some(string) = args.as_str() {
+            return self.alloc_box_str(string);
+        }
+
+        let mut string = BumpString::<_, E>::new_in(self);
+        string.write_fmt(args)?;
+        Ok(string.into_str())
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_cstr<E: ErrorMode>(&self, src: &CStr) -> Result<IntoRef<CStr, &Self>, E> {
+        let (slice, _) = Box::into_raw_with_allocator(self.alloc_box_slice_copy(src.to_bytes_with_nul())?);
+
+        // SAFETY: input is `CStr` so this is too
+        let ptr = unsafe { CStr::from_bytes_with_nul_unchecked(&*slice) };
+
+        Ok(unsafe { IntoRef::new(ptr, self) })
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_cstr_from_str<E: ErrorMode>(&self, src: &str) -> Result<IntoRef<CStr, &Self>, E> {
+        let src = src.as_bytes();
+
+        if let Some(nul) = src.iter().position(|&c| c == b'\0') {
+            let bytes_with_nul = unsafe { src.get_unchecked(..nul + 1) };
+            let cstr = unsafe { CStr::from_bytes_with_nul_unchecked(bytes_with_nul) };
+            self.alloc_box_cstr(cstr)
+        } else {
+            // `src` contains no null
+            let dst = self.raw_alloc_slice::<E, u8>(src.len() + 1)?;
+
+            unsafe {
+                core::ptr::copy_nonoverlapping(src.as_ptr(), dst.as_ptr(), src.len());
+                dst.as_ptr().add(src.len()).write(0);
+
+                let bytes = core::slice::from_raw_parts(dst.as_ptr(), src.len() + 1);
+                let ptr = CStr::from_bytes_with_nul_unchecked(bytes);
+
+                Ok(IntoRef::new(ptr, self))
+            }
+        }
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_cstr_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
+        if let Some(string) = args.as_str() {
+            return self.alloc_box_cstr_from_str(string);
+        }
+
+        let mut string = BumpString::<_, E>::new_in(self);
+        string.write_fmt(args)?;
+        string.into_cstr()
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_iter<E: ErrorMode, T>(&self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
+        let mut vec = BumpVec::<T, _, E>::new_in(self);
+        vec.extend(iter)?;
+        Ok(vec.into_boxed_slice())
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_iter_exact<E, T, I>(&self, iter: impl IntoIterator<Item = T, IntoIter = I>) -> Result<Box<[T], &Self>, E>
+    where
+        E: ErrorMode,
+        I: ExactSizeIterator<Item = T>,
+    {
+        let iter = iter.into_iter();
+        let (len, _) = iter.size_hint();
+        let uninit = self.alloc_box_uninit_slice(len)?;
+        let mut vec = vec_from_uninit_boxed_slice(uninit);
+        // This can't fail due to allocation since `.take(len)` ensures the vec doesn't grow.
+        vec.extend(iter.into_iter().take(len));
+        let init = imp_vec_into_boxed_slice_without_shrink(vec);
+        Ok(init)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn alloc_box_try_with<M: ErrorMode, T, E>(
+        &self,
+        f: impl FnOnce() -> Result<T, E>,
+    ) -> Result<Result<Box<T, &Self>, E>, M> {
+        if T::IS_ZST {
+            return match f() {
+                Ok(value) => Ok(Ok(Box::new_in(value, self))),
+                Err(error) => Ok(Err(error)),
+            };
+        }
+
+        let checkpoint_before_alloc = self.raw_checkpoint();
+        let uninit = self.alloc_box_uninit::<M, Result<T, E>>()?;
+        let ptr = Box::into_raw_with_allocator(uninit).0.cast::<Result<T, E>>();
+
+        // When bumping downwards the chunk's position is the same as `ptr`.
+        // Using `ptr` is faster so we use that.
+        let pos = if config!(upwards) {
+            self.raw_pos().as_ptr()
+        } else {
+            ptr.cast::<u8>()
+        };
+
+        Ok(unsafe {
+            ptr.write(f());
+
+            match ptr_result(ptr) {
+                Ok(value) => Ok(Box::from_raw_in(value, self)),
+                Err(error) => Err({
+                    let error = error.read();
+
+                    // If `f` made allocations on this bump allocator we can't shrink the allocation.
+                    let can_shrink = pos == self.raw_pos().as_ptr();
+
+                    if can_shrink {
+                        self.raw_reset_to(checkpoint_before_alloc);
+                    }
+
+                    error
+                }),
+            }
+        })
+    }
 }
 
 unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &B {
+    #[cfg(feature = "alloc")]
+    const RAW_CONFIG: BumpConfig = B::RAW_CONFIG;
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn raw_checkpoint(&self) -> Checkpoint {
+        B::raw_checkpoint(self)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    unsafe fn raw_reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { B::raw_reset_to(self, checkpoint) };
+    }
+
     #[inline(always)]
     #[cfg(feature = "alloc")]
     fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
@@ -253,8 +552,22 @@ unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &B {
         unsafe { B::raw_set_pos(self, addr) };
     }
 }
-
 unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &mut B {
+    #[cfg(feature = "alloc")]
+    const RAW_CONFIG: BumpConfig = B::RAW_CONFIG;
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn raw_checkpoint(&self) -> Checkpoint {
+        B::raw_checkpoint(self)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    unsafe fn raw_reset_to(&self, checkpoint: Checkpoint) {
+        unsafe { B::raw_reset_to(self, checkpoint) };
+    }
+
     #[inline(always)]
     #[cfg(feature = "alloc")]
     fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
@@ -316,22 +629,156 @@ unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &mut B {
     }
 }
 
-pub(crate) trait Sealed: RawBumpAllocator + Sized {}
+/// See [`MutBumpAllocator`].
+#[expect(clippy::missing_safety_doc)]
+pub(crate) unsafe trait RawMutBumpAllocator: RawBumpAllocator {
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_iter<E: ErrorMode, T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
+        if T::IS_ZST {
+            let mut vec = Vec::new_in(&*self);
+            // This won't allocate, so it's fine to use this in the fallible api too.
+            vec.extend(iter);
+            return Ok(vec.into_boxed_slice());
+        }
 
-impl<T: Sealed> Sealed for &T {}
-impl<T: Sealed> Sealed for &mut T {}
-impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
-impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
-impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
-impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
-#[cfg(feature = "std")]
-impl<const C: BumpConfig, A: Allocator> Sealed for BumpPoolGuard<'_, C, A> {}
+        let iter = iter.into_iter();
+        let capacity = iter.size_hint().0;
+        let mut vec = MutBumpVec::new(capacity, self)?;
+        vec.extend::<E>(iter)?;
+        Ok(vec.into_boxed_slice())
+    }
 
-#[cfg(feature = "alloc")]
-macro_rules! config {
-    ($name:ident) => {
-        const { crate::config::read::$name(<Self as BumpAllocator>::CONFIG) }
-    };
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
+        if let Some(string) = args.as_str() {
+            return (*self).alloc_box_str(string);
+        }
+
+        let vec = MutBumpVec::new(0, self)?;
+        let mut string = MutBumpString::<_, E>::from_vec(vec);
+        string.write_fmt(args)?;
+        Ok(string.into_str())
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_cstr_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
+        if let Some(string) = args.as_str() {
+            return (*self).alloc_box_cstr_from_str(string);
+        }
+
+        let vec = MutBumpVec::new(0, self)?;
+        let mut string = MutBumpString::<_, E>::from_vec(vec);
+        string.write_fmt(args)?;
+        string.into_cstr()
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_try_with<B, T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<Box<T, &Self>, E>, B>
+    where
+        B: ErrorMode,
+    {
+        if T::IS_ZST {
+            return match f() {
+                Ok(value) => Ok(Ok(Box::new_in(value, self))),
+                Err(error) => Ok(Err(error)),
+            };
+        }
+
+        let ptr = (*self).raw_prepare_sized_allocation::<B, Result<T, E>>()?.as_ptr();
+
+        Ok(unsafe {
+            ptr.write(f());
+
+            // There is no need for `can_shrink` checks, because we have a mutable reference
+            // so there's no way anyone else has allocated in `f`.
+            match ptr_result(ptr) {
+                Ok(value) => Ok({
+                    let new_pos = if config!(upwards) {
+                        let pos = value.add(1).addr();
+                        up_align_usize_unchecked(pos, config!(min_align))
+                    } else {
+                        let pos = value.addr();
+                        down_align_usize(pos, config!(min_align))
+                    };
+
+                    // SAFETY: The allocation was successful, so our chunk must be allocated.
+                    self.raw_set_pos(new_pos);
+
+                    Box::from_raw_in(value, self)
+                }),
+                Err(error) => Err(error.read()),
+            }
+        })
+    }
+}
+
+unsafe impl<B: RawMutBumpAllocator> RawMutBumpAllocator for &mut B {
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_iter<E: ErrorMode, T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
+        let boxed = B::mut_alloc_box_iter(self, iter)?;
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, Unmanaged::VALUE).0 };
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, &*self).0 };
+        Ok(boxed)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
+        let boxed = B::mut_alloc_box_fmt(self, args)?;
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, Unmanaged::VALUE).0 };
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, &*self).0 };
+        Ok(boxed)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_cstr_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
+        let boxed = B::mut_alloc_box_cstr_fmt(self, args)?;
+        let boxed = unsafe { boxed.replace_allocator_unchecked(Unmanaged::VALUE).0 };
+        let boxed = unsafe { boxed.replace_allocator_unchecked(&*self).0 };
+        Ok(boxed)
+    }
+
+    #[inline(always)]
+    #[cfg(feature = "alloc")]
+    fn mut_alloc_box_try_with<M, T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<Box<T, &Self>, E>, M>
+    where
+        M: ErrorMode,
+    {
+        let boxed = match B::mut_alloc_box_try_with(self, f)? {
+            Ok(boxed) => boxed,
+            Err(err) => return Ok(Err(err)),
+        };
+
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, Unmanaged::VALUE).0 };
+        let boxed = unsafe { box_replace_allocator_unchecked(boxed, &*self).0 };
+        Ok(Ok(boxed))
+    }
+}
+
+mod bump_allocator_inner {
+    use core::alloc::Allocator;
+
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, bump_allocator::RawBumpAllocator, config::BumpConfig};
+
+    #[cfg(feature = "std")]
+    use crate::BumpPoolGuard;
+
+    pub(crate) trait Sealed: RawBumpAllocator + Sized {}
+
+    impl<T: Sealed> Sealed for &T {}
+    impl<T: Sealed> Sealed for &mut T {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
+    #[cfg(feature = "std")]
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpPoolGuard<'_, C, A> {}
 }
 
 /// A bump allocator.
@@ -385,7 +832,7 @@ macro_rules! config {
 ///
 /// [equivalent]: https://doc.rust-lang.org/nightly/std/alloc/trait.Allocator.html#equivalent-allocators
 #[expect(private_bounds)]
-pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
+pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + bump_allocator_inner::Sealed {
     /// The bump allocator configuration value.
     const CONFIG: BumpConfig;
 
@@ -463,7 +910,8 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         where
             T: Default
         {
-            self.alloc_with(T::default)
+            let boxed = panic_on_err(self.alloc_box_default());
+            BumpAllocation(boxed)
         }
     }
 
@@ -476,7 +924,8 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         where
             T: Default
         {
-            self.try_alloc_with(T::default)
+            let boxed = self.alloc_box_default()?;
+            Ok(BumpAllocation(boxed))
         }
     }
 
@@ -901,311 +1350,6 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
         }
     }
 
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box<E: ErrorMode, T>(&self, value: T) -> Result<Box<T, &Self>, E> {
-        Ok(box_init(self.alloc_box_uninit()?, value))
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_with<E: ErrorMode, T>(&self, f: impl FnOnce() -> T) -> Result<Box<T, &Self>, E> {
-        Ok(box_init(self.alloc_box_uninit()?, f()))
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_default<E: ErrorMode, T: Default>(&self) -> Result<Box<T, &Self>, E> {
-        self.alloc_box_with(T::default)
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    #[cfg(feature = "nightly")]
-    fn alloc_box_clone<E: ErrorMode, T: CloneToUninit + ?Sized>(&self, value: &T) -> Result<Box<T, &Self>, E> {
-        let data = self.raw_alloc(Layout::for_value(value))?;
-        let metadata = ptr::metadata(value);
-
-        unsafe {
-            value.clone_to_uninit(data.as_ptr());
-            let ptr = ptr::from_raw_parts_mut(data.as_ptr(), metadata);
-            Ok(Box::from_raw_in(ptr, self))
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<T, &Self>, E> {
-        if T::IS_ZST {
-            return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
-        }
-
-        let ptr = self.raw_alloc_sized()?.as_ptr();
-        unsafe { Ok(Box::from_raw_in(ptr, self)) }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_slice_move<E: ErrorMode, T>(&self, slice: impl OwnedSlice<Item = T>) -> Result<Box<[T], &Self>, E> {
-        unsafe {
-            let mut owned_slice = slice.into_take_owned_slice();
-            let owned_slice_ref = owned_slice.owned_slice_ref();
-
-            let len = owned_slice_ref.len();
-            let src = owned_slice_ref.as_ptr();
-            let dst = self.raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
-            ptr::copy_nonoverlapping(src, dst, len);
-
-            owned_slice.take_owned_slice();
-            Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_slice_copy<E: ErrorMode, T: Copy>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
-        if T::IS_ZST {
-            return Ok(boxed_slice_init_clone(box_uninit_zst_slice_in(slice.len(), self), slice));
-        }
-
-        let len = slice.len();
-        let src = slice.as_ptr();
-        let dst = self.raw_alloc_slice_for(slice)?.as_ptr();
-
-        unsafe {
-            core::ptr::copy_nonoverlapping(src, dst, len);
-            Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_slice_clone<E: ErrorMode, T: Clone>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
-        Ok(boxed_slice_init_clone(self.alloc_box_uninit_slice_for(slice)?, slice))
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_slice_fill<E: ErrorMode, T: Clone>(&self, len: usize, value: T) -> Result<Box<[T], &Self>, E> {
-        Ok(boxed_slice_init_fill(self.alloc_box_uninit_slice(len)?, value))
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_slice_fill_with<E: ErrorMode, T>(&self, len: usize, f: impl FnMut() -> T) -> Result<Box<[T], &Self>, E> {
-        Ok(boxed_slice_init_fill_with(self.alloc_box_uninit_slice(len)?, f))
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_uninit_slice<E: ErrorMode, T>(&self, len: usize) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
-        if T::IS_ZST {
-            return Ok(box_uninit_zst_slice_in(len, self));
-        }
-
-        let ptr = self.raw_alloc_slice::<E, MaybeUninit<T>>(len)?.as_ptr();
-
-        unsafe {
-            let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, len);
-            Ok(Box::from_raw_in(slice_ptr, self))
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_uninit_slice_for<E: ErrorMode, T, U>(&self, slice: &[U]) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
-        if U::LAYOUT != T::LAYOUT {
-            return self.alloc_box_uninit_slice(slice.len());
-        }
-
-        let ptr = self.raw_alloc_slice_for(slice)?.cast::<MaybeUninit<T>>().as_ptr();
-
-        unsafe {
-            let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, slice.len());
-            Ok(Box::from_raw_in(slice_ptr, self))
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_str<E: ErrorMode>(&self, src: &str) -> Result<Box<str, &Self>, E> {
-        let bytes = self.alloc_box_slice_copy(src.as_bytes())?;
-
-        // SAFETY: src is utf8 so this is too
-        Ok(unsafe { box_from_utf8_unchecked(bytes) })
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
-        if let Some(string) = args.as_str() {
-            return self.alloc_box_str(string);
-        }
-
-        let mut string = BumpString::<_, E>::new_in(self);
-        string.write_fmt(args)?;
-        Ok(string.into_str())
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_cstr<E: ErrorMode>(&self, src: &CStr) -> Result<IntoRef<CStr, &Self>, E> {
-        let (slice, _) = Box::into_raw_with_allocator(self.alloc_box_slice_copy(src.to_bytes_with_nul())?);
-
-        // SAFETY: input is `CStr` so this is too
-        let ptr = unsafe { CStr::from_bytes_with_nul_unchecked(&*slice) };
-
-        Ok(unsafe { IntoRef::new(ptr, self) })
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_cstr_from_str<E: ErrorMode>(&self, src: &str) -> Result<IntoRef<CStr, &Self>, E> {
-        let src = src.as_bytes();
-
-        if let Some(nul) = src.iter().position(|&c| c == b'\0') {
-            let bytes_with_nul = unsafe { src.get_unchecked(..nul + 1) };
-            let cstr = unsafe { CStr::from_bytes_with_nul_unchecked(bytes_with_nul) };
-            self.alloc_box_cstr(cstr)
-        } else {
-            // `src` contains no null
-            let dst = self.raw_alloc_slice::<E, u8>(src.len() + 1)?;
-
-            unsafe {
-                core::ptr::copy_nonoverlapping(src.as_ptr(), dst.as_ptr(), src.len());
-                dst.as_ptr().add(src.len()).write(0);
-
-                let bytes = core::slice::from_raw_parts(dst.as_ptr(), src.len() + 1);
-                let ptr = CStr::from_bytes_with_nul_unchecked(bytes);
-
-                Ok(IntoRef::new(ptr, self))
-            }
-        }
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_cstr_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
-        if let Some(string) = args.as_str() {
-            return self.alloc_box_cstr_from_str(string);
-        }
-
-        let mut string = BumpString::<_, E>::new_in(self);
-        string.write_fmt(args)?;
-        string.into_cstr()
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_iter<E: ErrorMode, T>(&self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
-        let mut vec = BumpVec::<T, _, E>::new_in(self);
-        vec.extend(iter)?;
-        Ok(vec.into_boxed_slice())
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_iter_exact<E, T, I>(&self, iter: impl IntoIterator<Item = T, IntoIter = I>) -> Result<Box<[T], &Self>, E>
-    where
-        E: ErrorMode,
-        I: ExactSizeIterator<Item = T>,
-    {
-        let iter = iter.into_iter();
-        let (len, _) = iter.size_hint();
-        let uninit = self.alloc_box_uninit_slice(len)?;
-        let mut vec = vec_from_uninit_boxed_slice(uninit);
-        // This can't fail due to allocation since `.take(len)` ensures the vec doesn't grow.
-        vec.extend(iter.into_iter().take(len));
-        let init = imp_vec_into_boxed_slice_without_shrink(vec);
-        Ok(init)
-    }
-
-    /// TODO
-    #[expect(clippy::missing_errors_doc)]
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn alloc_box_try_with<M: ErrorMode, T, E>(
-        &self,
-        f: impl FnOnce() -> Result<T, E>,
-    ) -> Result<Result<Box<T, &Self>, E>, M> {
-        if T::IS_ZST {
-            return match f() {
-                Ok(value) => Ok(Ok(Box::new_in(value, self))),
-                Err(error) => Ok(Err(error)),
-            };
-        }
-
-        let checkpoint_before_alloc = self.checkpoint();
-        let uninit = self.alloc_box_uninit::<M, Result<T, E>>()?;
-        let ptr = Box::into_raw_with_allocator(uninit).0.cast::<Result<T, E>>();
-
-        // When bumping downwards the chunk's position is the same as `ptr`.
-        // Using `ptr` is faster so we use that.
-        let pos = if config!(upwards) {
-            self.raw_pos().as_ptr()
-        } else {
-            ptr.cast::<u8>()
-        };
-
-        Ok(unsafe {
-            ptr.write(f());
-
-            match ptr_result(ptr) {
-                Ok(value) => Ok(Box::from_raw_in(value, self)),
-                Err(error) => Err({
-                    let error = error.read();
-
-                    // If `f` made allocations on this bump allocator we can't shrink the allocation.
-                    let can_shrink = pos == self.raw_pos().as_ptr();
-
-                    if can_shrink {
-                        self.reset_to(checkpoint_before_alloc);
-                    }
-
-                    error
-                }),
-            }
-        })
-    }
-
     doc::doc_allocated! {
         fn allocated(&self) -> usize;
     }
@@ -1247,9 +1391,28 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
     }
 }
 
+mod mut_bump_allocator_inner {
+    use core::alloc::Allocator;
+
+    use crate::{Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, bump_allocator::RawMutBumpAllocator, config::BumpConfig};
+
+    #[cfg(feature = "std")]
+    use crate::BumpPoolGuard;
+
+    pub(crate) trait Sealed: RawMutBumpAllocator + Sized {}
+
+    impl<T: Sealed> Sealed for &mut T {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for Bump<C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScope<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpScopeGuard<'_, C, A> {}
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpClaimGuard<'_, '_, C, A> {}
+    #[cfg(feature = "std")]
+    impl<const C: BumpConfig, A: Allocator> Sealed for BumpPoolGuard<'_, C, A> {}
+}
+
 /// Provides optimized `alloc` methods that require exclusive access.
-#[expect(clippy::missing_safety_doc)]
-pub unsafe trait MutBumpAllocator: BumpAllocator {
+#[expect(private_bounds, clippy::missing_safety_doc)]
+pub unsafe trait MutBumpAllocator: BumpAllocator + mut_bump_allocator_inner::Sealed {
     doc::doc_mut_begin_scope! {
         panics_on_alloc
 
@@ -1283,61 +1446,93 @@ pub unsafe trait MutBumpAllocator: BumpAllocator {
     doc::doc_mut_alloc_iter! {
         panics_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
         #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self>;
+        fn mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self> {
+            let boxed = panic_on_err(self.mut_alloc_box_iter(iter));
+            BumpAllocation(boxed)
+        }
     }
 
     doc::doc_mut_alloc_iter! {
         errors_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
-        fn try_mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError>;
+        fn try_mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
+            let boxed = self.mut_alloc_box_iter(iter)?;
+            Ok(BumpAllocation(boxed))
+        }
     }
 
     doc::doc_mut_alloc_fmt! {
         panics_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
         #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_fmt(&mut self, args: fmt::Arguments) -> BumpAllocation<str, &Self>;
+        fn mut_alloc_fmt(&mut self, args: fmt::Arguments) -> BumpAllocation<str, &Self> {
+                            let boxed = panic_on_err(self.mut_alloc_box_fmt(args));
+                BumpAllocation(boxed)
+        }
     }
 
     doc::doc_mut_alloc_fmt! {
         errors_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
-        fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError>;
+        fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
+                            let boxed = self.mut_alloc_box_fmt(args)?;
+                Ok(BumpAllocation(boxed))
+        }
     }
 
     doc::doc_mut_alloc_cstr_fmt! {
         panics_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
         #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self>;
+        fn mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self> {
+            panic_on_err(self.mut_alloc_box_cstr_fmt(args))
+        }
     }
 
     doc::doc_mut_alloc_cstr_fmt! {
         errors_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
-        fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError>;
+        fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
+            self.mut_alloc_box_cstr_fmt(args)
+        }
     }
 
     doc::doc_mut_alloc_try_with! {
         panics_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
         #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E>;
+        fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
+                            let boxed = panic_on_err(self.mut_alloc_box_try_with(f))?;
+                Ok(BumpAllocation(boxed))
+        }
     }
 
     doc::doc_mut_alloc_try_with! {
         errors_on_alloc
 
+        #[inline(always)]
         #[cfg(feature = "alloc")]
-        fn try_mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError>;
+        fn try_mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError> {
+                            Ok(match self.mut_alloc_box_try_with(f)? {
+                    Ok(boxed) => Ok(BumpAllocation(boxed)),
+                    Err(err) => Err(err),
+                })
+        }
     }
 }
 
@@ -1703,6 +1898,21 @@ unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged
 
 macro_rules! impl_raw_bump_allocator {
     ($C:ident, $A:ident) => {
+        #[cfg(feature = "alloc")]
+        const RAW_CONFIG: BumpConfig = $C;
+
+        #[inline(always)]
+        #[cfg(feature = "alloc")]
+        fn raw_checkpoint(&self) -> Checkpoint {
+            self.raw().checkpoint()
+        }
+
+        #[inline(always)]
+        #[cfg(feature = "alloc")]
+        unsafe fn raw_reset_to(&self, checkpoint: Checkpoint) {
+            unsafe { self.raw().reset_to(checkpoint) }
+        }
+
         #[inline(always)]
         #[cfg(feature = "alloc")]
         fn raw_alloc<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
@@ -1786,6 +1996,31 @@ unsafe impl<const C: BumpConfig, A: Allocator> RawBumpAllocator for BumpPoolGuar
     impl_raw_bump_allocator!(C, A);
 }
 
+macro_rules! impl_raw_mut_bump_allocator {
+    ($C:ident, $A:ident) => {};
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> RawMutBumpAllocator for Bump<C, A> {
+    impl_raw_mut_bump_allocator!(C, A);
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> RawMutBumpAllocator for BumpScope<'_, C, A> {
+    impl_raw_mut_bump_allocator!(C, A);
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> RawMutBumpAllocator for BumpClaimGuard<'_, '_, C, A> {
+    impl_raw_mut_bump_allocator!(C, A);
+}
+
+unsafe impl<const C: BumpConfig, A: Allocator> RawMutBumpAllocator for BumpScopeGuard<'_, C, A> {
+    impl_raw_mut_bump_allocator!(C, A);
+}
+
+#[cfg(feature = "std")]
+unsafe impl<const C: BumpConfig, A: Allocator> RawMutBumpAllocator for BumpPoolGuard<'_, C, A> {
+    impl_raw_mut_bump_allocator!(C, A);
+}
+
 macro_rules! impl_bump_allocator_inherent {
     ($impl:item) => {
         /// <br />
@@ -1830,8 +2065,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc<T>(&self, value: T) -> BumpAllocation<T, &Self> {
-                let boxed = panic_on_err(self.alloc_box(value));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc(self, value)
             }
         }
 
@@ -1841,8 +2075,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc<T>(&self, value: T) -> Result<BumpAllocation<T, &Self>, AllocError> {
-                let boxed = self.alloc_box(value)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc(self, value)
             }
         }
 
@@ -1853,8 +2086,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_with<T>(&self, f: impl FnOnce() -> T) -> BumpAllocation<T, &Self> {
-                let boxed = panic_on_err(self.alloc_box_with(f));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_with(self, f)
             }
         }
 
@@ -1864,8 +2096,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_with<T>(&self, f: impl FnOnce() -> T) -> Result<BumpAllocation<T, &Self>, AllocError> {
-                let boxed = self.alloc_box_with(f)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_with(self, f)
             }
         }
 
@@ -1879,7 +2110,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Default
             {
-                self.alloc_with(T::default)
+                <Self as BumpAllocator>::alloc_default(self)
             }
         }
 
@@ -1892,7 +2123,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Default
             {
-                self.try_alloc_with(T::default)
+                <Self as BumpAllocator>::try_alloc_default(self)
             }
         }
 
@@ -1907,8 +2138,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: CloneToUninit + ?Sized,
             {
-                let boxed = panic_on_err(self.alloc_box_clone(value));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_clone(self, value)
             }
         }
 
@@ -1922,8 +2152,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: CloneToUninit + ?Sized,
             {
-                let boxed = self.alloc_box_clone(value)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_clone(self, value)
             }
         }
 
@@ -1934,8 +2163,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_uninit<T>(&self) -> BumpAllocation<MaybeUninit<T>, &Self> {
-                let boxed = panic_on_err(self.alloc_box_uninit());
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_uninit(self)
             }
         }
 
@@ -1945,8 +2173,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_uninit<T>(&self) -> Result<BumpAllocation<MaybeUninit<T>, &Self>, AllocError> {
-                let boxed = self.alloc_box_uninit()?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_uninit(self)
             }
         }
 
@@ -1957,8 +2184,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_slice_move<T>(&self, slice: impl OwnedSlice<Item = T>) -> BumpAllocation<[T], &Self> {
-                let boxed = panic_on_err(self.alloc_box_slice_move(slice));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_slice_move(self, slice)
             }
         }
 
@@ -1968,8 +2194,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_slice_move<T>(&self, slice: impl OwnedSlice<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-                let boxed = self.alloc_box_slice_move(slice)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_slice_move(self, slice)
             }
         }
 
@@ -1983,8 +2208,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Copy
             {
-                let boxed = panic_on_err(self.alloc_box_slice_copy(slice));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_slice_copy(self, slice)
             }
         }
 
@@ -1997,8 +2221,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Copy
             {
-                let boxed = self.alloc_box_slice_copy(slice)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_slice_copy(self, slice)
             }
         }
 
@@ -2012,8 +2235,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Clone
             {
-                let boxed = panic_on_err(self.alloc_box_slice_clone(slice));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_slice_clone(self, slice)
             }
         }
 
@@ -2026,8 +2248,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Clone
             {
-                let boxed = self.alloc_box_slice_clone(slice)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_slice_clone(self, slice)
             }
         }
 
@@ -2041,8 +2262,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Clone
             {
-                let boxed = panic_on_err(self.alloc_box_slice_fill(len, value));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_slice_fill(self, len, value)
             }
         }
 
@@ -2055,8 +2275,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 T: Clone
             {
-                let boxed = self.alloc_box_slice_fill(len, value)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_slice_fill(self, len, value)
             }
         }
 
@@ -2067,8 +2286,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_slice_fill_with<T>(&self, len: usize, f: impl FnMut() -> T) -> BumpAllocation<[T], &Self> {
-                let boxed = panic_on_err(self.alloc_box_slice_fill_with(len, f));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_slice_fill_with(self, len, f)
             }
         }
 
@@ -2078,8 +2296,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_slice_fill_with<T>(&self, len: usize, f: impl FnMut() -> T) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-                let boxed = self.alloc_box_slice_fill_with(len, f)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_slice_fill_with(self, len, f)
             }
         }
 
@@ -2090,8 +2307,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_uninit_slice<T>(&self, len: usize) -> BumpAllocation<[MaybeUninit<T>], &Self> {
-                let boxed = panic_on_err(self.alloc_box_uninit_slice(len));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_uninit_slice(self, len)
             }
         }
 
@@ -2101,8 +2317,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_uninit_slice<T>(&self, len: usize) -> Result<BumpAllocation<[MaybeUninit<T>], &Self>, AllocError> {
-                let boxed = self.alloc_box_uninit_slice(len)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_uninit_slice(self, len)
             }
         }
 
@@ -2113,8 +2328,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_uninit_slice_for<T, U>(&self, slice: &[U]) -> BumpAllocation<[MaybeUninit<T>], &Self> {
-                let boxed = panic_on_err(self.alloc_box_uninit_slice_for(slice));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_uninit_slice_for(self, slice)
             }
         }
 
@@ -2124,8 +2338,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_uninit_slice_for<T, U>(&self, slice: &[U]) -> Result<BumpAllocation<[MaybeUninit<T>], &Self>, AllocError> {
-                let boxed = self.alloc_box_uninit_slice_for(slice)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_uninit_slice_for(self, slice)
             }
         }
 
@@ -2136,8 +2349,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_str(&self, src: &str) -> BumpAllocation<str, &Self> {
-                let boxed = panic_on_err(self.alloc_box_str(src));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_str(self, src)
             }
         }
 
@@ -2147,8 +2359,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_str(&self, src: &str) -> Result<BumpAllocation<str, &Self>, AllocError> {
-                let boxed = self.alloc_box_str(src)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_str(self, src)
             }
         }
 
@@ -2159,8 +2370,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_fmt(&self, args: fmt::Arguments) -> BumpAllocation<str, &Self> {
-                let boxed = panic_on_err(self.alloc_box_fmt(args));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_fmt(self, args)
             }
         }
 
@@ -2170,8 +2380,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_fmt(&self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
-                let boxed = self.alloc_box_fmt(args)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_fmt(self, args)
             }
         }
 
@@ -2182,7 +2391,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_cstr(&self, src: &CStr) -> IntoRef<CStr, &Self> {
-                panic_on_err(self.alloc_box_cstr(src))
+                <Self as BumpAllocator>::alloc_cstr(self, src)
             }
         }
 
@@ -2192,7 +2401,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_cstr(&self, src: &CStr) -> Result<IntoRef<CStr, &Self>, AllocError> {
-                self.alloc_box_cstr(src)
+                <Self as BumpAllocator>::try_alloc_cstr(self, src)
             }
         }
 
@@ -2203,7 +2412,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_cstr_from_str(&self, src: &str) -> IntoRef<CStr, &Self> {
-                panic_on_err(self.alloc_box_cstr_from_str(src))
+                <Self as BumpAllocator>::alloc_cstr_from_str(self, src)
             }
         }
 
@@ -2213,7 +2422,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_cstr_from_str(&self, src: &str) -> Result<IntoRef<CStr, &Self>, AllocError> {
-                self.alloc_box_cstr_from_str(src)
+                <Self as BumpAllocator>::try_alloc_cstr_from_str(self, src)
             }
         }
 
@@ -2224,7 +2433,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_cstr_fmt(&self, args: fmt::Arguments) -> IntoRef<CStr, &Self> {
-                panic_on_err(self.alloc_box_cstr_fmt(args))
+                <Self as BumpAllocator>::alloc_cstr_fmt(self, args)
             }
         }
 
@@ -2234,7 +2443,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_cstr_fmt(&self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
-                self.alloc_box_cstr_fmt(args)
+                <Self as BumpAllocator>::try_alloc_cstr_fmt(self, args)
             }
         }
 
@@ -2245,8 +2454,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_iter<T>(&self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self> {
-                let boxed = panic_on_err(self.alloc_box_iter(iter));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_iter(self, iter)
             }
         }
 
@@ -2256,8 +2464,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_iter<T>(&self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-                let boxed = self.alloc_box_iter(iter)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_iter(self, iter)
             }
         }
 
@@ -2271,8 +2478,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 I: ExactSizeIterator<Item = T>,
             {
-                let boxed = panic_on_err(self.alloc_box_iter_exact(iter));
-                BumpAllocation(boxed)
+                <Self as BumpAllocator>::alloc_iter_exact(self, iter)
             }
         }
 
@@ -2285,8 +2491,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             where
                 I: ExactSizeIterator<Item = T>,
             {
-                let boxed = self.alloc_box_iter_exact(iter)?;
-                Ok(BumpAllocation(boxed))
+                <Self as BumpAllocator>::try_alloc_iter_exact(self, iter)
             }
         }
 
@@ -2297,10 +2502,7 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn alloc_try_with<T, E>(&self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
-                match panic_on_err(self.alloc_box_try_with(f)) {
-                    Ok(boxed) => Ok(BumpAllocation(boxed)),
-                    Err(err) => Err(err),
-                }
+                <Self as BumpAllocator>::alloc_try_with(self, f)
             }
         }
 
@@ -2310,289 +2512,8 @@ macro_rules! impl_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_alloc_try_with<T, E>(&self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError> {
-                Ok(match self.alloc_box_try_with(f)? {
-                    Ok(boxed) => Ok(BumpAllocation(boxed)),
-                    Err(err) => Err(err),
-                })
+                <Self as BumpAllocator>::try_alloc_try_with(self, f)
             }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box<E: ErrorMode, T>(&self, value: T) -> Result<Box<T, &Self>, E> {
-            Ok(box_init(self.alloc_box_uninit()?, value))
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_with<E: ErrorMode, T>(&self, f: impl FnOnce() -> T) -> Result<Box<T, &Self>, E> {
-            Ok(box_init(self.alloc_box_uninit()?, f()))
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "nightly")]
-        fn alloc_box_clone<E: ErrorMode, T: CloneToUninit + ?Sized>(&self, value: &T) -> Result<Box<T, &Self>, E> {
-            let data = self.raw_alloc(Layout::for_value(value))?;
-            let metadata = ptr::metadata(value);
-
-            unsafe {
-                value.clone_to_uninit(data.as_ptr());
-                let ptr = ptr::from_raw_parts_mut(data.as_ptr(), metadata);
-                Ok(Box::from_raw_in(ptr, self))
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<T, &Self>, E> {
-            if T::IS_ZST {
-                return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
-            }
-
-            let ptr = self.raw_alloc_sized()?.as_ptr();
-            unsafe { Ok(Box::from_raw_in(ptr, self)) }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_slice_move<E: ErrorMode, T>(&self, slice: impl OwnedSlice<Item = T>) -> Result<Box<[T], &Self>, E> {
-            unsafe {
-                let mut owned_slice = slice.into_take_owned_slice();
-                let owned_slice_ref = owned_slice.owned_slice_ref();
-
-                let len = owned_slice_ref.len();
-                let src = owned_slice_ref.as_ptr();
-                let dst = self.raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
-                ptr::copy_nonoverlapping(src, dst, len);
-
-                owned_slice.take_owned_slice();
-                Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_slice_copy<E: ErrorMode, T: Copy>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
-            if T::IS_ZST {
-                return Ok(boxed_slice_init_clone(box_uninit_zst_slice_in(slice.len(), self), slice));
-            }
-
-            let len = slice.len();
-            let src = slice.as_ptr();
-            let dst = self.raw_alloc_slice_for(slice)?.as_ptr();
-
-            unsafe {
-                core::ptr::copy_nonoverlapping(src, dst, len);
-                Ok(Box::from_raw_in(ptr::slice_from_raw_parts_mut(dst, len), self))
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_slice_clone<E: ErrorMode, T: Clone>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
-            Ok(boxed_slice_init_clone(self.alloc_box_uninit_slice_for(slice)?, slice))
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_slice_fill<E: ErrorMode, T: Clone>(&self, len: usize, value: T) -> Result<Box<[T], &Self>, E> {
-            Ok(boxed_slice_init_fill(self.alloc_box_uninit_slice(len)?, value))
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_slice_fill_with<E: ErrorMode, T>(&self, len: usize, f: impl FnMut() -> T) -> Result<Box<[T], &Self>, E> {
-            Ok(boxed_slice_init_fill_with(self.alloc_box_uninit_slice(len)?, f))
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_uninit_slice<E: ErrorMode, T>(&self, len: usize) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
-            if T::IS_ZST {
-                return Ok(box_uninit_zst_slice_in(len, self));
-            }
-
-            let ptr = self.raw_alloc_slice::<E, MaybeUninit<T>>(len)?.as_ptr();
-
-            unsafe {
-                let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, len);
-                Ok(Box::from_raw_in(slice_ptr, self))
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_uninit_slice_for<E: ErrorMode, T, U>(&self, slice: &[U]) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
-            if U::LAYOUT != T::LAYOUT {
-                return self.alloc_box_uninit_slice(slice.len());
-            }
-
-            let ptr = self.raw_alloc_slice_for(slice)?.cast::<MaybeUninit<T>>().as_ptr();
-
-            unsafe {
-                let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, slice.len());
-                Ok(Box::from_raw_in(slice_ptr, self))
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_str<E: ErrorMode>(&self, src: &str) -> Result<Box<str, &Self>, E> {
-            let bytes = self.alloc_box_slice_copy(src.as_bytes())?;
-
-            // SAFETY: src is utf8 so this is too
-            Ok(unsafe { box_from_utf8_unchecked(bytes) })
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
-            if let Some(string) = args.as_str() {
-                return self.alloc_box_str(string);
-            }
-
-            let mut string = BumpString::<_, E>::new_in(self);
-            string.write_fmt(args)?;
-            Ok(string.into_str())
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_cstr<E: ErrorMode>(&self, src: &CStr) -> Result<IntoRef<CStr, &Self>, E> {
-            let (slice, _) = Box::into_raw_with_allocator(self.alloc_box_slice_copy(src.to_bytes_with_nul())?);
-
-            // SAFETY: input is `CStr` so this is too
-            let ptr = unsafe { CStr::from_bytes_with_nul_unchecked(&*slice) };
-
-            Ok(unsafe { IntoRef::new(ptr, self) })
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_cstr_from_str<E: ErrorMode>(&self, src: &str) -> Result<IntoRef<CStr, &Self>, E> {
-            let src = src.as_bytes();
-
-            if let Some(nul) = src.iter().position(|&c| c == b'\0') {
-                let bytes_with_nul = unsafe { src.get_unchecked(..nul + 1) };
-                let cstr = unsafe { CStr::from_bytes_with_nul_unchecked(bytes_with_nul) };
-                self.alloc_box_cstr(cstr)
-            } else {
-                // `src` contains no null
-                let dst = self.raw_alloc_slice::<E, u8>(src.len() + 1)?;
-
-                unsafe {
-                    core::ptr::copy_nonoverlapping(src.as_ptr(), dst.as_ptr(), src.len());
-                    dst.as_ptr().add(src.len()).write(0);
-
-                    let bytes = core::slice::from_raw_parts(dst.as_ptr(), src.len() + 1);
-                    let ptr = CStr::from_bytes_with_nul_unchecked(bytes);
-
-                    Ok(IntoRef::new(ptr, self))
-                }
-            }
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_cstr_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
-            if let Some(string) = args.as_str() {
-                return self.alloc_box_cstr_from_str(string);
-            }
-
-            let mut string = BumpString::<_, E>::new_in(self);
-            string.write_fmt(args)?;
-            string.into_cstr()
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_iter<E: ErrorMode, T>(&self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
-            let mut vec = BumpVec::<T, _, E>::new_in(self);
-            vec.extend(iter)?;
-            Ok(vec.into_boxed_slice())
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_iter_exact<E, T, I>(&self, iter: impl IntoIterator<Item = T, IntoIter = I>) -> Result<Box<[T], &Self>, E>
-        where
-            E: ErrorMode,
-            I: ExactSizeIterator<Item = T>,
-        {
-            let iter = iter.into_iter();
-            let (len, _) = iter.size_hint();
-            let uninit = self.alloc_box_uninit_slice(len)?;
-            let mut vec = vec_from_uninit_boxed_slice(uninit);
-            // This can't fail due to allocation since `.take(len)` ensures the vec doesn't grow.
-            vec.extend(iter.into_iter().take(len));
-            let init = imp_vec_into_boxed_slice_without_shrink(vec);
-            Ok(init)
-        }
-
-        /// TODO
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn alloc_box_try_with<M: ErrorMode, T, E>(
-            &self,
-            f: impl FnOnce() -> Result<T, E>,
-        ) -> Result<Result<Box<T, &Self>, E>, M> {
-            if T::IS_ZST {
-                return match f() {
-                    Ok(value) => Ok(Ok(Box::new_in(value, self))),
-                    Err(error) => Ok(Err(error)),
-                };
-            }
-
-            let checkpoint_before_alloc = self.checkpoint();
-            let uninit = self.alloc_box_uninit::<M, Result<T, E>>()?;
-            let ptr = Box::into_raw_with_allocator(uninit).0.cast::<Result<T, E>>();
-
-            // When bumping downwards the chunk's position is the same as `ptr`.
-            // Using `ptr` is faster so we use that.
-            let pos = if config!(upwards) {
-                self.raw_pos().as_ptr()
-            } else {
-                ptr.cast::<u8>()
-            };
-
-            Ok(unsafe {
-                ptr.write(f());
-
-                match ptr_result(ptr) {
-                    Ok(value) => Ok(Box::from_raw_in(value, self)),
-                    Err(error) => Err({
-                        let error = error.read();
-
-                        // If `f` made allocations on this bump allocator we can't shrink the allocation.
-                        let can_shrink = pos == self.raw_pos().as_ptr();
-
-                        if can_shrink {
-                            self.reset_to(checkpoint_before_alloc);
-                        }
-
-                        error
-                    }),
-                }
-            })
         }
 
         doc_no_doctest::doc_allocated! {
@@ -2793,8 +2714,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self> {
-                let boxed = panic_on_err(self.mut_alloc_box_iter(iter));
-                BumpAllocation(boxed)
+                <Self as MutBumpAllocator>::mut_alloc_iter(self, iter)
             }
         }
 
@@ -2804,8 +2724,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-                let boxed = self.mut_alloc_box_iter(iter)?;
-                Ok(BumpAllocation(boxed))
+                <Self as MutBumpAllocator>::try_mut_alloc_iter(self, iter)
             }
         }
 
@@ -2816,8 +2735,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn mut_alloc_fmt(&mut self, args: fmt::Arguments) -> BumpAllocation<str, &Self> {
-                let boxed = panic_on_err(self.mut_alloc_box_fmt(args));
-                BumpAllocation(boxed)
+                <Self as MutBumpAllocator>::mut_alloc_fmt(self, args)
             }
         }
 
@@ -2827,8 +2745,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
-                let boxed = self.mut_alloc_box_fmt(args)?;
-                Ok(BumpAllocation(boxed))
+                <Self as MutBumpAllocator>::try_mut_alloc_fmt(self, args)
             }
         }
 
@@ -2839,7 +2756,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self> {
-                panic_on_err(self.mut_alloc_box_cstr_fmt(args))
+                <Self as MutBumpAllocator>::mut_alloc_cstr_fmt(self, args)
             }
         }
 
@@ -2849,7 +2766,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
-                self.mut_alloc_box_cstr_fmt(args)
+                <Self as MutBumpAllocator>::try_mut_alloc_cstr_fmt(self, args)
             }
         }
 
@@ -2860,8 +2777,7 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[cfg(feature = "alloc")]
             #[cfg(feature = "panic-on-alloc")]
             pub fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
-                let boxed = panic_on_err(self.mut_alloc_box_try_with(f))?;
-                Ok(BumpAllocation(boxed))
+                <Self as MutBumpAllocator>::mut_alloc_try_with(self, f)
             }
         }
 
@@ -2871,96 +2787,9 @@ macro_rules! impl_mut_bump_allocator_inherent_items {
             #[inline(always)]
             #[cfg(feature = "alloc")]
             pub fn try_mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError> {
-                Ok(match self.mut_alloc_box_try_with(f)? {
-                    Ok(boxed) => Ok(BumpAllocation(boxed)),
-                    Err(err) => Err(err),
-                })
+                <Self as MutBumpAllocator>::try_mut_alloc_try_with(self, f)
             }
         }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn mut_alloc_box_iter<E: ErrorMode, T>(&mut self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
-            if T::IS_ZST {
-                let mut vec = Vec::new_in(&*self);
-                // This won't allocate, so it's fine to use this in the fallible api too.
-                vec.extend(iter);
-                return Ok(vec.into_boxed_slice());
-            }
-
-            let iter = iter.into_iter();
-            let capacity = iter.size_hint().0;
-            let mut vec = MutBumpVec::new(capacity, self)?;
-            vec.extend::<E>(iter)?;
-            Ok(vec.into_boxed_slice())
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn mut_alloc_box_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
-            if let Some(string) = args.as_str() {
-                return (*self).alloc_box_str(string);
-            }
-
-            let vec = MutBumpVec::new(0, self)?;
-            let mut string = MutBumpString::<_, E>::from_vec(vec);
-            string.write_fmt(args)?;
-            Ok(string.into_str())
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn mut_alloc_box_cstr_fmt<E: ErrorMode>(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
-            if let Some(string) = args.as_str() {
-                return (*self).alloc_box_cstr_from_str(string);
-            }
-
-            let vec = MutBumpVec::new(0, self)?;
-            let mut string = MutBumpString::<_, E>::from_vec(vec);
-            string.write_fmt(args)?;
-            string.into_cstr()
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn mut_alloc_box_try_with<B, T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<Result<Box<T, &Self>, E>, B>
-        where
-            B: ErrorMode,
-        {
-            if T::IS_ZST {
-                return match f() {
-                    Ok(value) => Ok(Ok(Box::new_in(value, self))),
-                    Err(error) => Ok(Err(error)),
-                };
-            }
-
-            let ptr = (*self).raw_prepare_sized_allocation::<B, Result<T, E>>()?.as_ptr();
-
-            Ok(unsafe {
-                ptr.write(f());
-
-                // There is no need for `can_shrink` checks, because we have a mutable reference
-                // so there's no way anyone else has allocated in `f`.
-                match ptr_result(ptr) {
-                    Ok(value) => Ok({
-                        let new_pos = if config!(upwards) {
-                            let pos = value.add(1).addr();
-                            up_align_usize_unchecked(pos, config!(min_align))
-                        } else {
-                            let pos = value.addr();
-                            down_align_usize(pos, config!(min_align))
-                        };
-
-                        // SAFETY: The allocation was successful, so our chunk must be allocated.
-                        self.raw_set_pos(new_pos);
-
-                        Box::from_raw_in(value, self)
-                    }),
-                    Err(error) => Err(error.read()),
-                }
-            })
-        }
-
     };
 }
 
@@ -2998,64 +2827,6 @@ macro_rules! impl_mut_bump_allocator {
         ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
             // SAFETY: it's the same type, the type checker just doesn't know
             unsafe { $crate::util::transmute_to_same_type(self.try_scope_by_value()) }
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_iter<T>(&mut self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self> {
-            self.mut_alloc_iter(iter)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn try_mut_alloc_iter<T>(
-            &mut self,
-            iter: impl IntoIterator<Item = T>,
-        ) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-            self.try_mut_alloc_iter(iter)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_fmt(&mut self, args: fmt::Arguments) -> BumpAllocation<str, &Self> {
-            self.mut_alloc_fmt(args)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn try_mut_alloc_fmt(&mut self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
-            self.try_mut_alloc_fmt(args)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self> {
-            self.mut_alloc_cstr_fmt(args)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn try_mut_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
-            self.try_mut_alloc_cstr_fmt(args)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn mut_alloc_try_with<T, E>(&mut self, f: impl FnOnce() -> Result<T, E>) -> Result<BumpAllocation<T, &Self>, E> {
-            self.mut_alloc_try_with(f)
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        fn try_mut_alloc_try_with<T, E>(
-            &mut self,
-            f: impl FnOnce() -> Result<T, E>,
-        ) -> Result<Result<BumpAllocation<T, &Self>, E>, AllocError> {
-            self.try_mut_alloc_try_with(f)
         }
     };
 }
@@ -3125,14 +2896,11 @@ macro_rules! impl_traits_imports {
         use core::alloc::{AllocError, Allocator};
 
         #[cfg(feature = "alloc")]
-        use core::{alloc::Layout, ffi::CStr, fmt, mem::MaybeUninit, ptr};
+        use core::{ffi::CStr, fmt, mem::MaybeUninit};
 
         #[cfg(feature = "alloc")]
         #[cfg(feature = "nightly")]
         use core::clone::CloneToUninit;
-
-        #[cfg(feature = "alloc")]
-        use alloc::{boxed::Box, vec::Vec};
 
         use crate::{
             BumpAllocator, BumpAllocatorScope, BumpScope, BumpScopeGuard, Checkpoint, MutBumpAllocator, bump_allocator::*,
@@ -3140,19 +2908,7 @@ macro_rules! impl_traits_imports {
         };
 
         #[cfg(feature = "alloc")]
-        use crate::{
-            BumpAllocation,
-            bump_allocation::IntoRef,
-            config::config,
-            containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
-            error_mode::ErrorMode,
-            extra::{
-                OwnedSlice, TakeOwnedSlice, box_from_utf8_unchecked, box_init, box_uninit_zst_slice_in,
-                boxed_slice_init_clone, boxed_slice_init_fill, boxed_slice_init_fill_with,
-                imp_vec_into_boxed_slice_without_shrink, vec_from_uninit_boxed_slice,
-            },
-            util::{SizedTypeProperties, down_align_usize, ptr_result, up_align_usize_unchecked},
-        };
+        use crate::{BumpAllocation, bump_allocation::IntoRef, extra::OwnedSlice};
 
         #[cfg(feature = "panic-on-alloc")]
         use crate::error_mode::panic_on_err;
@@ -3681,7 +3437,7 @@ pub(crate) mod doc {
             ///
             /// You can safely initialize the object with [`box_init`],
             /// `box_zero_init` <sup>[\[1\]](crate::zerocopy_08::box_zero_init) [\[2\]](crate::bytemuck::box_zero_init)</sup>
-            /// or unsafely with [`assume_init`](Box::assume_init).
+            /// or unsafely with [`assume_init`].
             ///
             #[doc = $error_mode!()]
             ///
@@ -3713,6 +3469,9 @@ pub(crate) mod doc {
             ///
             /// assert_eq!(*five, 5)
             /// ```
+            ///
+            /// [`assume_init`]: alloc::boxed::Box::assume_init
+            /// [`box_init`]: crate::extra::box_init
             $item
         };
     }
@@ -3838,7 +3597,7 @@ pub(crate) mod doc {
             /// [`boxed_slice_init_fill_with`],
             /// [`boxed_slice_init_clone`],
             /// `box_zero_init_slice` <sup>[\[1\]](crate::zerocopy_08::box_zero_init_slice) [\[2\]](crate::bytemuck::box_zero_init_slice)</sup>
-            /// or unsafely with [`assume_init`](Box::assume_init).
+            /// or unsafely with [`assume_init`].
             ///
             #[doc = $error_mode!()]
             ///
@@ -3873,6 +3632,11 @@ pub(crate) mod doc {
             ///
             /// assert_eq!(*values, [1, 2, 3]);
             /// ```
+            ///
+            /// [`assume_init`]: alloc::boxed::Box::assume_init
+            /// [`boxed_slice_init_fill`]: crate::extra::boxed_slice_init_fill
+            /// [`boxed_slice_init_fill_with`]: crate::extra::boxed_slice_init_fill_with
+            /// [`boxed_slice_init_clone`]: crate::extra::boxed_slice_init_clone
             $item
         };
     }
@@ -3886,10 +3650,10 @@ pub(crate) mod doc {
             /// [`boxed_slice_init_fill_with`],
             /// [`boxed_slice_init_clone`],
             /// `box_zero_init_slice` <sup>[\[1\]](crate::zerocopy_08::box_zero_init_slice) [\[2\]](crate::bytemuck::box_zero_init_slice)</sup>
-            /// or unsafely with [`assume_init`](Box::assume_init).
+            /// or unsafely with [`assume_init`].
             ///
             /// When the layouts of `T` and `U` are the same, this avoids checking for a valid `Layout` since the given slice can provide a valid one.
-            /// Otherwise it falls back to [`alloc_uninit_slice`](BumpAllocator::alloc_uninit_slice).
+            /// Otherwise it falls back to [`alloc_uninit_slice`].
             ///
             #[doc = $error_mode!()]
             ///
@@ -3902,6 +3666,12 @@ pub(crate) mod doc {
             /// let uninit_slice = bump.alloc_uninit_slice_for::<char, _>(slice).into_boxu();
             /// assert_eq!(uninit_slice.len(), 3);
             /// ```
+            ///
+            /// [`alloc_uninit_slice`]: crate::BumpAllocator::alloc_uninit_slice
+            /// [`assume_init`]: alloc::boxed::Box::assume_init
+            /// [`boxed_slice_init_fill`]: crate::extra::boxed_slice_init_fill
+            /// [`boxed_slice_init_fill_with`]: crate::extra::boxed_slice_init_fill_with
+            /// [`boxed_slice_init_clone`]: crate::extra::boxed_slice_init_clone
             $item
         };
     }

@@ -13,7 +13,7 @@ use core::{
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    BumpAllocator,
+    bump_allocator::RawBumpAllocator,
     error_mode::ErrorMode,
     extra::{imp_vec_extend, imp_vec_into_boxed_slice_without_shrink},
     util::SizedTypeProperties,
@@ -22,7 +22,7 @@ use crate::{
 #[repr(transparent)]
 pub(crate) struct BumpVec<T, A, E>
 where
-    A: BumpAllocator,
+    A: RawBumpAllocator,
     E: ErrorMode,
 {
     vec: Vec<T, A>,
@@ -31,7 +31,7 @@ where
 
 impl<T, A, E> BumpVec<T, A, E>
 where
-    A: BumpAllocator,
+    A: RawBumpAllocator,
     E: ErrorMode,
 {
     #[inline]
@@ -91,7 +91,7 @@ where
 
 impl<T, A, E> Deref for BumpVec<T, A, E>
 where
-    A: BumpAllocator,
+    A: RawBumpAllocator,
     E: ErrorMode,
 {
     type Target = Vec<T, A>;
@@ -103,7 +103,7 @@ where
 
 impl<T, A, E> DerefMut for BumpVec<T, A, E>
 where
-    A: BumpAllocator,
+    A: RawBumpAllocator,
     E: ErrorMode,
 {
     fn deref_mut(&mut self) -> &mut Self::Target {

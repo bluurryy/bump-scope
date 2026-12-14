@@ -8,16 +8,17 @@ use core::{ffi::CStr, fmt, marker::PhantomData};
 use alloc::boxed::Box;
 
 use crate::{
-    BumpAllocator, bump_allocation::IntoRef, containers::MutBumpVec, error_mode::ErrorMode, extra::box_from_utf8_unchecked,
+    bump_allocation::IntoRef, bump_allocator::RawBumpAllocator, containers::MutBumpVec, error_mode::ErrorMode,
+    extra::box_from_utf8_unchecked,
 };
 
 #[repr(transparent)]
-pub(crate) struct MutBumpString<'a, A: BumpAllocator, E> {
+pub(crate) struct MutBumpString<'a, A: RawBumpAllocator, E> {
     vec: MutBumpVec<'a, u8, A>,
     marker: PhantomData<fn() -> E>,
 }
 
-impl<'a, A: BumpAllocator, E> MutBumpString<'a, A, E>
+impl<'a, A: RawBumpAllocator, E> MutBumpString<'a, A, E>
 where
     E: ErrorMode,
 {
@@ -68,7 +69,7 @@ where
     }
 }
 
-impl<A: BumpAllocator, E: ErrorMode> fmt::Write for MutBumpString<'_, A, E> {
+impl<A: RawBumpAllocator, E: ErrorMode> fmt::Write for MutBumpString<'_, A, E> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         self.push_str(s).ok().ok_or(fmt::Error)
     }
