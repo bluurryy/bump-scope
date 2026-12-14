@@ -1,5 +1,6 @@
 mod bump_allocator_or_unmanaged;
 mod bump_allocator_scope_or_unmanaged;
+mod mut_bump_allocator_scope;
 mod raw_bump_allocator;
 mod raw_mut_bump_allocator;
 
@@ -16,18 +17,9 @@ pub use bump_allocator_or_unmanaged::BumpAllocatorOrUnmanaged;
 pub use bump_allocator_scope::BumpAllocatorScope;
 pub use bump_allocator_scope_or_unmanaged::BumpAllocatorScopeOrUnmanaged;
 pub use mut_bump_allocator::MutBumpAllocator;
+pub use mut_bump_allocator_scope::MutBumpAllocatorScope;
 
 use crate::config::BumpConfig;
-
-#[allow(unused_imports)]
-#[cfg(feature = "alloc")]
-use crate::extra;
-
-/// <code>[MutBumpAllocator] + [BumpAllocatorScope]<'a></code>.
-#[expect(clippy::missing_safety_doc)]
-pub unsafe trait MutBumpAllocatorScope<'a>: MutBumpAllocator + BumpAllocatorScope<'a> {}
-
-unsafe impl<'a, B: MutBumpAllocator + BumpAllocatorScope<'a>> MutBumpAllocatorScope<'a> for B {}
 
 #[cfg(feature = "panic-on-alloc")]
 macro_rules! panics_on_alloc {
