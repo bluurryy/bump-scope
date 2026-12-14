@@ -13,6 +13,29 @@ use alloc::alloc::AllocatorNightly;
 ///
 /// Allocating, growing, and shrinking with a higher alignment will fail,
 /// deallocating or shrinking with a smaller or equal alignment will succeed.
+///
+/// # Examples
+///
+/// This type is used as the `Allocator` for the `Box` returned from [`BumpAllocation::into_boxu`].
+/// It can also be used to "remove" the allocator of an existing `Box` or `Vec` using [`extra::box_replace_allocator`] and [`extra::vec_replace_allocator`]:
+///
+/// ```
+/// use bump_scope::{Bump, extra, Unmanaged, BoxU, VecU};
+///
+/// let bump: Bump = Bump::new();
+///
+/// let managed: Box<i32, &Bump> = bump.alloc(42).into_box();
+/// let unmanaged: Box<i32, Unmanaged> = extra::box_replace_allocator(managed, Unmanaged::VALUE).0;
+/// let _: BoxU<i32> = unmanaged; // you can also use this alias
+///
+/// let vec: Vec<i32, &Bump> = extra::vec![in &bump; 1, 2, 3];
+/// let vecu: Vec<i32, Unmanaged> = extra::vec_replace_allocator(vec, Unmanaged::VALUE).0;
+/// let _: VecU<i32> = vecu; // you can also use this alias
+/// ```
+///
+/// [`BumpAllocation::into_boxu`]: crate::BumpAllocation::into_boxu
+/// [`extra::box_replace_allocator`]: crate::extra::box_replace_allocator
+/// [`extra::vec_replace_allocator`]: crate::extra::vec_replace_allocator
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy)]
 pub struct Unmanaged<'a>(PhantomData<&'a ()>);
