@@ -1,4 +1,4 @@
-//! Auxiliary functions.
+//! Auxiliary items.
 //!
 //! This module contains functions to:
 //!
