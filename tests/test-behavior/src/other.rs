@@ -17,7 +17,7 @@ macro_rules! assert_chunk_sizes {
         let prev: [usize; _] = $prev;
         let next: [usize; _] = $next;
         let bump = &$bump;
-        let curr = bump.chunks().current_chunk().unwrap();
+        let curr = bump.chunks().current().unwrap();
         #[cfg(feature = "nightly")]
         debug_sizes(bump);
         assert_eq!(curr.size(), $curr, "wrong curr");
@@ -614,7 +614,7 @@ fn debug_sizes(bump: &impl BumpAllocator) {
 
 #[cfg(feature = "nightly")]
 fn force_alloc_new_chunk(bump: &impl BumpAllocator) {
-    let size = bump.chunks().current_chunk().unwrap().remaining() + 1;
+    let size = bump.chunks().current().unwrap().remaining() + 1;
     let layout = Layout::from_size_align(size, 1).unwrap();
     bump.allocate(layout).unwrap();
 }

@@ -113,5 +113,5 @@ pub(crate) fn allocate_another_chunk(bump: impl BumpAllocator, dummy_size: usize
 
     bump.allocate(Layout::from_size_align(dummy_size, 1).unwrap()).unwrap();
     assert_eq!(bump.chunks().count(), start_chunks + 1);
-    assert_eq!(bump.chunks().current_chunk().unwrap().allocated(), dummy_size);
+    assert_eq!(bump.chunks().current().unwrap().allocated(), dummy_size);
 }

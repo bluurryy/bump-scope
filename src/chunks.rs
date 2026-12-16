@@ -33,7 +33,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// Returns the number of chunks.
     #[must_use]
     pub fn count(self) -> usize {
-        let Some(current) = self.current_chunk() else { return 0 };
+        let Some(current) = self.current() else { return 0 };
 
         let mut sum = 1;
         current.iter_prev().for_each(|_| sum += 1);
@@ -44,7 +44,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// Returns the total size of all chunks.
     #[must_use]
     pub fn size(self) -> usize {
-        let Some(current) = self.current_chunk() else { return 0 };
+        let Some(current) = self.current() else { return 0 };
 
         let mut sum = current.size();
         current.iter_prev().for_each(|chunk| sum += chunk.size());
@@ -55,7 +55,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// Returns the total capacity of all chunks.
     #[must_use]
     pub fn capacity(self) -> usize {
-        let Some(current) = self.current_chunk() else { return 0 };
+        let Some(current) = self.current() else { return 0 };
 
         let mut sum = current.capacity();
         current.iter_prev().for_each(|chunk| sum += chunk.capacity());
@@ -70,7 +70,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// plus the `capacity` of all previous chunks.
     #[must_use]
     pub fn allocated(self) -> usize {
-        let Some(current) = self.current_chunk() else { return 0 };
+        let Some(current) = self.current() else { return 0 };
 
         let mut sum = current.allocated();
         current.iter_prev().for_each(|chunk| sum += chunk.capacity());
@@ -83,7 +83,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// plus the `capacity` of all following chunks.
     #[must_use]
     pub fn remaining(self) -> usize {
-        let Some(current) = self.current_chunk() else { return 0 };
+        let Some(current) = self.current() else { return 0 };
 
         let mut sum = current.remaining();
         current.iter_next().for_each(|chunk| sum += chunk.capacity());
@@ -93,7 +93,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// Returns an iterator from smallest to biggest chunk.
     #[must_use]
     pub fn small_to_big(self) -> ChunkNextIter<'a, C> {
-        let Some(mut start) = self.current_chunk() else {
+        let Some(mut start) = self.current() else {
             return ChunkNextIter { chunk: None };
         };
 
@@ -107,7 +107,7 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
     /// Returns an iterator from biggest to smallest chunk.
     #[must_use]
     pub fn big_to_small(self) -> ChunkPrevIter<'a, C> {
-        let Some(mut start) = self.current_chunk() else {
+        let Some(mut start) = self.current() else {
             return ChunkPrevIter { chunk: None };
         };
 
@@ -120,17 +120,17 @@ impl<'a, const C: BumpConfig> Chunks<'a, C> {
 
     /// This is the chunk we are currently allocating on.
     #[must_use]
-    pub fn current_chunk(self) -> Option<Chunk<'a, C>> {
+    pub fn current(self) -> Option<Chunk<'a, C>> {
         self.chunk
     }
 
     /// Returns the bump pointer. It lies within the current chunk's content range.
     ///
-    /// This is equivalent to `.current_chunk().map(|c| c.bump_position())`.
+    /// This is equivalent to `.current().map(|c| c.bump_position())`.
     #[inline]
     #[must_use]
     pub fn bump_position(self) -> Option<NonNull<u8>> {
-        self.current_chunk().map(Chunk::bump_position)
+        self.current().map(Chunk::bump_position)
     }
 
     pub(crate) fn debug_format(self, name: &str, f: &mut fmt::Formatter<'_>) -> fmt::Result {

@@ -742,7 +742,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// assert_eq!(bump.allocated(), 0);
     ///
     /// // we are back at the first chunk
-    /// assert!(bump.chunks().current_chunk().unwrap().prev().is_none());
+    /// assert!(bump.chunks().current().unwrap().prev().is_none());
     /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     pub fn reset_to_start(&mut self) {
@@ -790,7 +790,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
             error_mode::panic::claimed();
         }
 
-        if unlikely(!config!(NEW_C, const_constructible) && self.chunks().current_chunk().is_none()) {
+        if unlikely(!config!(NEW_C, const_constructible) && self.chunks().current().is_none()) {
             error_mode::panic::unallocated();
         }
 

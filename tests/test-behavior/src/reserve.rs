@@ -28,7 +28,7 @@ fn test_reserve() {
     let checkpoint = bump.checkpoint();
 
     // fill the first chunk
-    bump.allocate(Layout::array::<u8>(bump.chunks().current_chunk().unwrap().remaining()).unwrap())
+    bump.allocate(Layout::array::<u8>(bump.chunks().current().unwrap().remaining()).unwrap())
         .unwrap();
     assert_eq!(bump.chunks().count(), 1);
     assert_eq!(bump.chunks().remaining(), 0);

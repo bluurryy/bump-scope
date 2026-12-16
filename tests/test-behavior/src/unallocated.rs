@@ -98,11 +98,11 @@ up_and_down! {
         allocate_another_chunk(&bump, 3);
         allocate_another_chunk(&bump, 4);
 
-        assert_eq!(bump.chunks().current_chunk().unwrap().iter_prev().count(), 3);
+        assert_eq!(bump.chunks().current().unwrap().iter_prev().count(), 3);
         unsafe { bump.reset_to(c2) };
-        assert_eq!(bump.chunks().current_chunk().unwrap().iter_prev().count(), 1);
+        assert_eq!(bump.chunks().current().unwrap().iter_prev().count(), 1);
         unsafe { bump.reset_to(c0) };
-        assert_eq!(bump.chunks().current_chunk().unwrap().iter_prev().count(), 0);
+        assert_eq!(bump.chunks().current().unwrap().iter_prev().count(), 0);
         assert_eq!(bump.chunks().count(), 4);
     }
 
@@ -132,7 +132,7 @@ up_and_down! {
         bump.alloc("a").into_boxu();
         assert_eq!(bump.chunks().count(), 1);
         assert_eq!(
-            bump.chunks().current_chunk().unwrap().size(),
+            bump.chunks().current().unwrap().size(),
             1024
         );
     }
@@ -145,7 +145,7 @@ up_and_down! {
         bump.alloc("a").into_boxu();
         assert_eq!(bump.chunks().count(), 1);
         assert_eq!(
-            bump.chunks().current_chunk().unwrap().size(),
+            bump.chunks().current().unwrap().size(),
             4096
         );
     }
