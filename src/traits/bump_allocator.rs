@@ -1307,7 +1307,7 @@ macro_rules! impl_items {
         #[cfg(feature = "panic-on-alloc")]
         fn begin_scope(&self) -> BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.begin_scope()) }
+            unsafe { transmute_to_same_type(self.begin_scope()) }
         }
 
         #[inline(always)]
@@ -1316,7 +1316,7 @@ macro_rules! impl_items {
             &self,
         ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, AllocError> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.try_begin_scope()) }
+            unsafe { transmute_to_same_type(self.try_begin_scope()) }
         }
 
         #[inline(always)]
@@ -1328,7 +1328,7 @@ macro_rules! impl_items {
         #[cfg(feature = "nightly")]
         fn chunks(&self) -> Chunks<'_, core::gca!(<Self as BumpAllocator>::CONFIG)> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.chunks()) }
+            unsafe { transmute_to_same_type(self.chunks()) }
         }
 
         #[inline(always)]

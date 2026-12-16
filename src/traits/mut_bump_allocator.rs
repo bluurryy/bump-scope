@@ -371,7 +371,7 @@ macro_rules! impl_items {
         #[cfg(feature = "panic-on-alloc")]
         fn mut_begin_scope(&mut self) -> BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.mut_begin_scope()) }
+            unsafe { transmute_to_same_type(self.mut_begin_scope()) }
         }
 
         #[inline(always)]
@@ -380,7 +380,7 @@ macro_rules! impl_items {
             &mut self,
         ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.try_mut_begin_scope()) }
+            unsafe { transmute_to_same_type(self.try_mut_begin_scope()) }
         }
     };
 }

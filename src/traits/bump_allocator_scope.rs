@@ -80,7 +80,7 @@ macro_rules! impl_inherent_items {
     ($C:ident, $A:ident, $lt:lifetime) => {
         doc::no_doctest::doc_claim! {
             #[inline(always)]
-            pub fn claim(&self) -> $crate::BumpClaimGuard<'_, $lt, $C, $A> {
+            pub fn claim(&self) -> BumpClaimGuard<'_, $lt, $C, $A> {
                 // SAFETY: by implementing `BumpAllocatorScope<'a>` it is
                 // guaranteed that allocations stay valid for the lifetime of `'a`
                 unsafe { self.raw().claim() }
@@ -93,9 +93,9 @@ macro_rules! impl_items {
     ($C:ident, $A:ident) => {
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
+        fn claim(&self) -> BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.claim()) }
+            unsafe { transmute_to_same_type(self.claim()) }
         }
     };
 }
@@ -104,9 +104,9 @@ macro_rules! impl_items_by_deref {
     ($C:ident, $A:ident) => {
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn claim(&self) -> $crate::BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
+        fn claim(&self) -> BumpClaimGuard<'_, 'a, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type((**self).claim()) }
+            unsafe { transmute_to_same_type((**self).claim()) }
         }
     };
 }
