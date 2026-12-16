@@ -11,8 +11,15 @@ use crate::{
     error_mode::ErrorMode,
     global::Global,
     raw_bump::RawBump,
+    traits::{doc, errors_on_alloc},
     util::const_assert_matches_upwards,
 };
+
+#[cfg(feature = "panic-on-alloc")]
+use crate::traits::panics_on_alloc;
+
+#[cfg(feature = "panic-on-alloc")]
+use crate::error_mode::panic_on_err;
 
 /// Returned from [`BumpScope::begin_scope`].
 ///
@@ -89,6 +96,36 @@ impl<'a, const C: BumpConfig, A: Allocator> BumpScopeGuard<'a, C, A> {
             parent,
             checkpoint,
         })
+    }
+
+    doc::doc_scope_by_value! {
+        panics_on_alloc
+
+        #[inline(always)]
+        #[cfg(feature = "panic-on-alloc")]
+        pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
+            panic_on_err(self.raw_scope_by_value::<!>())
+        }
+    }
+
+    doc::doc_scope_by_value! {
+        errors_on_alloc
+
+        #[inline(always)]
+        pub fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
+            self.raw_scope_by_value::<AllocError>()
+        }
+    }
+
+    #[inline(always)]
+    fn raw_scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
+        let raw = self.raw_mut();
+        raw.make_not_const_constructed()?;
+
+        let scope = BumpScope::from_raw_mut(raw);
+
+        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
+        unsafe { Ok(scope.clone_unchecked()) }
     }
 
     /// Returns a reference to the `BumpScope`.

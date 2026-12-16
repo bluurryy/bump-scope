@@ -726,16 +726,6 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
     pub(crate) fn mut_begin_scope<E: ErrorMode>(&mut self) -> Result<BumpScopeGuard<'_, C, A>, E> {
         BumpScopeGuard::new_mut(self)
     }
-
-    #[inline(always)]
-    pub(crate) fn scope_by_value<E: ErrorMode>(&mut self) -> Result<BumpScope<'_, C, A>, E> {
-        self.make_not_const_constructed()?;
-
-        let scope = BumpScope::from_raw_mut(self);
-
-        // SAFETY: `scope` can't be used by the virtue of us holding a mutable reference
-        unsafe { Ok(scope.clone_unchecked()) }
-    }
 }
 
 /// Implementations for [`BumpAllocatorScope`].

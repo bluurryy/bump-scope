@@ -47,21 +47,6 @@ pub unsafe trait MutBumpAllocator: BumpAllocator + Sealed {
         fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
     }
 
-    doc::doc_scope_by_value! {
-        panics_on_alloc
-
-        #[cfg(feature = "nightly")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn scope_by_value(&mut self) -> BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>;
-    }
-
-    doc::doc_scope_by_value! {
-        errors_on_alloc
-
-        #[cfg(feature = "nightly")]
-        fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError>;
-    }
-
     doc::doc_mut_alloc_iter! {
         panics_on_alloc
 
@@ -169,21 +154,6 @@ unsafe impl<B: MutBumpAllocator> MutBumpAllocator for &mut B {
     fn try_mut_begin_scope(&mut self) -> Result<BumpScopeGuard<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
         // SAFETY: it's the same type, the type checker just doesn't know
         unsafe { transmute_to_same_type(B::try_mut_begin_scope(self)) }
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "nightly")]
-    #[cfg(feature = "panic-on-alloc")]
-    fn scope_by_value(&mut self) -> BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator> {
-        // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::scope_by_value(self)) }
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "nightly")]
-    fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, gca!(Self::CONFIG), Self::BaseAllocator>, AllocError> {
-        // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::try_scope_by_value(self)) }
     }
 
     #[inline(always)]
@@ -308,28 +278,6 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        // FIXME: `BumpScopeGuard` doesn't need the `make_allocated`, since it's always allocated (or claimed)
-        doc::no_doctest::doc_scope_by_value! {
-            panics_on_alloc
-
-            #[inline(always)]
-            #[cfg(feature = "panic-on-alloc")]
-            pub fn scope_by_value(&mut self) -> BumpScope<'_, C, A> {
-                // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(panic_on_err(self.raw_mut().scope_by_value::<!>())) }
-            }
-        }
-
-        doc::no_doctest::doc_scope_by_value! {
-            errors_on_alloc
-
-            #[inline(always)]
-            pub fn try_scope_by_value(&mut self) -> Result<BumpScope<'_, C, A>, AllocError> {
-                // SAFETY: it's the same type, the type checker just doesn't know
-                unsafe { transmute_to_same_type(self.raw_mut().scope_by_value::<AllocError>()) }
-            }
-        }
-
         doc::no_doctest::doc_mut_alloc_iter! {
             panics_on_alloc
 
@@ -433,23 +381,6 @@ macro_rules! impl_items {
         ) -> Result<BumpScopeGuard<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
             // SAFETY: it's the same type, the type checker just doesn't know
             unsafe { $crate::util::transmute_to_same_type(self.try_mut_begin_scope()) }
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "nightly")]
-        #[cfg(feature = "panic-on-alloc")]
-        fn scope_by_value(&mut self) -> BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.scope_by_value()) }
-        }
-
-        #[inline(always)]
-        #[cfg(feature = "nightly")]
-        fn try_scope_by_value(
-            &mut self,
-        ) -> Result<BumpScope<'_, core::gca!(<Self as BumpAllocator>::CONFIG), $A>, core::alloc::AllocError> {
-            // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.try_scope_by_value()) }
         }
     };
 }
