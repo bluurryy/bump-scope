@@ -11,16 +11,16 @@ up_and_down! {
     #[test]
     fn claim_const_constructed() {
         let bump = Bump::<CONST_CONSTRUCTIBLE>::const_new();
-        assert_eq!(bump.stats().count(), 0);
+        assert_eq!(bump.chunks().count(), 0);
         let claimant = bump.claim();
         assert!(bump.is_claimed());
-        assert_eq!(bump.stats().count(), 0);
-        assert_eq!(claimant.stats().count(), 0);
+        assert_eq!(bump.chunks().count(), 0);
+        assert_eq!(claimant.chunks().count(), 0);
         claimant.reserve(1);
-        assert_eq!(bump.stats().count(), 0);
-        assert_eq!(claimant.stats().count(), 1);
+        assert_eq!(bump.chunks().count(), 0);
+        assert_eq!(claimant.chunks().count(), 1);
         drop(claimant);
-        assert_eq!(bump.stats().count(), 1);
+        assert_eq!(bump.chunks().count(), 1);
     }
 
     #[test]
@@ -29,7 +29,7 @@ up_and_down! {
 
         {
             let mut bump = bump.begin_scope();
-            assert_eq!(bump.stats().count(), 1);
+            assert_eq!(bump.chunks().count(), 1);
             forget(bump.claim());
             let by_value = bump.scope_by_value();
             assert!(by_value.is_claimed());

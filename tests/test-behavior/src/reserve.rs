@@ -17,41 +17,41 @@ fn test_reserve() {
     const C: BumpConfig = BumpConfigBuilder::new().build();
 
     let bump = Bump::<C>::const_new();
-    assert_eq!(bump.stats().count(), 0);
+    assert_eq!(bump.chunks().count(), 0);
 
     // allocate the first chunk and fill it
     bump.reserve(1);
-    assert_eq!(bump.stats().count(), 1);
+    assert_eq!(bump.chunks().count(), 1);
 
     // allocate 3 bytes
     bump.allocate(Layout::new::<[u8; 3]>()).unwrap();
     let checkpoint = bump.checkpoint();
 
     // fill the first chunk
-    bump.allocate(Layout::array::<u8>(bump.stats().current_chunk().unwrap().remaining()).unwrap())
+    bump.allocate(Layout::array::<u8>(bump.chunks().current_chunk().unwrap().remaining()).unwrap())
         .unwrap();
-    assert_eq!(bump.stats().count(), 1);
-    assert_eq!(bump.stats().remaining(), 0);
+    assert_eq!(bump.chunks().count(), 1);
+    assert_eq!(bump.chunks().remaining(), 0);
 
     // allocate the second chunk
     bump.reserve(1);
-    assert_eq!(bump.stats().count(), 2);
+    assert_eq!(bump.chunks().count(), 2);
 
     // fill the second chunk
-    bump.allocate(Layout::array::<u8>(bump.stats().big_to_small().next().unwrap().remaining()).unwrap())
+    bump.allocate(Layout::array::<u8>(bump.chunks().big_to_small().next().unwrap().remaining()).unwrap())
         .unwrap();
-    assert_eq!(bump.stats().count(), 2);
-    assert_eq!(bump.stats().remaining(), 0);
+    assert_eq!(bump.chunks().count(), 2);
+    assert_eq!(bump.chunks().remaining(), 0);
 
     // reset to the checkpoint when 3 bytes are allocated on the first chunk
     unsafe { bump.reset_to(checkpoint) };
 
     // reserving `remaining` bytes should not allocate another chunk
-    let remaining = bump.stats().remaining();
+    let remaining = bump.chunks().remaining();
     bump.reserve(remaining);
-    assert_eq!(bump.stats().count(), 2);
+    assert_eq!(bump.chunks().count(), 2);
 
     // reserving `remaining + 1` bytes should allocate another chunk
     bump.reserve(remaining + 1);
-    assert_eq!(bump.stats().count(), 3);
+    assert_eq!(bump.chunks().count(), 3);
 }

@@ -1,4 +1,4 @@
-//! Types for inspecting memory usage in bump allocators.
+//! Types for inspecting memory usage.
 
 use core::{fmt, iter::FusedIterator, marker::PhantomData, ptr::NonNull};
 
@@ -7,19 +7,19 @@ use crate::{
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
 };
 
-/// Provides stats about the memory usage of the bump allocator.
+/// Provides information about the memory usage of the bump allocator.
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
-pub struct Stats<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG> {
+pub struct Chunks<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG> {
     chunk: Option<Chunk<'a, C>>,
 }
 
-impl<const C: BumpConfig> fmt::Debug for Stats<'_, C> {
+impl<const C: BumpConfig> fmt::Debug for Chunks<'_, C> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.debug_format("Stats", f)
+        self.debug_format("Chunks", f)
     }
 }
 
-impl<'a, const C: BumpConfig> Stats<'a, C> {
+impl<'a, const C: BumpConfig> Chunks<'a, C> {
     #[inline]
     pub(crate) fn from_raw_chunk(chunk: RawChunk<C>) -> Self {
         Self {
@@ -142,8 +142,6 @@ impl<'a, const C: BumpConfig> Stats<'a, C> {
 }
 
 /// Refers to a chunk of memory that was allocated by the bump allocator.
-///
-/// See [`Stats`].
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Chunk<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG> {

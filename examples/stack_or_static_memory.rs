@@ -106,7 +106,7 @@ fn on_stack() {
     println!("{str}");
 
     // The bump allocator will use the entire memory block returned by `allocate`.
-    assert_eq!(bump.stats().size(), 1024);
+    assert_eq!(bump.chunks().size(), 1024);
 
     bump.try_alloc_uninit::<[u8; 2048]>().unwrap_err();
 }
@@ -122,7 +122,7 @@ fn on_static() {
     println!("{str}");
 
     // The bump allocator will use the entire memory block returned by `allocate`.
-    assert_eq!(bump.stats().size(), 1024);
+    assert_eq!(bump.chunks().size(), 1024);
 
     bump.try_alloc_uninit::<[u8; 2048]>().unwrap_err();
 }

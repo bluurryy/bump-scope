@@ -36,7 +36,7 @@ impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for BumpSc
 
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpScope<'_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.stats().debug_format("BumpScope", f)
+        self.chunks().debug_format("BumpScope", f)
     }
 }
 

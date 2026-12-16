@@ -473,7 +473,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::with_capacity(layout);
-    /// assert!(bump.stats().capacity() >= layout.size());
+    /// assert!(bump.chunks().capacity() >= layout.size());
     /// ```
     #[must_use]
     #[inline(always)]
@@ -500,7 +500,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::with_capacity_in(layout, Global);
-    /// assert!(bump.stats().capacity() >= layout.size());
+    /// assert!(bump.chunks().capacity() >= layout.size());
     /// ```
     #[must_use]
     #[inline(always)]
@@ -525,7 +525,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::try_with_capacity(layout)?;
-    /// assert!(bump.stats().capacity() >= layout.size());
+    /// assert!(bump.chunks().capacity() >= layout.size());
     /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     #[inline(always)]
@@ -552,7 +552,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// let layout = Layout::array::<u8>(1234).unwrap();
     /// let bump: Bump = Bump::try_with_capacity_in(layout, Global)?;
-    /// assert!(bump.stats().capacity() >= layout.size());
+    /// assert!(bump.chunks().capacity() >= layout.size());
     /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     #[inline(always)]
@@ -587,7 +587,7 @@ impl<const C: BumpConfig, A: Allocator> Drop for Bump<C, A> {
 
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.stats().debug_format("Bump", f)
+        self.chunks().debug_format("Bump", f)
     }
 }
 
@@ -644,7 +644,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// // won't fit in the first chunk, will be allocated in another chunk
     /// bump.allocate(Layout::new::<[u8; 600]>())?;
     ///
-    /// let chunks = bump.stats().small_to_big().collect::<Vec<_>>();
+    /// let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
     /// assert_eq!(chunks.len(), 2);
     /// assert!(chunks[0].size() < chunks[1].size());
     /// assert_eq!(chunks[0].allocated(), 0);
@@ -653,7 +653,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     ///
     /// bump.reset();
     ///
-    /// let chunks = bump.stats().small_to_big().collect::<Vec<_>>();
+    /// let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
     /// assert_eq!(chunks.len(), 1);
     /// assert_eq!(chunks[0].size(), last_chunk_size);
     /// assert_eq!(chunks[0].allocated(), 0);
@@ -727,7 +727,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// // won't fit in the first chunk, will be allocated in another chunk
     /// bump.allocate(Layout::new::<[u8; 600]>())?;
     ///
-    /// let chunks = bump.stats().small_to_big().collect::<Vec<_>>();
+    /// let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
     /// assert_eq!(chunks.len(), 2);
     /// assert!(chunks[0].size() < chunks[1].size());
     /// assert_eq!(chunks[0].allocated(), 0);
@@ -736,13 +736,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
     /// bump.reset_to_start();
     ///
     /// // we still have two chunks...
-    /// assert_eq!(bump.stats().count(), 2);
+    /// assert_eq!(bump.chunks().count(), 2);
     ///
     /// // ... but everything is deallocated
     /// assert_eq!(bump.allocated(), 0);
     ///
     /// // we are back at the first chunk
-    /// assert!(bump.stats().current_chunk().unwrap().prev().is_none());
+    /// assert!(bump.chunks().current_chunk().unwrap().prev().is_none());
     /// # Ok::<(), core::alloc::AllocError>(())
     /// ```
     pub fn reset_to_start(&mut self) {
@@ -790,7 +790,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<C, A> {
             error_mode::panic::claimed();
         }
 
-        if unlikely(!config!(NEW_C, const_constructible) && self.stats().current_chunk().is_none()) {
+        if unlikely(!config!(NEW_C, const_constructible) && self.chunks().current_chunk().is_none()) {
             error_mode::panic::unallocated();
         }
 

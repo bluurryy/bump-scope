@@ -8,10 +8,10 @@ up_and_down! {
     #[test]
     fn unallocated() {
         let bump = Bump::<C>::const_new();
-        assert_eq!(bump.stats().count(), 0);
-        assert_eq!(bump.stats().size(), 0);
-        assert_eq!(bump.stats().capacity(), 0);
+        assert_eq!(bump.chunks().count(), 0);
+        assert_eq!(bump.chunks().size(), 0);
+        assert_eq!(bump.chunks().capacity(), 0);
         assert_eq!(bump.allocated(), 0);
-        assert_eq!(bump.stats().remaining(), 0);
+        assert_eq!(bump.chunks().remaining(), 0);
     }
 }

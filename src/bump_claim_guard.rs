@@ -31,7 +31,7 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpClaimGuard<'_, '_, C, A> {
 
 impl<const C: BumpConfig, A: Allocator> fmt::Debug for BumpClaimGuard<'_, '_, C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.claimant.stats().debug_format("BumpClaimGuard", f)
+        self.claimant.chunks().debug_format("BumpClaimGuard", f)
     }
 }
 

@@ -13,12 +13,12 @@ use crate::{
     base_allocator_storage::BaseAllocatorStorage,
     chunk_size::{ChunkLayout, ChunkSizeCapacityFirst, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
+    chunks::Chunks,
     config::{BumpConfig, config},
     error_mode,
     error_mode::ErrorMode,
     layout::{CustomLayout, LayoutProps},
     polyfill::hint::unlikely,
-    stats::Stats,
     util::{align_pos, const_assert, const_assert_matches_upwards},
 };
 
@@ -107,7 +107,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
         #[cfg(debug_assertions)]
         if !self.chunk().is_claimed() {
             let chunk = self
-                .stats()
+                .chunks()
                 .small_to_big()
                 .find(|chunk| chunk.as_ptr().addr() == checkpoint.chunk.as_ptr().addr())
                 .expect("this checkpoint does not refer to any chunk in this bump allocator");
@@ -632,12 +632,12 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     #[inline(always)]
     pub(crate) fn allocated(&self) -> usize {
-        self.stats().allocated()
+        self.chunks().allocated()
     }
 
     #[inline(always)]
-    pub(crate) fn stats(&self) -> Stats<'_, C> {
-        Stats::from_raw_chunk(self.chunk())
+    pub(crate) fn chunks(&self) -> Chunks<'_, C> {
+        Chunks::from_raw_chunk(self.chunk())
     }
 
     #[inline(always)]

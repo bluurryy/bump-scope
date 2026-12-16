@@ -43,10 +43,10 @@ up_and_down! {
 
         // create a bump allocator with a chunk with no capacity
         let bump: Bump<C> = Bump::new();
-        assert_eq!(bump.stats().count(), 1);
-        bump.allocate(Layout::array::<u8>(bump.stats().remaining()).unwrap()).unwrap();
-        assert_eq!(bump.stats().remaining(), 0);
-        assert_eq!(bump.stats().count(), 1);
+        assert_eq!(bump.chunks().count(), 1);
+        bump.allocate(Layout::array::<u8>(bump.chunks().remaining()).unwrap()).unwrap();
+        assert_eq!(bump.chunks().remaining(), 0);
+        assert_eq!(bump.chunks().count(), 1);
         let start_allocated = bump.allocated();
 
         macro_rules! must_dangle {
@@ -77,7 +77,7 @@ up_and_down! {
         }
 
         // this mustn't have allocated another chunk
-        assert_eq!(bump.stats().count(), 1);
+        assert_eq!(bump.chunks().count(), 1);
         assert_eq!(bump.allocated(), start_allocated);
     }
 
@@ -108,7 +108,7 @@ up_and_down! {
         }
 
         // this mustn't have allocated a chunk
-        assert_eq!(bump.stats().count(), 0);
+        assert_eq!(bump.chunks().count(), 0);
 
         // the allocate api must not return dangling pointers
         mustnt_dangle! {
@@ -117,7 +117,7 @@ up_and_down! {
         }
 
         // this must have allocate a chunk (but takes up no capacity)
-        assert_eq!(bump.stats().count(), 1);
+        assert_eq!(bump.chunks().count(), 1);
         assert_eq!(bump.allocated(), 0);
     }
 
@@ -200,19 +200,19 @@ up_and_down! {
             let old_layout = new_layout;
             let old_ptr = new_ptr;
 
-            assert_eq!(bump.stats().count(), 1);
+            assert_eq!(bump.chunks().count(), 1);
 
             // grow in new chunk
             let new_layout = Layout::from_size_align(1024, 4).unwrap();
             let new_ptr = bump.grow(old_ptr.cast(), old_layout, new_layout).unwrap();
             assert_eq!(
                 bump.allocated(),
-                bump.stats().small_to_big().next().unwrap().capacity() + 1024
+                bump.chunks().small_to_big().next().unwrap().capacity() + 1024
             );
             assert_eq!(new_ptr.cast::<u8>().addr().get() % 4, 0);
             assert_ne!(old_ptr.addr(), new_ptr.addr());
 
-            assert_eq!(bump.stats().count(), 2);
+            assert_eq!(bump.chunks().count(), 2);
         }
     }
 
@@ -283,18 +283,18 @@ up_and_down! {
             let old_layout = new_layout;
             let old_ptr = new_ptr;
 
-            assert_eq!(bump.stats().count(), 1);
+            assert_eq!(bump.chunks().count(), 1);
 
             // shrink out of place (same size)
             let new_layout = Layout::from_size_align(9, 2048).unwrap();
             let new_ptr = bump.shrink(old_ptr.cast(), old_layout, new_layout).unwrap();
-            assert_eq!(bump.stats().count(), 2);
+            assert_eq!(bump.chunks().count(), 2);
             dbg!(&bump);
-            dbg!(&bump.stats().small_to_big().collect::<Vec<_>>());
+            dbg!(&bump.chunks().small_to_big().collect::<Vec<_>>());
             assert_eq!(bump.allocated(), {
                 let disalignment_offset = 16;
                 let header_size = 8 * 4;
-                let chunks = bump.stats().small_to_big().collect::<Vec<_>>();
+                let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
 
                 chunks[0].capacity()
                     + if config::read::upwards(C) {

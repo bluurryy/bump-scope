@@ -44,28 +44,28 @@ up_and_down! {
     #[test]
     fn zst() {
         let bump = Bump::<C_SIZE_1>::with_size(0);
-        assert_eq!(bump.stats().size(), size_of::<[usize; 4]>());
+        assert_eq!(bump.chunks().size(), size_of::<[usize; 4]>());
 
         let bump = Bump::<C_SIZE_1>::with_size(512 - 1);
-        assert_eq!(bump.stats().size(), 512);
+        assert_eq!(bump.chunks().size(), 512);
 
         let bump = Bump::<C_SIZE_1>::with_size(512);
-        assert_eq!(bump.stats().size(), 512);
+        assert_eq!(bump.chunks().size(), 512);
 
         let bump = Bump::<C_SIZE_1>::with_size(0x1000 - 1);
-        assert_eq!(bump.stats().size(), 0x1000);
+        assert_eq!(bump.chunks().size(), 0x1000);
 
         let bump = Bump::<C_SIZE_1>::with_size(0x1000);
-        assert_eq!(bump.stats().size(), 0x1000);
+        assert_eq!(bump.chunks().size(), 0x1000);
 
         let bump = Bump::<C_SIZE_1>::with_size(0x2000 - 1);
-        assert_eq!(bump.stats().size(), 0x2000);
+        assert_eq!(bump.chunks().size(), 0x2000);
 
         let bump = Bump::<C_SIZE_1>::with_size(0x2000);
-        assert_eq!(bump.stats().size(), 0x2000);
+        assert_eq!(bump.chunks().size(), 0x2000);
 
         let bump = Bump::<C_SIZE_1>::with_capacity(Layout::array::<u8>(0).unwrap());
-        assert_eq!(bump.stats().size(), size_of::<[usize; 4]>());
+        assert_eq!(bump.chunks().size(), size_of::<[usize; 4]>());
     }
 
     #[test]
@@ -92,18 +92,18 @@ up_and_down! {
     #[test]
     fn default_size() {
         let bump = Bump::<C_SIZE_1024>::new();
-        assert_eq!(bump.stats().size(), 1024);
+        assert_eq!(bump.chunks().size(), 1024);
     }
 
     #[test]
     fn default_size_smaller() {
         let bump = Bump::<C_SIZE_1024>::with_size(0);
-        assert_eq!(bump.stats().size(), size_of::<[usize;4]>());
+        assert_eq!(bump.chunks().size(), size_of::<[usize;4]>());
     }
 
     #[test]
     fn default_size_bigger() {
         let bump = Bump::<C_SIZE_1024>::with_size(2048);
-        assert_eq!(bump.stats().size(), 2048);
+        assert_eq!(bump.chunks().size(), 2048);
     }
 }

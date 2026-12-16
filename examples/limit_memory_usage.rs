@@ -96,11 +96,11 @@ fn main() {
     let bump = Bump::with_size_in(1024, &allocator);
 
     // allocate the entire remaining capacity
-    let remaining = bump.stats().remaining();
+    let remaining = bump.chunks().remaining();
     bump.alloc_uninit_slice::<u8>(remaining).into_boxu();
 
     // now there is no space remaining
-    assert_eq!(bump.stats().remaining(), 0);
+    assert_eq!(bump.chunks().remaining(), 0);
 
     // When doing an allocation now, the bump allocator will try to allocate a
     // new chunk with a size of 2048 bytes from the base allocator.

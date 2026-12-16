@@ -12,7 +12,7 @@ use crate::common::up_and_down;
 macro_rules! assert_allocated {
     ($bump:ident, $expected:expr) => {
         let expected = $expected;
-        let count = $bump.stats().count();
+        let count = $bump.chunks().count();
         let allocated = $bump.allocated();
         assert_eq!(
             count, 1,

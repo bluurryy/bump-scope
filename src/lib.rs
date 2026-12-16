@@ -231,8 +231,8 @@ pub mod private;
 #[cfg(any(feature = "bytemuck", feature = "zerocopy-08"))]
 mod bytemuck_and_zerocopy;
 
+pub mod chunks;
 pub mod config;
-pub mod stats;
 
 pub use bump::Bump;
 pub use bump_claim_guard::BumpClaimGuard;

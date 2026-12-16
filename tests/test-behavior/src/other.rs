@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use bump_scope::{Bump, config, stats::Chunk};
+use bump_scope::{Bump, chunks::Chunk, config};
 
 #[cfg(feature = "nightly")]
 use bump_scope::traits::BumpAllocator;
@@ -17,7 +17,7 @@ macro_rules! assert_chunk_sizes {
         let prev: [usize; _] = $prev;
         let next: [usize; _] = $next;
         let bump = &$bump;
-        let curr = bump.stats().current_chunk().unwrap();
+        let curr = bump.chunks().current_chunk().unwrap();
         #[cfg(feature = "nightly")]
         debug_sizes(bump);
         assert_eq!(curr.size(), $curr, "wrong curr");
@@ -154,7 +154,7 @@ up_and_down! {
         let bump = Bump::<C>::default();
         dbg!(&bump);
         bump.reserve(256);
-        assert!(bump.stats().remaining() > 256);
+        assert!(bump.chunks().remaining() > 256);
     }
 
     #[test]
@@ -245,27 +245,27 @@ up_and_down! {
         {
             let bump = Bump::<C>::with_size(64);
             bump.alloc(0u8).into_boxu();
-            assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+            assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.change_config::<MIN_ALIGN_8>();
-            assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+            assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
         }
 
         // mut_change_config
         {
             let mut bump = Bump::<C>::with_size(64);
             bump.alloc(0u8).into_boxu();
-            assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+            assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
-            assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+            assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
         }
 
         // begin_scope with_config
         {
             let mut bump = Bump::<C>::with_size(64);
             bump.alloc(0u8).into_boxu();
-            assert!(!bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+            assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             bump.mut_begin_scope().with_config::<MIN_ALIGN_8, ()>(|bump| {
-                assert!(bump.stats().bump_position().unwrap().cast::<AlignT>().is_aligned());
+                assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             });
         }
     }
@@ -507,12 +507,12 @@ up_and_down! {
     fn chunk_size_0() {
         let chunk_header = size_of::<[usize; 4]>();
 
-        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(0).stats().size(), chunk_header.next_power_of_two());
+        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(0).chunks().size(), chunk_header.next_power_of_two());
     }
 
     #[test]
     fn chunk_size_512() {
-        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(512).stats().size(), 512);
+        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(512).chunks().size(), 512);
     }
 
     #[test]
@@ -598,23 +598,23 @@ up_and_down! {
         const NON_CONST_CONSTRUCTIBLE: BumpConfig = BumpConfigBuilder(C).const_constructible(false).build();
         let bump_ref = Bump::<NON_CONST_CONSTRUCTIBLE>::new();
         let bump = Bump::<NON_CONST_CONSTRUCTIBLE>::default();
-        assert_eq!(bump.stats().count(), 1);
-        assert_eq!(bump.stats().count(), bump_ref.stats().count());
-        assert_eq!(bump.stats().size(), bump_ref.stats().size());
+        assert_eq!(bump.chunks().count(), 1);
+        assert_eq!(bump.chunks().count(), bump_ref.chunks().count());
+        assert_eq!(bump.chunks().size(), bump_ref.chunks().size());
         drop(bump);
     }
 }
 
 #[cfg(feature = "nightly")]
 fn debug_sizes(bump: &impl BumpAllocator) {
-    let iter = bump.stats().small_to_big();
+    let iter = bump.chunks().small_to_big();
     let vec = iter.map(Chunk::size).collect::<Vec<_>>();
     eprintln!("sizes: {vec:?}");
 }
 
 #[cfg(feature = "nightly")]
 fn force_alloc_new_chunk(bump: &impl BumpAllocator) {
-    let size = bump.stats().current_chunk().unwrap().remaining() + 1;
+    let size = bump.chunks().current_chunk().unwrap().remaining() + 1;
     let layout = Layout::from_size_align(size, 1).unwrap();
     bump.allocate(layout).unwrap();
 }

@@ -18,7 +18,7 @@ pub(crate) mod no_doctest {
     }
 
     pub(crate) use no_doc as doc_allocated;
-    pub(crate) use no_doc as doc_stats;
+    pub(crate) use no_doc as doc_chunks;
     pub(crate) use no_doc as doc_is_claimed;
     pub(crate) use no_doc as doc_allocator;
     pub(crate) use no_doc as doc_checkpoint;
@@ -148,15 +148,15 @@ macro_rules! doc_allocated {
         /// Returns the amount of allocated bytes.
         /// This includes padding and wasted space due to reallocations.
         ///
-        /// Equivalent to <code>.[stats]\().[allocated]\()</code>.
+        /// Equivalent to <code>.[chunks]\().[allocated]\()</code>.
         ///
-        /// [stats]: crate::BumpScope::stats
-        /// [allocated]: crate::stats::Stats::allocated
+        /// [chunks]: crate::BumpScope::chunks
+        /// [allocated]: crate::chunks::Chunks::allocated
         $item
     };
 }
 
-macro_rules! doc_stats {
+macro_rules! doc_chunks {
     ($item:item) => {
         /// Returns a type which provides statistics about the memory usage of the bump allocator.
         $item
@@ -183,7 +183,7 @@ macro_rules! doc_allocator {
 macro_rules! doc_reserve {
     ($error_mode:ident $item:item) => {
         /// Reserves capacity for at least `additional` more bytes to be bump allocated.
-        /// After calling `reserve`, <code>self.[stats][]().[remaining][]()</code> will be greater than or equal to
+        /// After calling `reserve`, <code>self.[chunks][]().[remaining][]()</code> will be greater than or equal to
         /// `additional`. Does nothing if the capacity is already sufficient.
         ///
         /// Note that these bytes are not necessarily in one contiguous region but
@@ -196,14 +196,14 @@ macro_rules! doc_reserve {
         /// type Bump = bump_scope::Bump;
         ///
         /// let bump = Bump::new();
-        /// assert!(bump.stats().capacity() < 4096);
+        /// assert!(bump.chunks().capacity() < 4096);
         ///
         /// bump.reserve(4096);
-        /// assert!(bump.stats().capacity() >= 4096);
+        /// assert!(bump.chunks().capacity() >= 4096);
         /// ```
         ///
-        /// [stats]: crate::BumpScope::stats
-        /// [remaining]: crate::stats::Stats::remaining
+        /// [chunks]: crate::BumpScope::chunks
+        /// [remaining]: crate::chunks::Chunks::remaining
         $item
     };
 }
@@ -269,7 +269,7 @@ macro_rules! doc_claim {
         ///
         /// The `claim` call replaces this allocator with a dummy allocator while the returned `BumpClaimGuard`
         /// is live. This dummy allocator errors on `allocate` / `grow`, does nothing on `deallocate` / `shrink` and
-        /// reports an empty bump allocator from the `stats` api.
+        /// reports an empty bump allocator from the `chunks` api.
         ///
         /// # Panics
         /// Panics if the bump allocator is already claimed.
@@ -1047,6 +1047,7 @@ pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
 pub(crate) use doc_begin_scope;
 pub(crate) use doc_checkpoint;
+pub(crate) use doc_chunks;
 pub(crate) use doc_claim;
 pub(crate) use doc_is_claimed;
 pub(crate) use doc_mut_alloc_cstr_fmt;
@@ -1057,4 +1058,3 @@ pub(crate) use doc_mut_begin_scope;
 pub(crate) use doc_reserve;
 pub(crate) use doc_reset_to;
 pub(crate) use doc_scope_by_value;
-pub(crate) use doc_stats;

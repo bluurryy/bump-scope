@@ -11,8 +11,8 @@ use core::clone::CloneToUninit;
 
 use crate::{
     Bump, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint,
+    chunks::Chunks,
     config::BumpConfig,
-    stats::Stats,
     traits::{BumpAllocatorOrUnmanaged, RawBumpAllocator, doc, errors_on_alloc},
     util::transmute_to_same_type,
 };
@@ -576,7 +576,7 @@ pub unsafe trait BumpAllocator: Allocator + BumpAllocatorOrUnmanaged + Sealed {
 
     doc::doc_allocated! {
         #[cfg(feature = "nightly")]
-        fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)>;
+        fn chunks(&self) -> Chunks<'_, gca!(Self::CONFIG)>;
     }
 
     doc::doc_is_claimed! {
@@ -637,9 +637,9 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &B {
 
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)> {
+    fn chunks(&self) -> Chunks<'_, gca!(Self::CONFIG)> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::stats(self)) }
+        unsafe { transmute_to_same_type(B::chunks(self)) }
     }
 
     #[inline(always)]
@@ -700,9 +700,9 @@ unsafe impl<B: BumpAllocator> BumpAllocator for &mut B {
 
     #[inline(always)]
     #[cfg(feature = "nightly")]
-    fn stats(&self) -> Stats<'_, gca!(Self::CONFIG)> {
+    fn chunks(&self) -> Chunks<'_, gca!(Self::CONFIG)> {
         // SAFETY: it's the same type, the type checker just doesn't know
-        unsafe { transmute_to_same_type(B::stats(self)) }
+        unsafe { transmute_to_same_type(B::chunks(self)) }
     }
 
     #[inline(always)]
@@ -1239,10 +1239,10 @@ macro_rules! impl_inherent_items {
             }
         }
 
-        doc::no_doctest::doc_stats! {
+        doc::no_doctest::doc_chunks! {
             #[inline(always)]
-            pub fn stats(&self) -> Stats<'_, $C> {
-                self.raw().stats()
+            pub fn chunks(&self) -> Chunks<'_, $C> {
+                self.raw().chunks()
             }
         }
 
@@ -1326,9 +1326,9 @@ macro_rules! impl_items {
 
         #[inline(always)]
         #[cfg(feature = "nightly")]
-        fn stats(&self) -> $crate::stats::Stats<'_, core::gca!(<Self as BumpAllocator>::CONFIG)> {
+        fn chunks(&self) -> Chunks<'_, core::gca!(<Self as BumpAllocator>::CONFIG)> {
             // SAFETY: it's the same type, the type checker just doesn't know
-            unsafe { $crate::util::transmute_to_same_type(self.stats()) }
+            unsafe { $crate::util::transmute_to_same_type(self.chunks()) }
         }
 
         #[inline(always)]

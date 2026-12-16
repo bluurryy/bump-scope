@@ -30,7 +30,7 @@ up_and_down! {
         {
             let mut bump = bump.begin_scope();
             allocate_another_chunk(&bump, 3);
-            let first_chunk = bump.stats().small_to_big().next().unwrap().capacity();
+            let first_chunk = bump.chunks().small_to_big().next().unwrap().capacity();
             assert_eq!(bump.allocated(), first_chunk + 3);
             bump.reset();
             assert_eq!(bump.allocated(), 0);
@@ -70,7 +70,7 @@ up_and_down! {
         {
             let mut bump = bump.begin_scope();
             allocate_another_chunk(&bump, 3);
-            let first_chunk = bump.stats().small_to_big().next().unwrap().capacity();
+            let first_chunk = bump.chunks().small_to_big().next().unwrap().capacity();
             assert_eq!(bump.allocated(), first_chunk + 3);
             bump.reset();
             assert_eq!(bump.allocated(), 0);
@@ -108,7 +108,7 @@ up_and_down! {
         {
             let bump = bump.begin_scope();
             allocate_another_chunk(&bump, 3);
-            let first_chunk = bump.stats().small_to_big().next().unwrap().capacity();
+            let first_chunk = bump.chunks().small_to_big().next().unwrap().capacity();
             assert_eq!(bump.allocated(), first_chunk + 3);
         }
 
@@ -142,7 +142,7 @@ up_and_down! {
         {
             let scope = bump.mut_begin_scope();
             allocate_another_chunk(&scope, 3);
-            let first_chunk = scope.stats().small_to_big().next().unwrap().capacity();
+            let first_chunk = scope.chunks().small_to_big().next().unwrap().capacity();
             assert_eq!(scope.allocated(), first_chunk + 3);
         }
 

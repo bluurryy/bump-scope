@@ -21,7 +21,7 @@
 //! type Bump = bump_scope::Bump<MY_CONFIG, Global>;
 //!
 //! let bump = Bump::new();
-//! assert_eq!(bump.stats().size(), 4096);
+//! assert_eq!(bump.chunks().size(), 4096);
 //! # Ok::<(), !>(())
 //! ```
 #![deny(clippy::cast_possible_truncation)]
