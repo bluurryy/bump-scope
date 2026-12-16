@@ -434,7 +434,7 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
  --> $WORKSPACE/src/chunk_types/chunk.rs
   |
   |             if self.is_const_constructed() {
-  |                ^^^^^^^^^^^^^^^^^^^^^
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
