@@ -254,7 +254,7 @@ impl<const C: BumpConfig, A: Allocator> RawBump<C, A> {
 
     #[inline]
     pub(crate) fn make_not_const_constructed<E: ErrorMode>(&self) -> Result<(), E> {
-        if unlikely(self.chunk().is_unallocated()) {
+        if unlikely(self.chunk().is_const_constructed()) {
             let allocator = self.allocator();
             let chunk = Chunk::from_allocated(AllocatedChunk::new_first::<E, A>(ChunkSizeDefault, allocator)?);
             self.set_chunk(chunk);

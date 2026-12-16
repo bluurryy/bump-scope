@@ -55,7 +55,7 @@ impl<const C: BumpConfig> Chunk<C> {
     }
 
     #[inline(always)]
-    pub(crate) fn is_unallocated(self) -> bool {
+    pub(crate) fn is_const_constructed(self) -> bool {
         config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
     }
 
@@ -67,7 +67,7 @@ impl<const C: BumpConfig> Chunk<C> {
     #[inline(always)]
     pub(crate) fn kind(self) -> ChunkKind<C> {
         unsafe {
-            if self.is_unallocated() {
+            if self.is_const_constructed() {
                 ChunkKind::ConstConstructed
             } else if self.is_claimed() {
                 ChunkKind::Claimed

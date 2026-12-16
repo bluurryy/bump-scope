@@ -332,7 +332,7 @@ error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::chunk::Chunk::<0>::is_unallocated::{constant#0}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::chunk::Chunk::<0>::is_const_constructed::{constant#0}` failed inside this call
   |
  ::: $WORKSPACE/src/chunk_types/chunk.rs
   |
@@ -430,10 +430,10 @@ note: erroneous constant encountered
   |         config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
   |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<0>::is_unallocated`
+note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<0>::is_const_constructed`
  --> $WORKSPACE/src/chunk_types/chunk.rs
   |
-  |             if self.is_unallocated() {
+  |             if self.is_const_constructed() {
   |                ^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
