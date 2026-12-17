@@ -56,12 +56,12 @@ impl<const C: BumpConfig> Chunk<C> {
 
     #[inline(always)]
     pub(crate) fn is_const_constructed(self) -> bool {
-        config!(const_constructible) && self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
+        self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
     }
 
     #[inline(always)]
     pub(crate) fn is_claimed(self) -> bool {
-        config!(claimable) && self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
+        self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
     }
 
     #[inline(always)]

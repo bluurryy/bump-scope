@@ -561,13 +561,8 @@ up_and_down! {
 
     #[test]
     fn default() {
-        const NON_CONST_CONSTRUCTIBLE: BumpConfig = BumpConfigBuilder(C).const_constructible(false).build();
-        let bump_ref = Bump::<NON_CONST_CONSTRUCTIBLE>::new();
-        let bump = Bump::<NON_CONST_CONSTRUCTIBLE>::default();
-        assert_eq!(bump.chunks().count(), 1);
-        assert_eq!(bump.chunks().count(), bump_ref.chunks().count());
-        assert_eq!(bump.chunks().size(), bump_ref.chunks().size());
-        drop(bump);
+        let bump = Bump::<C>::default();
+        assert_eq!(bump.chunks().count(), 0);
     }
 }
 

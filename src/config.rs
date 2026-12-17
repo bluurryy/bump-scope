@@ -11,8 +11,6 @@
 //! const MY_CONFIG: BumpConfig = BumpConfigBuilder::new()
 //!     .min_align(8)
 //!     .upwards(false)
-//!     .const_constructible(false)
-//!     .claimable(false)
 //!     .deallocates(false)
 //!     .shrinks(false)
 //!     .default_initial_chunk_size(4096)
@@ -347,25 +345,6 @@ bit_fields! {
         decode: |v| v != 0,
     }
 
-    /// Enables the `const_new` constructors.
-    ///
-    /// Setting `const_constructible` to `false` removes some checks and code paths for handling
-    /// the no-chunk-allocated state when exiting scopes, calling `reset_to` or `by_value`.
-    const_constructible: bool {
-        default: true,
-        bits: 1,
-        encode: |v| if v { 1 } else { 0 },
-        decode: |v| v != 0,
-    }
-
-    /// TODO
-    claimable: bool {
-        default: true,
-        bits: 1,
-        encode: |v| if v { 1 } else { 0 },
-        decode: |v| v != 0,
-    }
-
     /// Enables deallocation.
     ///
     /// When this is `false`, [`Allocator::deallocate`] does not free memory.
@@ -407,8 +386,6 @@ bit_fields! {
 fn test_roundtrip() {
     for min_align in [1, 2, 4, 8, 16] {
     for upwards in [false, true] {
-    for const_constructible in [false, true] {
-    for claimable in [false, true] {
     for deallocates in [false, true] {
     for shrinks in [false, true] {
     for default_initial_chunk_size in (0..(1 << 6)).map(|i| 1 << i) {
@@ -416,8 +393,6 @@ fn test_roundtrip() {
         let config = BumpConfigBuilder::new()
             .min_align(min_align)
             .upwards(upwards)
-            .const_constructible(const_constructible)
-            .claimable(claimable)
             .deallocates(deallocates)
             .shrinks(shrinks)
             .default_initial_chunk_size(default_initial_chunk_size)
@@ -428,11 +403,9 @@ fn test_roundtrip() {
 
         assert_eq!(min_align, read::min_align(config));
         assert_eq!(upwards, read::upwards(config));
-        assert_eq!(const_constructible, read::const_constructible(config));
-        assert_eq!(claimable, read::claimable(config));
         assert_eq!(deallocates, read::deallocates(config));
         assert_eq!(shrinks, read::shrinks(config));
         assert_eq!(default_initial_chunk_size, read::default_initial_chunk_size(config));
 
-    }}}}}}}
+    }}}}}
 }

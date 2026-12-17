@@ -25,7 +25,7 @@ use crate::{
     chunks::Chunks,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     destructure::destructure,
-    error_mode::{self, ErrorMode},
+    error_mode::ErrorMode,
     global::Global,
     layout::{CustomLayout, LayoutProps},
     polyfill::hint::unlikely,
@@ -67,7 +67,7 @@ use crate::traits::panics_on_alloc;
 /// - with the [`default_initial_chunk_size`]: <code>[new]\([_in][new_in])</code>
 /// - with a size: <code>[with_size]\([_in][with_size_in])</code>
 /// - with a capacity: <code>[with_capacity]\([_in][with_capacity_in])</code>
-/// - with `default`, which acts like `const_new` if [`const_constructible`] or `new` if not
+/// - with `default`, which acts like `const_new_in(A::default())`
 ///
 /// # Allocate ...
 /// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]
@@ -124,7 +124,6 @@ use crate::traits::panics_on_alloc;
 /// [`ref_change_config`]: Bump::ref_change_config
 /// [`mut_change_config`]: Bump::mut_change_config
 /// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
-/// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
 /// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct Bump<'parent, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
@@ -165,23 +164,9 @@ impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'
 
 #[cfg(feature = "panic-on-alloc")]
 impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A> {
-    /// With [`const_constructible`] this acts like [`const_new`], otherwise it acts like [`new`].
-    ///
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-    /// [`new`]: Bump::new
-    /// [`const_new`]: Bump::const_new
     #[inline(always)]
     fn default() -> Self {
-        if config!(const_constructible) {
-            // can't use `const_new`, since it has a const assertion
-            Self {
-                chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
-                kind: BumpKind::Owner(BumpOwner { allocator: A::default() }),
-                marker: PhantomData,
-            }
-        } else {
-            Bump::new()
-        }
+        Self::const_new_in(A::default())
     }
 }
 
@@ -194,9 +179,6 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// Constructs a new `Bump` without allocating a chunk.
     ///
-    /// # Compile-Time Assertions
-    /// Fails to compile when not [`const_constructible`].
-    ///
     /// # Examples
     ///
     /// ```
@@ -205,8 +187,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// let bump: Bump = Bump::const_new();
     /// # _ = bump;
     /// ```
-    ///
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     #[must_use]
     #[expect(private_bounds)]
     #[cfg(feature = "alloc")]
@@ -219,9 +199,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     /// Constructs a new `Bump` without allocating a chunk.
     ///
-    /// # Panics
-    /// Panics when not [`const_constructible`].
-    ///
     /// # Examples
     /// ```
     /// # extern crate alloc;
@@ -231,13 +208,9 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// let bump: Bump = Bump::const_new_in(Global);
     /// # _ = bump;
     /// ```
-    ///
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     #[must_use]
     #[inline(always)]
     pub const fn const_new_in(allocator: A) -> Self {
-        const_assert!(config!(const_constructible));
-
         Self {
             chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
             kind: BumpKind::Owner(BumpOwner { allocator }),
@@ -615,8 +588,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     }
 
     fn generic_begin_scope<E: ErrorMode>(&self) -> Result<Bump<'_, C, A>, E> {
-        const_assert!(config!(claimable));
-
         self.make_allocated()?;
 
         let scope = Bump {
@@ -1824,9 +1795,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     doc::doc_reset_to! {
         #[inline]
         pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-            // The safety conditions say that we don't have to worry about a dummy chunk ("bump allocator with no chunks")
-            // when the current bump allocator is neither const constructible nor claimable.
-            let is_dummy_checkpoint = (config!(const_constructible) || config!(claimable)) && checkpoint.chunk.is_dummy::<C>();
+            let is_dummy_checkpoint = checkpoint.chunk.is_dummy::<C>();
 
             if unlikely(is_dummy_checkpoint) {
                 unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
@@ -2058,7 +2027,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     unsafe fn reset_to_dummy_checkpoint(&self, checkpoint: Checkpoint) {
         debug_assert!(checkpoint.chunk.is_dummy::<C>());
 
-        if unlikely(config!(claimable) && checkpoint.chunk.is_claimed::<C>()) {
+        if unlikely(checkpoint.chunk.is_claimed::<C>()) {
             // We do nothing if the checkpoint is claimed.
             // This state is reachable in safe code when a `BumpClaimGuard` is forgotten.
             return;
@@ -2090,13 +2059,7 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// With this method you can:
     /// - toggle [`shrinks`]
     /// - toggle [`deallocates`]
-    /// - toggle [`claimable`] *(see panics below)*
-    /// - toggle [`const_constructible`] *(see panics below)*
     /// - change [`min_align`]
-    ///
-    /// # Panics
-    /// - Panics if [`claimable`] becomes false and <code>self.[is_claimed]\()</code>
-    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
@@ -2104,24 +2067,12 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
     /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     /// [is_claimed]: Bump::is_claimed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> Bump<'parent, NEW_C, A> {
         const_assert_matches_upwards::<C, NEW_C>();
-
-        if unlikely(!config!(NEW_C, claimable) && self.is_claimed()) {
-            error_mode::panic::claimed();
-        }
-
-        if unlikely(!config!(NEW_C, const_constructible) && self.chunks().current().is_none()) {
-            error_mode::panic::unallocated();
-        }
-
         self.align_to(config!(NEW_C, min_align));
-
         unsafe { transmute_value(self) }
     }
 
@@ -2130,21 +2081,14 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// With this method you can:
     /// - toggle [`shrinks`]
     /// - toggle [`deallocates`]
-    /// - disable [`const_constructible`] *(see panics below)*
-    ///
-    /// # Panics
-    /// - Panics if [`const_constructible`] becomes false and `self` has no chunks
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
     /// - Fails to compile if [`min_align`] changes
     ///
     /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
     /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     #[inline]
     pub fn ref_change_config<const NEW_C: BumpConfig>(&self) -> &Bump<'parent, NEW_C, A> {
@@ -2154,18 +2098,6 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
             config!(NEW_C, min_align) == config!(min_align),
             "can't change `min_align` using `ref_change_config`"
         );
-
-        // We can't change claimable because another shared reference can claim `self` at any time.
-        const_assert!(
-            config!(NEW_C, claimable) == config!(claimable),
-            "can't change `claimable` using `ref_change_config`"
-        );
-
-        // Once a chunk has been allocated the bump will never return to a state where it had
-        // no chunks (from a shared reference) (other than being replaced by a "claimed" dummy chunk).
-        if unlikely(!config!(NEW_C, const_constructible) && self.chunk.get().as_allocated().is_none()) {
-            error_mode::panic::unallocated();
-        }
 
         unsafe { transmute_ref(self) }
     }
@@ -2179,15 +2111,11 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     ///
     /// # Compile-Time Assertions
     /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`claimable`] changes
-    /// - Fails to compile if [`const_constructible`] changes
     /// - Fails to compile if [`min_align`] decreases
     ///
     /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
     /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-    /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     #[inline]
     pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<'parent, NEW_C, A> {
@@ -2196,16 +2124,6 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
         const_assert!(
             config!(NEW_C, min_align) >= config!(min_align),
             "can't decrease `min_align` using `mut_change_config`"
-        );
-
-        const_assert!(
-            config!(NEW_C, claimable) == config!(claimable),
-            "can't change `claimable` using `mut_change_config`"
-        );
-
-        const_assert!(
-            config!(NEW_C, const_constructible) == config!(const_constructible),
-            "can't change `const_constructible` using `mut_change_config`"
         );
 
         self.align_to(config!(NEW_C, min_align));
@@ -2307,8 +2225,6 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpClaimGuard<'_, '_, C, A> {
 #[cfg(feature = "alloc")]
 impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     fn claim(&self) -> BumpClaimGuard<'_, 'parent, C, A> {
-        assert!(config!(claimable), "`claim` is only available when `claimable` is enabled");
-
         if self.is_claimed() {
             already_claimed();
         }

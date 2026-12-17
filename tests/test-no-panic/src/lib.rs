@@ -63,7 +63,6 @@ macro_rules! up_and_down {
 
 up_and_down! {
     const MIN_ALIGN_4: BumpConfig = BumpConfigBuilder(DEFAULT).min_align(4).build();
-    const NO_DUMMIES: BumpConfig = BumpConfigBuilder(DEFAULT).const_constructible(false).claimable(false).build();
 
     // CONSTRUCTORS
 
@@ -133,11 +132,6 @@ up_and_down! {
 
     #[inline(never)]
     pub fn bump_change_config_decrease_align(bump: Bump<MIN_ALIGN_4>) -> Bump<DEFAULT> {
-        bump.change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_change_config_enable_dummies(bump: Bump<NO_DUMMIES>) -> Bump<DEFAULT> {
         bump.change_config()
     }
 

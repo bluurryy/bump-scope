@@ -15,7 +15,10 @@ use std::alloc::{Allocator, Layout};
 use bump_scope::{Bump, config::BumpConfig};
 
 pub(crate) use disaligning_allocator::DisaligningAllocator;
+// TODO: use to test leaks when panic on claim
+#[expect(unused_imports)]
 pub(crate) use expect_leaks::ExpectLeaks;
+#[expect(unused_imports)]
 pub(crate) use instrumented_allocator::InstrumentedAllocator;
 pub(crate) use test_wrap::TestWrap;
 

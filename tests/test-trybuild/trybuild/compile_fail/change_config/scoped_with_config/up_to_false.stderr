@@ -8,4 +8,4 @@ error[E0599]: no method named `with_config` found for struct `Bump<'parent, C, A
   --> trybuild/compile_fail/change_config/scoped_with_config/up_to_false.rs:13:25
    |
 13 |     input.begin_scope().with_config::<OUT, ()>(|_| ());
-   |                         ^^^^^^^^^^^ method not found in `Bump<'_, 190848063332306124314266923076813848576>`
+   |                         ^^^^^^^^^^^ method not found in `Bump<'_, 189165759150140840162623042266146537472>`

@@ -1,3 +1,5 @@
+#![expect(dead_code)]
+
 use std::{
     alloc::{AllocError, Allocator, Layout},
     cell::RefCell,

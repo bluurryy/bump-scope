@@ -65,9 +65,6 @@ macro_rules! doc_begin_scope {
         ///
         #[doc = $error_mode!()]
         ///
-        /// # Compile-Time Assertions
-        /// Fails to compile when not [`claimable`].
-        ///
         /// # Examples
         /// ```
         /// use bump_scope::Bump;
@@ -82,8 +79,6 @@ macro_rules! doc_begin_scope {
         ///
         /// assert_eq!(bump.allocated(), 0);
         /// ```
-        ///
-        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
         $item
     };
 }
@@ -173,11 +168,8 @@ macro_rules! doc_reset_to {
         /// - This method invalidates all memory blocks allocated since creation of this checkpoint.
         /// - The provided checkpoint must have been created by this bump allocator.
         /// - The bump allocator must not have been [`reset`] since creation of this checkpoint.
-        /// - The checkpoint must not have been created by a bump allocator with no chunks when self is neither [`const_constructible`] nor [`claimable`].
         ///
         /// [`reset`]: crate::Bump::reset
-        /// [`const_constructible`]: crate::config::BumpConfigBuilder::const_constructible
-        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
         ///
         /// # Panics
         /// With `debug_assertions` on, this panics when the checkpoint does not belong to this bump allocator.

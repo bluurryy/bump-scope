@@ -135,15 +135,10 @@ pub(crate) mod panic {
     }
 
     #[cold]
+    #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
     pub(crate) fn claimed() -> ! {
         panic!("bump allocator is claimed");
-    }
-
-    #[cold]
-    #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub(crate) fn unallocated() -> ! {
-        panic!("bump allocator has no chunks");
     }
 
     #[cold]

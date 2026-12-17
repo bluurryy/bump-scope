@@ -2,7 +2,7 @@ error[E0080]: evaluation panicked: can't change `min_align` using `ref_change_co
  --> $RUST/core/src/panic.rs
   |
   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<'_, 212115711264864778280727836041299361792>::ref_change_config::<190848063332306124314266923076813848576>::{constant#0}` failed here
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<'_, 210433407082699494129083955230632050688>::ref_change_config::<189165759150140840162623042266146537472>::{constant#0}` failed here
   |
  ::: $WORKSPACE/src/bump.rs
   |
@@ -30,7 +30,7 @@ note: erroneous constant encountered
   |
   = note: this note originates in the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn Bump::<'_, 212115711264864778280727836041299361792>::ref_change_config::<190848063332306124314266923076813848576>`
+note: the above error was encountered while instantiating `fn Bump::<'_, 210433407082699494129083955230632050688>::ref_change_config::<189165759150140840162623042266146537472>`
   --> trybuild/compile_fail/change_config/borrow/minimum_alignment_decrease.rs:10:5
    |
 10 |     bump.ref_change_config()

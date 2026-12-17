@@ -9,6 +9,6 @@ error[E0597]: `scope` does not live long enough
 12 |     }
    |     - `scope` dropped here while still borrowed
 13 | }
-   | - borrow might be used here, when `unshackled` is dropped and runs the destructor for type `(Box<i32, Unmanaged<'_>>, &Bump<'_, 190848063332306124314266923076813848576>)`
+   | - borrow might be used here, when `unshackled` is dropped and runs the destructor for type `(Box<i32, Unmanaged<'_>>, &Bump<'_, 189165759150140840162623042266146537472>)`
    |
    = note: values in a scope are dropped in the opposite order they are defined
