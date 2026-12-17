@@ -95,7 +95,7 @@ unsafe impl<const SIZE: usize> Allocator for &StaticAllocator<SIZE> {
     }
 }
 
-type Bump<A> = bump_scope::Bump<DEFAULT_BUMP_CONFIG, A>;
+type Bump<A> = bump_scope::Bump<'static, DEFAULT_BUMP_CONFIG, A>;
 
 fn on_stack() {
     let memory = StaticAllocator::<1024>::new();

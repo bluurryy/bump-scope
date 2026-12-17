@@ -3,26 +3,26 @@
 //!
 //! For now we add a `ErrorMode` generic, just because it makes for simpler code.
 
-use core::{ffi::CStr, fmt, marker::PhantomData};
+use core::{alloc::Allocator, ffi::CStr, fmt, marker::PhantomData};
 
 use alloc::boxed::Box;
 
 use crate::{
-    bump_allocation::IntoRef, containers::MutBumpVec, error_mode::ErrorMode, extra::box_from_utf8_unchecked,
-    traits::RawBumpAllocator,
+    Bump, bump_allocation::IntoRef, config::BumpConfig, containers::MutBumpVec, error_mode::ErrorMode,
+    extra::box_from_utf8_unchecked,
 };
 
 #[repr(transparent)]
-pub(crate) struct MutBumpString<'a, A: RawBumpAllocator, E> {
-    vec: MutBumpVec<'a, u8, A>,
+pub(crate) struct MutBumpString<'bump, 'parent, const C: BumpConfig, A: Allocator, E> {
+    vec: MutBumpVec<'bump, 'parent, u8, C, A>,
     marker: PhantomData<fn() -> E>,
 }
 
-impl<'a, A: RawBumpAllocator, E> MutBumpString<'a, A, E>
+impl<'bump, 'parent, const C: BumpConfig, A: Allocator, E> MutBumpString<'bump, 'parent, C, A, E>
 where
     E: ErrorMode,
 {
-    pub(crate) fn from_vec(mut vec: MutBumpVec<'a, u8, A>) -> Self {
+    pub(crate) fn from_vec(mut vec: MutBumpVec<'bump, 'parent, u8, C, A>) -> Self {
         // no bytes is valid utf8
         vec.clear();
 
@@ -47,16 +47,16 @@ where
         })
     }
 
-    pub(crate) fn into_bytes(self) -> Box<[u8], &'a A> {
+    pub(crate) fn into_bytes(self) -> Box<[u8], &'bump Bump<'parent, C, A>> {
         self.vec.into_boxed_slice()
     }
 
-    pub(crate) fn into_str(self) -> Box<str, &'a A> {
+    pub(crate) fn into_str(self) -> Box<str, &'bump Bump<'parent, C, A>> {
         let bytes = self.into_bytes();
         unsafe { box_from_utf8_unchecked(bytes) }
     }
 
-    pub(crate) fn into_cstr(mut self) -> Result<IntoRef<CStr, &'a A>, E> {
+    pub(crate) fn into_cstr(mut self) -> Result<IntoRef<CStr, &'bump Bump<'parent, C, A>>, E> {
         if let Some(nul) = self.vec.iter().position(|&c| c == b'\0') {
             self.vec.truncate(nul + 1);
         } else {
@@ -69,7 +69,7 @@ where
     }
 }
 
-impl<A: RawBumpAllocator, E: ErrorMode> fmt::Write for MutBumpString<'_, A, E> {
+impl<const C: BumpConfig, A: Allocator, E: ErrorMode> fmt::Write for MutBumpString<'_, '_, C, A, E> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         self.push_str(s).ok().ok_or(fmt::Error)
     }

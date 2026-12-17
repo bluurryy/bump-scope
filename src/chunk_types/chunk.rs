@@ -123,33 +123,6 @@ impl<const C: BumpConfig> Chunk<C> {
         Some(ptr)
     }
 
-    /// Prepares allocation for a block of memory.
-    ///
-    /// On success, returns a [`NonNull<u8>`] meeting the size and alignment guarantees of `layout`.
-    ///
-    /// This is like [`alloc`](Self::alloc), except that it won't change the bump pointer.
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    pub(crate) fn prepare_allocation(self, layout: impl LayoutProps) -> Option<NonNull<u8>> {
-        let props = self.bump_props(layout);
-
-        let ptr = if config!(upwards) {
-            bump_up(props)?.ptr
-        } else {
-            bump_down(props)?
-        };
-
-        // SAFETY: allocations never succeed for a dummy chunk
-        let ptr = unsafe {
-            let chunk = self.as_allocated_unchecked();
-            chunk.content_ptr_from_addr(ptr)
-        };
-
-        miri_promise_symbolic_alignment(ptr.as_ptr().cast(), layout.align());
-
-        Some(ptr)
-    }
-
     /// Returns the rest of the capacity of the chunk.
     /// This does not change the position within the chunk.
     ///

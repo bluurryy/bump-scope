@@ -15,7 +15,7 @@ use crate::{
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_err;
+use crate::error_mode;
 
 pub extern crate core;
 
@@ -78,7 +78,9 @@ where
     Ok(vec)
 }
 
-/// See [`BumpAllocator::alloc_slice_move`]
+/// See [`Bump::alloc_slice_move`].
+///
+/// [`Bump::alloc_slice_move`]: crate::Bump::alloc_slice_move
 #[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
 pub fn vec_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Vec<T, A>
@@ -91,9 +93,11 @@ where
 
         let len = owned_slice_ref.len();
         let src = owned_slice_ref.as_ptr();
-        let dst = panic_on_err(alloc.raw_alloc(Layout::for_value(owned_slice_ref)))
-            .as_ptr()
-            .cast();
+        let layout = Layout::for_value(owned_slice_ref);
+        let dst = match alloc.allocate(layout) {
+            Ok(ok) => ok.as_ptr().cast(),
+            Err(_) => error_mode::panic::allocation(layout),
+        };
         ptr::copy_nonoverlapping(src, dst, len);
 
         owned_slice.take_owned_slice();
@@ -101,7 +105,9 @@ where
     }
 }
 
-/// See [`BumpAllocator::try_alloc_slice_move`]
+/// See [`Bump::try_alloc_slice_move`].
+///
+/// [`Bump::try_alloc_slice_move`]: crate::Bump::try_alloc_slice_move
 #[cfg(feature = "alloc")]
 pub fn vec_try_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Result<Vec<T, A>, AllocError>
 where

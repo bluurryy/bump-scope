@@ -48,10 +48,10 @@ pub(crate) mod no_doctest {
     pub(crate) use no_doc_em as doc_alloc_uninit_slice;
     pub(crate) use no_doc_em as doc_alloc_uninit_slice_for;
     pub(crate) use no_doc_em as doc_alloc_with;
-    pub(crate) use no_doc_em as doc_mut_alloc_cstr_fmt;
-    pub(crate) use no_doc_em as doc_mut_alloc_fmt;
-    pub(crate) use no_doc_em as doc_mut_alloc_iter;
-    pub(crate) use no_doc_em as doc_mut_alloc_try_with;
+    pub(crate) use no_doc_em as doc_greedy_alloc_cstr_fmt;
+    pub(crate) use no_doc_em as doc_greedy_alloc_fmt;
+    pub(crate) use no_doc_em as doc_greedy_alloc_iter;
+    pub(crate) use no_doc_em as doc_greedy_alloc_try_with;
 }
 
 #[cfg(not(any(doctest, rust_analyzer)))]
@@ -88,61 +88,6 @@ macro_rules! doc_begin_scope {
     };
 }
 
-macro_rules! doc_mut_begin_scope {
-    ($error_mode:ident $item:item) => {
-        /// Creates a new child scope from a mutable bump allocator.
-        ///
-        /// Compared to [`begin_scope`], this doesn't need to internally [claim] the bump allocator,
-        /// avoiding an operation.
-        ///
-        /// It's not always possible to use this method over [`begin_scope`] though since, by
-        /// taking a mutable reference, it doesn't allow for any other existing references to
-        /// the bump allocator.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Safety
-        /// Despite taking `&mut`, this method does not invalidate memory blocks.
-        ///
-        /// # Examples
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// {
-        ///     let bump = bump.mut_begin_scope();
-        ///     bump.alloc_str("Hello, world!").into_ref();
-        ///     assert_eq!(bump.allocated(), 13);
-        /// }
-        ///
-        /// assert_eq!(bump.allocated(), 0);
-        /// ```
-        ///
-        /// [`begin_scope`]: BumpScope::begin_scope
-        /// [claim]: BumpScope::claim
-        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
-        $item
-    };
-}
-
-macro_rules! doc_scope_by_value {
-    ($error_mode:ident $item:item) => {
-        /// Converts this `&mut BumpScope` into an owned `BumpScope`.
-        ///
-        /// Allocates a chunk if none has been allocated yet.
-        ///
-        /// This can be used to remove an indirection and allow
-        /// for more config conversions via [`change_config`].
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// [`change_config`]: BumpScope::change_config
-        /// [`mut_change_config`]: BumpScope::mut_change_config
-        $item
-    };
-}
-
 macro_rules! doc_allocated {
     ($item:item) => {
         /// Returns the amount of allocated bytes.
@@ -150,7 +95,7 @@ macro_rules! doc_allocated {
         ///
         /// Equivalent to <code>.[chunks]\().[allocated]\()</code>.
         ///
-        /// [chunks]: crate::BumpScope::chunks
+        /// [chunks]: crate::Bump::chunks
         /// [allocated]: crate::chunks::Chunks::allocated
         $item
     };
@@ -165,9 +110,7 @@ macro_rules! doc_chunks {
 
 macro_rules! doc_is_claimed {
     ($item:item) => {
-        /// Returns true if the bump allocator is currently [claimed].
-        ///
-        /// [claimed]: crate::BumpScope::claim
+        /// TODO
         #[must_use]
         $item
     };
@@ -193,16 +136,16 @@ macro_rules! doc_reserve {
         ///
         /// # Examples
         /// ```
-        /// type Bump = bump_scope::Bump;
+        /// use bump_scope::Bump;
         ///
-        /// let bump = Bump::new();
+        /// let bump: Bump = Bump::new();
         /// assert!(bump.chunks().capacity() < 4096);
         ///
         /// bump.reserve(4096);
         /// assert!(bump.chunks().capacity() >= 4096);
         /// ```
         ///
-        /// [chunks]: crate::BumpScope::chunks
+        /// [chunks]: crate::Bump::chunks
         /// [remaining]: crate::chunks::Chunks::remaining
         $item
     };
@@ -214,7 +157,7 @@ macro_rules! doc_checkpoint {
         ///
         /// The bump position can be reset to this checkpoint with [`reset_to`].
         ///
-        /// [`reset_to`]: crate::BumpScope::reset_to
+        /// [`reset_to`]: crate::Bump::reset_to
         $item
     };
 }
@@ -241,7 +184,7 @@ macro_rules! doc_reset_to {
         ///
         /// # Examples
         /// ```
-        /// type Bump = bump_scope::Bump;
+        /// use bump_scope::Bump;
         ///
         /// let bump: Bump = Bump::new();
         ///
@@ -257,27 +200,6 @@ macro_rules! doc_reset_to {
         /// assert_eq!(bump.allocated(), 0);
         /// ```
         #[doc(alias = "rollback", alias = "rewind")]
-        $item
-    };
-}
-
-macro_rules! doc_claim {
-    ($item:item) => {
-        /// Claims exclusive access to the bump allocator from a shared reference.
-        ///
-        /// This makes it possible to call methods requiring a mutable reference to a bump allocator.
-        ///
-        /// The `claim` call replaces this allocator with a dummy allocator while the returned `BumpClaimGuard`
-        /// is live. This dummy allocator errors on `allocate` / `grow`, does nothing on `deallocate` / `shrink` and
-        /// reports an empty bump allocator from the `chunks` api.
-        ///
-        /// # Panics
-        /// Panics if the bump allocator is already claimed.
-        ///
-        /// # Compile-Time Assertions
-        /// Fails to compile when not [`claimable`].
-        ///
-        /// [`claimable`]: crate::config::BumpConfigBuilder::claimable
         $item
     };
 }
@@ -329,7 +251,7 @@ macro_rules! doc_alloc_default {
     ($error_mode:ident $item:item) => {
         /// Allocate an object with its default value.
         ///
-        /// This is equivalent to <code>[alloc_with](BumpAllocator::alloc_with)(T::default)</code>.
+        /// This is equivalent to <code>[alloc_with](Bump::alloc_with)(T::default)</code>.
         ///
         #[doc = $error_mode!()]
         ///
@@ -548,7 +470,7 @@ macro_rules! doc_alloc_slice_fill_with {
         /// Allocates a slice by fill it with elements returned by calling a closure repeatedly.
         ///
         /// This method uses a closure to create new values. If you'd rather
-        /// [`Clone`] a given value, use [`alloc_slice_fill`](BumpAllocator::alloc_slice_fill). If you want to use the [`Default`]
+        /// [`Clone`] a given value, use [`alloc_slice_fill`]. If you want to use the [`Default`]
         /// trait to generate values, you can pass [`Default::default`] as the
         /// argument.
         ///
@@ -563,6 +485,8 @@ macro_rules! doc_alloc_slice_fill_with {
         /// let allocated = bump.alloc_slice_fill_with::<i32>(3, Default::default).into_boxu();
         /// assert_eq!(&*allocated, [0, 0, 0]);
         /// ```
+        ///
+        /// [`alloc_slice_fill`]: Bump::alloc_slice_fill
         $item
     };
 }
@@ -646,7 +570,7 @@ macro_rules! doc_alloc_uninit_slice_for {
         /// assert_eq!(uninit_slice.len(), 3);
         /// ```
         ///
-        /// [`alloc_uninit_slice`]: crate::traits::BumpAllocator::alloc_uninit_slice
+        /// [`alloc_uninit_slice`]: crate::Bump::alloc_uninit_slice
         /// [`assume_init`]: alloc::boxed::Box::assume_init
         /// [`boxed_slice_init_fill`]: crate::extra::boxed_slice_init_fill
         /// [`boxed_slice_init_fill_with`]: crate::extra::boxed_slice_init_fill_with
@@ -677,9 +601,6 @@ macro_rules! doc_alloc_str {
 macro_rules! doc_alloc_fmt {
     ($error_mode:ident $item:item) => {
         /// Allocate a `str` from format arguments.
-        ///
-        /// If you have a `&mut self` you can use [`mut_alloc_fmt`](crate::traits::MutBumpAllocator::mut_alloc_fmt)
-        /// instead for better performance.
         ///
         /// # Config
         /// When shrinking is turned off using [`shrinks(false)`][shrinks] then this may allocate
@@ -759,9 +680,6 @@ macro_rules! doc_alloc_cstr_fmt {
         ///
         /// If the string contains a `'\0'` then the `CStr` will stop at the first `'\0'`.
         ///
-        /// If you have a `&mut self` you can use [`mut_alloc_cstr_fmt`](crate::traits::MutBumpAllocator::mut_alloc_cstr_fmt)
-        /// instead for better performance.
-        ///
         /// # Config
         /// When shrinking is turned off using [`shrinks(false)`][shrinks] then this may allocate
         /// more space than necessary.
@@ -797,8 +715,6 @@ macro_rules! doc_alloc_iter {
     ($error_mode:ident $item:item) => {
         /// Allocate elements of an iterator into a slice.
         ///
-        /// If you have a `&mut self` you can get somewhat better performance by using [`mut_alloc_iter`].
-        ///
         /// # Config
         /// When shrinking is turned off using [`shrinks(false)`][shrinks] then this may allocate
         /// more space than necessary.
@@ -816,8 +732,6 @@ macro_rules! doc_alloc_iter {
         /// let slice = bump.alloc_iter([1, 2, 3]).into_boxu();
         /// assert_eq!(&*slice, [1, 2, 3]);
         /// ```
-        ///
-        /// [`mut_alloc_iter`]: crate::traits::MutBumpAllocator::mut_alloc_iter
         $item
     };
 }
@@ -847,8 +761,6 @@ macro_rules! doc_alloc_try_with {
         ///
         /// This can be more performant than allocating `T` after the fact, as `Result<T, E>` may be constructed in the bump allocators memory instead of on the stack and then copied over.
         ///
-        /// There is also [`mut_alloc_try_with`], optimized for a mutable reference.
-        ///
         #[doc = $error_mode!()]
         ///
         /// # Errors
@@ -873,13 +785,11 @@ macro_rules! doc_alloc_try_with {
         /// assert_eq!(bump.allocated(), 0);
         /// assert_eq!(result.unwrap_err(), 123);
         /// ```
-        ///
-        /// [`mut_alloc_try_with`]: crate::traits::MutBumpAllocator::mut_alloc_try_with
         $item
     };
 }
 
-macro_rules! doc_mut_alloc_iter {
+macro_rules! doc_greedy_alloc_iter {
     ($error_mode:ident $item:item) => {
         /// Allocate elements of an iterator into a slice.
         ///
@@ -887,6 +797,9 @@ macro_rules! doc_mut_alloc_iter {
         /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
         /// for the temporary vector used for the allocation. As a result, that vector rarely needs to grow.
         ///
+        /// However during this call the bump allocator is *claimed*, meaning no other
+        /// allocations will succeed.
+        ///
         #[doc = $error_mode!()]
         ///
         /// # Examples
@@ -895,22 +808,25 @@ macro_rules! doc_mut_alloc_iter {
         ///
         /// let mut bump: Bump = Bump::new();
         ///
-        /// let slice = bump.mut_alloc_iter([1, 2, 3]).into_ref();
+        /// let slice = bump.greedy_alloc_iter([1, 2, 3]).into_ref();
         /// assert_eq!(slice, [1, 2, 3]);
         /// ```
         ///
-        /// [`alloc_iter`]: BumpAllocator::alloc_iter
+        /// [`alloc_iter`]: Bump::alloc_iter
         $item
     };
 }
 
-macro_rules! doc_mut_alloc_fmt {
+macro_rules! doc_greedy_alloc_fmt {
     ($error_mode:ident $item:item) => {
         /// Allocate a `str` from format arguments.
         ///
         /// This function is designed as a performance improvement over [`alloc_fmt`].
         /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
-        /// for the temporary string buffer used for the allocation. As a result, that string buffer rarely needs to grow.
+        /// for the temporary string buffer used for the allocation. As a result, that buffer rarely needs to grow.
+        ///
+        /// However during this call the bump allocator is *claimed*, meaning no other
+        /// allocations will succeed.
         ///
         #[doc = $error_mode!()]
         ///
@@ -927,17 +843,17 @@ macro_rules! doc_mut_alloc_fmt {
         ///
         /// let one = 1;
         /// let two = 2;
-        /// let string = bump.mut_alloc_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
+        /// let string = bump.greedy_alloc_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
         ///
         /// assert_eq!(string, "1 + 2 = 3");
         /// ```
         ///
-        /// [`alloc_fmt`]: BumpAllocator::alloc_fmt
+        /// [`alloc_fmt`]: Bump::alloc_fmt
         $item
     };
 }
 
-macro_rules! doc_mut_alloc_cstr_fmt {
+macro_rules! doc_greedy_alloc_cstr_fmt {
     ($error_mode:ident $item:item) => {
         /// Allocate a `CStr` from format arguments.
         ///
@@ -945,7 +861,10 @@ macro_rules! doc_mut_alloc_cstr_fmt {
         ///
         /// This function is designed as a performance improvement over [`alloc_cstr_fmt`].
         /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
-        /// for the temporary string buffer used for the allocation. As a result, that string buffer rarely needs to grow.
+        /// for the temporary string buffer used for the allocation. As a result, that buffer rarely needs to grow.
+        ///
+        /// However during this call the bump allocator is *claimed*, meaning no other
+        /// allocations will succeed.
         ///
         #[doc = $error_mode!()]
         ///
@@ -962,63 +881,14 @@ macro_rules! doc_mut_alloc_cstr_fmt {
         ///
         /// let one = 1;
         /// let two = 2;
-        /// let string = bump.mut_alloc_cstr_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
+        /// let string = bump.greedy_alloc_cstr_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
         /// assert_eq!(string, c"1 + 2 = 3");
         ///
-        /// let one = bump.mut_alloc_cstr_fmt(format_args!("{one}\0{two}")).into_ref();
+        /// let one = bump.greedy_alloc_cstr_fmt(format_args!("{one}\0{two}")).into_ref();
         /// assert_eq!(one, c"1");
         /// ```
         ///
-        /// [`alloc_cstr_fmt`]: BumpAllocator::alloc_cstr_fmt
-        $item
-    };
-}
-
-macro_rules! doc_mut_alloc_try_with {
-    ($error_mode:ident $item:item) => {
-        /// Allocates the result of `f` in the bump allocator, then moves `E` out of it and deallocates the space it took up.
-        ///
-        /// This can be more performant than allocating `T` after the fact, as `Result<T, E>` may be constructed in the bump allocators memory instead of on the stack and then copied over.
-        ///
-        /// This is just like [`alloc_try_with`], but optimized for a mutable reference.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Errors
-        /// Errors if the closure errors.
-        ///
-        /// # Examples
-        #[cfg_attr(feature = "nightly", doc = "```")]
-        #[cfg_attr(not(feature = "nightly"), doc = "```ignore")]
-        /// #![feature(offset_of_enum)]
-        /// use core::mem::offset_of;
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// {
-        ///     let mut guard = bump.mut_begin_scope();
-        ///     let mut bump = guard.scope_by_value();
-        ///     let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Ok(123) }).map(|a| a.into_boxu());
-        ///     assert_eq!(bump.allocated(), offset_of!(Result<i32, i32>, Ok.0) + size_of::<i32>());
-        ///     assert_eq!(*result.unwrap(), 123);
-        /// }
-        /// ```
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// {
-        ///     let mut guard = bump.mut_begin_scope();
-        ///     let mut bump = guard.scope_by_value();
-        ///     let result = bump.mut_alloc_try_with(|| -> Result<i32, i32> { Err(123) }).map(|a| a.into_boxu());
-        ///     assert_eq!(bump.allocated(), 0);
-        ///     assert_eq!(result.unwrap_err(), 123);
-        /// }
-        /// ```
-        ///
-        /// [`alloc_try_with`]: BumpAllocator::alloc_try_with
+        /// [`alloc_cstr_fmt`]: Bump::alloc_cstr_fmt
         $item
     };
 }
@@ -1048,13 +918,9 @@ pub(crate) use doc_allocator;
 pub(crate) use doc_begin_scope;
 pub(crate) use doc_checkpoint;
 pub(crate) use doc_chunks;
-pub(crate) use doc_claim;
+pub(crate) use doc_greedy_alloc_cstr_fmt;
+pub(crate) use doc_greedy_alloc_fmt;
+pub(crate) use doc_greedy_alloc_iter;
 pub(crate) use doc_is_claimed;
-pub(crate) use doc_mut_alloc_cstr_fmt;
-pub(crate) use doc_mut_alloc_fmt;
-pub(crate) use doc_mut_alloc_iter;
-pub(crate) use doc_mut_alloc_try_with;
-pub(crate) use doc_mut_begin_scope;
 pub(crate) use doc_reserve;
 pub(crate) use doc_reset_to;
-pub(crate) use doc_scope_by_value;

@@ -6,9 +6,7 @@ fn escape_by_allocator_replacement(bump: &mut Bump) {
     let unshackled;
 
     {
-        let mut guard = bump.mut_begin_scope();
-        let scope = guard.scope_by_value();
-
+        let scope = bump.begin_scope();
         let boxed = scope.alloc(3i32).into_box();
         unshackled = box_replace_allocator(boxed, unman);
     }

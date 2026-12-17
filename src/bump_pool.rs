@@ -1,19 +1,15 @@
-use core::ptr::NonNull;
 use std::{
     alloc::{AllocError, Allocator, Layout},
     mem::ManuallyDrop,
-    ops::Deref,
     sync::{Mutex, MutexGuard, PoisonError},
     vec::Vec,
 };
 
-use alloc::alloc::Global;
+use alloc::{alloc::Global, boxed::Box};
 
 use crate::{
-    Bump, BumpScope,
+    Bump,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG},
-    raw_bump::RawBump,
-    traits::BumpAllocator,
 };
 
 /// A pool of bump allocators.
@@ -58,7 +54,8 @@ use crate::{
 ///
 /// std::thread::scope(|s| {
 ///     s.spawn(|| {
-///         let bump = pool.get();
+///         let guard = pool.get();
+///         let bump = guard.get();
 ///         let string = bump.alloc_str("Hello").into_ref();
 ///         sender.send(string).unwrap();
 ///         drop(sender);
@@ -74,8 +71,8 @@ use crate::{
 ///
 #[doc(alias = "Herd")]
 #[derive(Debug)]
-pub struct BumpPool<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    bumps: Mutex<Vec<Bump<C, A>>>,
+pub struct BumpPool<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + 'static = Global> {
+    bumps: Mutex<Vec<Box<Bump<'static, C, A>>>>, // the latter 'static is actually self referential
     allocator: A,
 }
 
@@ -110,54 +107,58 @@ impl<const C: BumpConfig, A: Allocator> BumpPool<C, A> {
 
     /// [`reset`](Bump::reset) all `Bump`s in this pool.
     pub fn reset(&mut self) {
-        for bump in self.bumps() {
+        for bump in self.bumps.get_mut().unwrap_or_else(PoisonError::into_inner).iter_mut() {
             bump.reset();
         }
     }
 
     /// [`reset_to_start`](Bump::reset_to_start) all `Bump`s in this pool.
     pub fn reset_to_start(&mut self) {
-        for bump in self.bumps() {
+        for bump in self.bumps.get_mut().unwrap_or_else(PoisonError::into_inner).iter_mut() {
             bump.reset_to_start();
         }
     }
 
     /// Returns the vector of `Bump`s.
-    pub fn bumps(&mut self) -> &mut Vec<Bump<C, A>> {
-        self.bumps.get_mut().unwrap_or_else(PoisonError::into_inner)
+    pub fn bumps(&mut self) -> impl Iterator<Item = &mut Bump<'static, C, A>> {
+        self.bumps
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter_mut()
+            .map(|b| &mut **b)
     }
 
     /// Returns the amount of allocated bytes.
     /// This includes padding and wasted space due to reallocations.
     pub fn allocated(&mut self) -> usize {
-        self.bumps().iter().map(BumpAllocator::allocated).sum()
+        self.bumps().map(|b| b.allocated()).sum()
     }
 
-    fn lock(&self) -> MutexGuard<'_, Vec<Bump<C, A>>> {
+    fn lock(&self) -> MutexGuard<'_, Vec<Box<Bump<'static, C, A>>>> {
         self.bumps.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
-    fn pop_or(&self, f: impl FnOnce(A) -> Bump<C, A>) -> BumpPoolGuard<'_, C, A> {
+    fn pop_or(&self, f: impl FnOnce(A) -> Bump<'static, C, A>) -> BumpPoolGuard<'_, C, A> {
         BumpPoolGuard {
             pool: self,
             bump: ManuallyDrop::new(match self.lock().pop() {
                 Some(bump) => bump,
-                None => f(self.allocator.clone()),
+                None => Box::new(f(self.allocator.clone())),
             }),
         }
     }
 
     fn pop_or_try(
         &self,
-        f: impl FnOnce(A) -> Result<Bump<C, A>, AllocError>,
+        f: impl FnOnce(A) -> Result<Bump<'static, C, A>, AllocError>,
     ) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
         Ok(BumpPoolGuard {
             pool: self,
             bump: ManuallyDrop::new(match self.lock().pop() {
                 Some(bump) => bump,
-                None => f(self.allocator.clone())?,
+                None => Box::new(f(self.allocator.clone())?),
             }),
         })
     }
@@ -253,37 +254,23 @@ impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
     }
 }
 
-/// This is a wrapper around [`Bump`] that mutably derefs to a [`BumpScope`] and returns its [`Bump`] back to the [`BumpPool`] on drop.
+/// This is a wrapper around [`Bump`] that derefs to it and returns its [`Bump`] back to the [`BumpPool`] on drop.
 #[derive(Debug)]
-pub struct BumpPoolGuard<'a, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
-    bump: ManuallyDrop<Bump<C, A>>,
-    pool: &'a BumpPool<C, A>,
+pub struct BumpPoolGuard<'pool, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + 'static = Global> {
+    bump: ManuallyDrop<Box<Bump<'static, C, A>>>,
+    pool: &'pool BumpPool<C, A>,
 }
 
 impl<'a, const C: BumpConfig, A: Allocator> BumpPoolGuard<'a, C, A> {
     /// The [`BumpPool`], this [`BumpPoolGuard`] was created from.
+    #[must_use]
     pub fn pool(&self) -> &'a BumpPool<C, A> {
         self.pool
     }
 
-    #[inline(always)]
-    pub(crate) fn raw(&self) -> &RawBump<C, A> {
-        self.bump.raw()
-    }
-
-    #[inline(always)]
-    pub(crate) fn raw_mut(&mut self) -> &mut RawBump<C, A> {
-        self.bump.raw_mut()
-    }
-}
-
-impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
-    type Target = BumpScope<'a, C, A>;
-
-    #[inline(always)]
-    fn deref(&self) -> &Self::Target {
-        let scope = self.bump.as_scope();
-
+    /// TODO
+    #[must_use]
+    pub fn get(&self) -> &'a Bump<'static, C, A> {
         // SAFETY: We return allocations for the lifetime of the pool reference
         // instead of `bump`s own lifetime. This is fine because `BumpPool` and
         // `BumpPoolGuard` don't expose any api to invalidate an allocation for
@@ -294,9 +281,9 @@ impl<'a, const C: BumpConfig, A: Allocator> Deref for BumpPoolGuard<'a, C, A> {
         //   before all allocations are gone.
         //
         // - `mem::forget(bump_pool_guard)` will not return the `Bump` to its pool,
-        //   however the `Bump` won't be dropped either, so its allocations will
-        //   live for `'static` which is compatible with `'a`.
-        unsafe { scope.ref_change_lifetime() }
+        //   however the `Bump` won't be dropped either, so the bump itself along
+        //   with its allocations will live for `'static` which is compatible with `'a`.
+        unsafe { &*Box::as_ptr(&self.bump) }
     }
 }
 
@@ -304,42 +291,5 @@ impl<const C: BumpConfig, A: Allocator> Drop for BumpPoolGuard<'_, C, A> {
     fn drop(&mut self) {
         let bump = unsafe { ManuallyDrop::take(&mut self.bump) };
         self.pool.lock().push(bump);
-    }
-}
-
-unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpPoolGuard<'_, C, A> {
-    #[inline(always)]
-    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.bump.allocate(layout)
-    }
-
-    #[inline(always)]
-    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-        unsafe { self.bump.deallocate(ptr, layout) };
-    }
-
-    #[inline(always)]
-    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.bump.allocate_zeroed(layout)
-    }
-
-    #[inline(always)]
-    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.bump.grow(ptr, old_layout, new_layout) }
-    }
-
-    #[inline(always)]
-    unsafe fn grow_zeroed(
-        &self,
-        ptr: NonNull<u8>,
-        old_layout: Layout,
-        new_layout: Layout,
-    ) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.bump.grow_zeroed(ptr, old_layout, new_layout) }
-    }
-
-    #[inline(always)]
-    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.bump.shrink(ptr, old_layout, new_layout) }
     }
 }

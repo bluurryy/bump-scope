@@ -4,7 +4,7 @@ use std::{
     vec::Vec,
 };
 
-use bump_scope::{Bump, extra};
+use bump_scope::extra;
 
 use crate::common::up_and_down;
 

@@ -88,7 +88,7 @@ unsafe impl<A: Allocator> Allocator for Limited<A> {
     }
 }
 
-type Bump<A> = bump_scope::Bump<DEFAULT_BUMP_CONFIG, A>;
+type Bump<A> = bump_scope::Bump<'static, DEFAULT_BUMP_CONFIG, A>;
 
 fn main() {
     let allocator = Limited::new_in(1024, Global);

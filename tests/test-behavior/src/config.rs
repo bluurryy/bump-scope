@@ -1,7 +1,7 @@
 use std::mem;
 
 use bump_scope::{
-    Bump, BumpScope,
+    Bump,
     config::{BumpConfig, BumpConfigBuilder},
 };
 
@@ -25,7 +25,7 @@ fn test_panic_change_config_claimed() {
 
     let payload = std::panic::catch_unwind(|| {
         let bump: Bump<OLD_C, &InstrumentedAllocator> = Bump::new_in(&allocator);
-        mem::forget(bump.claim());
+        mem::forget(bump.begin_scope());
         let _: Bump<NEW_C, &InstrumentedAllocator> = bump.change_config();
     })
     .unwrap_err();
@@ -33,19 +33,4 @@ fn test_panic_change_config_claimed() {
     assert_eq!(allocator.leaks().len(), 1);
 
     std::panic::resume_unwind(payload);
-}
-
-#[test]
-#[should_panic = "`claim` is only available when `claimable` is enabled"]
-fn test_panic_scope_change_config_claimed() {
-    const OLD_C: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
-    const NEW_C: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
-    let mut bump: Bump<OLD_C> = Bump::new();
-
-    {
-        let mut bump = bump.mut_begin_scope();
-        let bump = bump.scope_by_value();
-        mem::forget(bump.claim());
-        let _: BumpScope<NEW_C> = bump.change_config();
-    }
 }

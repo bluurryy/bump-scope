@@ -14,13 +14,10 @@ pub type BoxU<'a, T> = Box<T, Unmanaged<'a>>;
 #[cfg(feature = "alloc")]
 pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
 
-/// A bump allocation, returned from one of the `alloc_*` methods of [`BumpAllocator`] or [`MutBumpAllocator`].
+/// A bump allocation, returned from one of the `*_alloc_*` methods of [`Bump`].
 ///
 /// This type is meant to be immediately turned into
 /// the desired output type using one of its `.into_*()` methods.
-///
-/// [`BumpAllocator`]: crate::traits::BumpAllocator
-/// [`MutBumpAllocator`]: crate::traits::MutBumpAllocator
 ///
 /// # Examples
 /// ```
@@ -37,6 +34,8 @@ pub type VecU<'a, T> = Vec<T, Unmanaged<'a>>;
 /// # _ = as_box;
 /// # _ = as_boxu;
 /// ```
+///
+/// [`Bump`]: crate::Bump
 #[must_use]
 #[repr(transparent)]
 pub struct BumpAllocation<T: ?Sized, A: Allocator>(pub(crate) Box<T, A>);
@@ -141,17 +140,13 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
 /// This is only used for `CStr` allocation apis.
 pub struct IntoRef<T: ?Sized, A> {
     ptr: *const T,
+    #[expect(dead_code)]
     alloc: A,
 }
 
 impl<T: ?Sized, A> IntoRef<T, A> {
     pub(crate) unsafe fn new(ptr: *const T, alloc: A) -> Self {
         Self { ptr, alloc }
-    }
-
-    pub(crate) unsafe fn replace_allocator_unchecked<NewA>(self, new_alloc: NewA) -> (IntoRef<T, NewA>, A) {
-        let Self { ptr, alloc: old_alloc } = self;
-        (IntoRef { ptr, alloc: new_alloc }, old_alloc)
     }
 }
 

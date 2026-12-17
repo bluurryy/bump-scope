@@ -10,11 +10,9 @@ use std::{
     string::{String, ToString},
 };
 
-#[cfg(feature = "nightly")]
-use std::alloc::Layout;
+use std::alloc::{Allocator, Layout};
 
-#[cfg(feature = "nightly")]
-use bump_scope::traits::BumpAllocator;
+use bump_scope::{Bump, config::BumpConfig};
 
 pub(crate) use disaligning_allocator::DisaligningAllocator;
 pub(crate) use expect_leaks::ExpectLeaks;
@@ -29,14 +27,17 @@ macro_rules! up_and_down_imports {
         use super::*;
 
         #[allow(unused_imports)]
+        use core::alloc::Allocator;
+
+        #[allow(unused_imports)]
         use bump_scope::{
+            Bump,
             config::{BumpConfig, BumpConfigBuilder},
             extra,
-            traits::{BumpAllocator, BumpAllocatorScope, MutBumpAllocator},
+            traits::{BumpAllocator, BumpAllocatorScope},
         };
 
         #[allow(unused_imports)]
-        #[cfg(feature = "nightly")]
         use crate::common::allocate_another_chunk;
     };
 }
@@ -100,8 +101,7 @@ fn panic_payload_string(payload: Box<dyn Any + Send>) -> Result<String, Box<dyn 
     Err(payload)
 }
 
-#[cfg(feature = "nightly")]
-pub(crate) fn allocate_another_chunk(bump: impl BumpAllocator, dummy_size: usize) {
+pub(crate) fn allocate_another_chunk<const C: BumpConfig, A: Allocator>(bump: &Bump<C, A>, dummy_size: usize) {
     let start_chunks = bump.chunks().count();
 
     // fill the existing chunk if there is one

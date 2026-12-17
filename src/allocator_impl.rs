@@ -5,16 +5,17 @@ use core::{
 };
 
 use crate::{
+    Bump,
     config::{BumpConfig, config},
     layout::CustomLayout,
     polyfill::non_null,
-    raw_bump::RawBump,
+    traits::RawBumpAllocator as _,
     util::{bump_down, up_align_usize_unchecked},
 };
 
 #[inline(always)]
 pub(crate) fn allocate<const C: BumpConfig, A: Allocator>(
-    bump: &RawBump<C, A>,
+    bump: &Bump<'_, C, A>,
     layout: Layout,
 ) -> Result<NonNull<[u8]>, AllocError> {
     Ok(NonNull::slice_from_raw_parts(
@@ -24,7 +25,7 @@ pub(crate) fn allocate<const C: BumpConfig, A: Allocator>(
 }
 
 #[inline(always)]
-pub(crate) unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) {
+pub(crate) unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &Bump<'_, C, A>, ptr: NonNull<u8>, layout: Layout) {
     if const { !config!(deallocates) } {
         return;
     }
@@ -38,13 +39,17 @@ pub(crate) unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &RawBum
 }
 
 #[inline(always)]
-unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) {
+unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(
+    bump: &Bump<'_, C, A>,
+    ptr: NonNull<u8>,
+    layout: Layout,
+) {
     if const { !config!(deallocates) } {
         return;
     }
 
     unsafe {
-        let chunk = bump.chunk().as_allocated_unchecked();
+        let chunk = bump.chunk.get().as_allocated_unchecked();
 
         // We align the address when deallocating because:
         // - we allow memory blocks to be split
@@ -72,17 +77,17 @@ unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(bump: &RawBu
 /// chunk since a memory block is only returned from a bump allocator with a non-dummy
 /// chunk.
 #[inline(always)]
-unsafe fn is_last<const C: BumpConfig, A: Allocator>(bump: &RawBump<C, A>, ptr: NonNull<u8>, layout: Layout) -> bool {
+unsafe fn is_last<const C: BumpConfig, A: Allocator>(bump: &Bump<'_, C, A>, ptr: NonNull<u8>, layout: Layout) -> bool {
     if config!(upwards) {
-        (unsafe { ptr.add(layout.size()) }) == bump.chunk().pos()
+        (unsafe { ptr.add(layout.size()) }) == bump.chunk.get().pos()
     } else {
-        ptr == bump.chunk().pos()
+        ptr == bump.chunk.get().pos()
     }
 }
 
 #[inline(always)]
 pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
-    bump: &RawBump<C, A>,
+    bump: &Bump<'_, C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,
     new_layout: Layout,
@@ -98,7 +103,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
                 // We may be able to grow in place! Just need to check if there is enough space.
 
                 // `is_last` returned true, which guarantees a non-dummy
-                let chunk = bump.chunk().as_allocated_unchecked();
+                let chunk = bump.chunk.get().as_allocated_unchecked();
                 let chunk_end = chunk.content_end();
                 let remaining = chunk_end.addr().get() - old_ptr.addr().get();
 
@@ -128,7 +133,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
         } else {
             if is_last(bump, old_ptr, old_layout) {
                 // `is_last` returned true, which guarantees a non-dummy
-                let chunk = bump.chunk().as_allocated_unchecked();
+                let chunk = bump.chunk.get().as_allocated_unchecked();
 
                 // We may be able to reuse the currently allocated space. Just need to check if the current chunk has enough space for that.
                 let additional_size = new_layout.size() - old_layout.size();
@@ -168,7 +173,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
 
 #[inline(always)]
 pub(crate) unsafe fn grow_zeroed<const C: BumpConfig, A: Allocator>(
-    bump: &RawBump<C, A>,
+    bump: &Bump<'_, C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,
     new_layout: Layout,
@@ -189,7 +194,7 @@ pub(crate) unsafe fn grow_zeroed<const C: BumpConfig, A: Allocator>(
 /// and doesn't attempt to recover memory if the alignment doesn't fit.
 #[inline(always)]
 pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
-    bump: &RawBump<C, A>,
+    bump: &Bump<'_, C, A>,
     old_ptr: NonNull<u8>,
     old_layout: Layout,
     new_layout: Layout,
@@ -198,21 +203,21 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
     #[cold]
     #[inline(never)]
     unsafe fn shrink_unfit<const C: BumpConfig, A: Allocator>(
-        bump: &RawBump<C, A>,
+        bump: &Bump<'_, C, A>,
         old_ptr: NonNull<u8>,
         old_layout: Layout,
         new_layout: Layout,
     ) -> Result<NonNull<[u8]>, AllocError> {
         unsafe {
             if config!(shrinks) && is_last(bump, old_ptr, old_layout) {
-                let old_pos = bump.chunk().pos();
+                let old_pos = bump.chunk.get().pos();
                 deallocate_assume_last(bump, old_ptr, old_layout);
 
-                let new_ptr = if let Some(in_chunk) = bump.chunk().alloc(CustomLayout(new_layout)) {
+                let new_ptr = if let Some(in_chunk) = bump.chunk.get().alloc(CustomLayout(new_layout)) {
                     in_chunk
                 } else {
                     // `is_last` returned true, which guarantees a non-dummy chunk
-                    bump.chunk().as_allocated_unchecked().set_pos(old_pos);
+                    bump.chunk.get().as_allocated_unchecked().set_pos(old_pos);
                     bump.alloc_in_another_chunk::<AllocError>(new_layout)?
                 };
 
@@ -249,7 +254,7 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
             let new_pos = up_align_usize_unchecked(end, config!(min_align));
 
             // `is_last` returned true, which guarantees a non-dummy
-            bump.chunk().as_allocated_unchecked().set_pos_addr(new_pos);
+            bump.chunk.get().as_allocated_unchecked().set_pos_addr(new_pos);
 
             Ok(NonNull::slice_from_raw_parts(old_ptr, new_layout.size()))
         } else {
@@ -266,7 +271,7 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
             old_ptr.copy_to(new_ptr, new_layout.size());
 
             // `is_last` returned true, which guarantees a non-dummy
-            bump.chunk().as_allocated_unchecked().set_pos(new_ptr);
+            bump.chunk.get().as_allocated_unchecked().set_pos(new_ptr);
 
             Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
         }

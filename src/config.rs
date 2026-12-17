@@ -18,7 +18,7 @@
 //!     .default_initial_chunk_size(4096)
 //!     .build();
 //!
-//! type Bump = bump_scope::Bump<MY_CONFIG, Global>;
+//! type Bump<'a> = bump_scope::Bump<'a, MY_CONFIG, Global>;
 //!
 //! let bump = Bump::new();
 //! assert_eq!(bump.chunks().size(), 4096);
@@ -358,12 +358,7 @@ bit_fields! {
         decode: |v| v != 0,
     }
 
-    /// Enables the "claim" api.
-    ///
-    /// When this is `false`, calling [`begin_scope`] or [`claim`] will fail to compile.
-    ///
-    /// [`begin_scope`]: crate::BumpScope::begin_scope
-    /// [`claim`]: crate::BumpScope::claim
+    /// TODO
     claimable: bool {
         default: true,
         bits: 1,

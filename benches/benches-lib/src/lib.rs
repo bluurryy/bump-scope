@@ -28,7 +28,7 @@ mod create_bump_by_library {
                 .build();
 
             #[repr(transparent)]
-            pub struct Bump(bump_scope::Bump<C>);
+            pub struct Bump(bump_scope::Bump<'static, C>);
 
             unsafe impl Allocator for Bump {
                 fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {

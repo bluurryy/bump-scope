@@ -6,7 +6,7 @@ use bump_scope::{
 const IN: BumpConfig = BumpConfigBuilder::new().min_align(1).build();
 const OUT: BumpConfig = BumpConfigBuilder::new().min_align(2).build();
 
-fn convert(bump: &Bump<IN>) -> &Bump<OUT> {
+fn convert<'a, 'p>(bump: &'a Bump<'p, IN>) -> &'a Bump<'p, OUT> {
     bump.ref_change_config()
 }
 

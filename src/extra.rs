@@ -49,8 +49,6 @@ use crate::{
     util::SizedTypeProperties,
 };
 
-pub(crate) use replace_allocator::box_replace_allocator_unchecked;
-
 pub use map::{boxed_slice_try_map, vec_try_map};
 pub use owned_slice::{OwnedSlice, TakeOwnedSlice};
 pub use replace_allocator::{box_replace_allocator, vec_replace_allocator};
@@ -106,10 +104,9 @@ pub fn box_init<T, A: Allocator>(boxed: Box<MaybeUninit<T>, A>, value: T) -> Box
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::boxed_slice_init_move;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_move};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -158,10 +155,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::boxed_slice_init_clone;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_clone};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -206,10 +202,9 @@ where
 /// # Examples
 ///
 /// ```
-/// use bump_scope::extra::boxed_slice_init_copy;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_copy};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice(3)?.into_box();
 ///
@@ -238,10 +233,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::boxed_slice_init_fill;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_fill};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<i32>(10)?.into_box();
 /// let init = boxed_slice_init_fill(uninit, 1);
@@ -281,10 +275,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::boxed_slice_init_fill_with;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_fill_with};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<i32>(10)?.into_box();
 /// let init = boxed_slice_init_fill_with(uninit, Default::default);
@@ -312,10 +305,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::boxed_slice_init_fill_iter;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::boxed_slice_init_fill_iter};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let uninit = bump.try_alloc_uninit_slice::<char>(5)?.into_box();
 /// let init = boxed_slice_init_fill_iter(uninit, ['a', 'b'].iter().copied().cycle());
@@ -455,10 +447,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::vec_append;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::vec_append};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let mut vec = Vec::<i32, _>::new_in(&bump);
 ///
@@ -502,10 +493,9 @@ where
 ///
 /// # Examples
 /// ```
-/// use bump_scope::extra::vec_try_append;
-/// type Bump = bump_scope::Bump;
+/// use bump_scope::{Bump, extra::vec_try_append};
 ///
-/// let bump = Bump::new();
+/// let bump: Bump = Bump::new();
 ///
 /// let mut vec = Vec::<i32, _>::new_in(&bump);
 ///

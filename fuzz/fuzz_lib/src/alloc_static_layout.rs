@@ -7,7 +7,6 @@ use arbitrary::Arbitrary;
 use bump_scope::{
     Bump,
     config::{BumpConfig, BumpConfigBuilder},
-    traits::BumpAllocator,
 };
 
 use crate::{MinAlign, UpTo};
@@ -157,7 +156,7 @@ trait AnyBump {
     fn alloc_static_slice<T: Default>(&self, len: usize) -> Range;
 }
 
-impl<const C: BumpConfig> AnyBump for &Bump<C> {
+impl<const C: BumpConfig> AnyBump for &Bump<'_, C> {
     fn alloc_dynamic(&self, layout: Layout) -> Range {
         let start = self.allocate(layout).unwrap().addr().get();
         Range {

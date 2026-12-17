@@ -1,26 +1,11 @@
-error[E0080]: evaluation panicked: can't change bump direction
- --> $RUST/core/src/panic.rs
+error: TODO
+ --> trybuild/compile_fail/change_config/scoped_with_config/up_to_false.rs:6:1
   |
-  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::util::const_assert_matches_upwards::<190848063332306124314266923076813848576, 180214239366026797331036466594571091968>::{constant#0}` failed here
-  |
- ::: $WORKSPACE/src/util.rs
-  |
-  |         assert!(old == new, "can't change bump direction");
-  |         -------------------------------------------------- in this macro invocation
+6 | compile_error!("TODO");
+  | ^^^^^^^^^^^^^^^^^^^^^^
 
-note: erroneous constant encountered
- --> $WORKSPACE/src/util.rs
-  |
-  | /     const {
-  | |         let old = config!(upwards);
-  | |         let new = config!(NEW_C, upwards);
-  | |         assert!(old == new, "can't change bump direction");
-  | |     }
-  | |_____^
-
-note: the above error was encountered while instantiating `fn bump_scope::util::const_assert_matches_upwards::<190848063332306124314266923076813848576, 180214239366026797331036466594571091968>`
- --> $WORKSPACE/src/bump_scope_guard.rs
-  |
-  |         const_assert_matches_upwards::<C, NEW_C>();
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+error[E0599]: no method named `with_config` found for struct `Bump<'parent, C, A>` in the current scope
+  --> trybuild/compile_fail/change_config/scoped_with_config/up_to_false.rs:13:25
+   |
+13 |     input.begin_scope().with_config::<OUT, ()>(|_| ());
+   |                         ^^^^^^^^^^^ method not found in `Bump<'_, 190848063332306124314266923076813848576>`

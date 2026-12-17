@@ -27,23 +27,27 @@ unsafe impl<const SIZE: usize> Allocator for SmallAllocator<SIZE> {
 fn test_size() {
     assert_eq!(
         size_of::<Bump<DEFAULT_BUMP_CONFIG, Global>>(),
-        if cfg!(feature = "nightly") { PTR_SIZE } else { PTR_SIZE * 2 }
+        if cfg!(feature = "nightly") {
+            PTR_SIZE * 5
+        } else {
+            PTR_SIZE * 5
+        }
     );
 
     assert_eq!(
         size_of::<Bump<DEFAULT_BUMP_CONFIG, &Global>>(),
         if cfg!(feature = "nightly") {
-            PTR_SIZE * 2
+            PTR_SIZE * 5
         } else {
-            PTR_SIZE * 3
+            PTR_SIZE * 5
         }
     );
 
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Box<Global>>>(), PTR_SIZE * 3);
-
-    // Rust optimizes the enum layout for ZSTs, null becomes the owned variant.
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<0>>>(), PTR_SIZE * 2);
-
-    // `SmallAllocator` does not implement `AllocatorClone`, so we need to use the enum representation.
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1>>>(), PTR_SIZE * 3);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Box<Global>>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<0>>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1>>>(), PTR_SIZE * 5);
+    assert_eq!(
+        size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1024>>>(),
+        PTR_SIZE * 2 + 1024
+    );
 }

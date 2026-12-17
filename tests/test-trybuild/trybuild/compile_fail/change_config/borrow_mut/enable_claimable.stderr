@@ -2,9 +2,9 @@ error[E0080]: evaluation panicked: can't change `claimable` using `mut_change_co
  --> $RUST/core/src/panic.rs
   |
   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::raw_bump::RawBump::<188189607340736292568459308956253159424, std::alloc::Global>::assert_valid_mut_change_config::<190848063332306124314266923076813848576>::{constant#1}` failed here
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<'_, 188189607340736292568459308956253159424>::mut_change_config::<190848063332306124314266923076813848576>::{constant#1}` failed here
   |
- ::: $WORKSPACE/src/raw_bump.rs
+ ::: $WORKSPACE/src/bump.rs
   |
   | /         const_assert!(
   | |             config!(NEW_C, claimable) == config!(claimable),
@@ -20,7 +20,7 @@ note: erroneous constant encountered
   |           const { assert!($($tt)*) }
   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
- ::: $WORKSPACE/src/raw_bump.rs
+ ::: $WORKSPACE/src/bump.rs
   |
   | /         const_assert!(
   | |             config!(NEW_C, claimable) == config!(claimable),
@@ -30,8 +30,8 @@ note: erroneous constant encountered
   |
   = note: this note originates in the macro `const_assert` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn bump_scope::raw_bump::RawBump::<188189607340736292568459308956253159424, std::alloc::Global>::assert_valid_mut_change_config::<190848063332306124314266923076813848576>`
- --> $WORKSPACE/src/bump.rs
-  |
-  |         self.raw.assert_valid_mut_change_config::<NEW_C>();
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: the above error was encountered while instantiating `fn Bump::<'_, 188189607340736292568459308956253159424>::mut_change_config::<190848063332306124314266923076813848576>`
+  --> trybuild/compile_fail/change_config/borrow_mut/enable_claimable.rs:10:5
+   |
+10 |     bump.mut_change_config()
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^

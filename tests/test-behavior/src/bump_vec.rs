@@ -7,7 +7,7 @@ use std::{
     string::{String, ToString},
 };
 
-use bump_scope::{Bump, BumpScope, Unmanaged, config};
+use bump_scope::{Unmanaged, config};
 
 use crate::common::{expect_no_panic, up_and_down};
 
@@ -327,7 +327,7 @@ up_and_down! {
             range.map(|i| i.to_string())
         }
 
-        fn test<B: BumpAllocator>(bump: B) {
+        fn test(bump: &Bump) {
             const ITEM_SIZE: usize = size_of::<String>();
             assert_eq!(bump.allocated(), 0);
             let mut vec = Vec::new_in(&bump);
@@ -373,29 +373,12 @@ up_and_down! {
             assert_eq!(bump.allocated(), 0);
         }
 
-        test::<Bump>(Bump::new());
-        test::<&Bump>(&Bump::new());
-        test::<&mut Bump>(&mut Bump::new());
-
-        {
-            let bump = Bump::new();
-            let mut bump = bump.begin_scope();
-            let bump = bump.scope_by_value();
-            test::<BumpScope>(bump);
-        }
+        test(&Bump::new());
 
         {
             let bump = Bump::new();
             let bump = bump.begin_scope();
-            let bump = bump.as_scope();
-            test::<&BumpScope>(bump);
-        }
-
-        {
-            let bump = Bump::new();
-            let mut bump = bump.begin_scope();
-            let mut bump = bump.scope_by_value();
-            test::<&mut BumpScope>(&mut bump);
+            test(&bump);
         }
     }
 }

@@ -1,7 +1,5 @@
 use std::dbg;
 
-use bump_scope::Bump;
-
 use crate::common::up_and_down;
 
 up_and_down! {

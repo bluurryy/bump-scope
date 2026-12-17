@@ -2,11 +2,9 @@
 //! Chunk size also has a fuzz target called `chunk_size`.
 
 use std::{
-    alloc::{AllocError, Allocator, Global, Layout},
+    alloc::{AllocError, Global, Layout},
     ptr::NonNull,
 };
-
-use bump_scope::Bump;
 
 use crate::common::up_and_down;
 

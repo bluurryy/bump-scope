@@ -1,6 +1,4 @@
-use std::alloc::{Allocator, Layout};
-
-use bump_scope::Bump;
+use std::alloc::Layout;
 
 use crate::common::up_and_down;
 
@@ -84,7 +82,6 @@ up_and_down! {
     }
 
     #[test]
-    #[cfg(feature = "nightly")]
     fn checkpoint_multiple_chunks() {
         let bump = Bump::<C>::const_new();
 

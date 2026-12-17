@@ -1,12 +1,5 @@
 #![allow(clippy::result_large_err)]
 
-#[cfg(feature = "nightly")]
-use std::mem::offset_of;
-
-use bump_scope::Bump;
-#[cfg(feature = "nightly")]
-use bump_scope::config;
-
 use crate::common::up_and_down;
 
 macro_rules! assert_allocated {
@@ -40,7 +33,6 @@ up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
-    #[cfg(feature = "nightly")]
     fn basic_ok() {
         let bump: Bump<C> = Bump::with_size(SIZE);
         _ = bump.alloc_try_with(|| -> TestResult { Ok(zeroes()) }).unwrap().into_boxu();
@@ -48,32 +40,9 @@ up_and_down! {
     }
 
     #[test]
-    #[cfg(feature = "nightly")]
-    fn basic_ok_mut() {
-        let mut bump: Bump<C> = Bump::with_size(SIZE);
-        _ = bump.mut_alloc_try_with(|| -> TestResult { Ok(zeroes()) }).unwrap().into_boxu();
-
-
-        if config::read::upwards(C) {
-            let expected = 32 * 4 + offset_of!(TestResult, Ok.0);
-            assert_allocated!(bump, expected);
-        } else {
-            let expected = size_of::<TestResult>() - offset_of!(TestResult, Ok.0);
-            assert_allocated!(bump, expected);
-        }
-    }
-
-    #[test]
     fn basic_err() {
         let bump: Bump<C> = Bump::with_size(SIZE);
         _ = bump.alloc_try_with(|| -> TestResult { Err(zeroes()) }).unwrap_err();
-        assert_eq!(bump.allocated(), 0);
-    }
-
-    #[test]
-    fn basic_err_mut() {
-        let mut bump: Bump<C> = Bump::with_size(SIZE);
-        _ = bump.mut_alloc_try_with(|| -> TestResult { Err(zeroes()) }).unwrap_err();
         assert_eq!(bump.allocated(), 0);
     }
 

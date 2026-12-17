@@ -21,7 +21,9 @@ up_and_down! {
             .into_par_iter()
             .map_init(
                 || pool.get(),
-                |bump, i| {
+                |guard, i| {
+                    let bump = guard.get();
+
                     // do some expensive work
                     bump.alloc(i).into_mut()
                 },
@@ -40,7 +42,8 @@ up_and_down! {
 
         std::thread::scope(|s| {
             s.spawn(|| {
-                let bump = pool.get();
+                let guard = pool.get();
+                let bump = guard.get();
                 let string = bump.alloc_str("Hello").into_ref();
                 sender.send(string).unwrap();
                 drop(sender);

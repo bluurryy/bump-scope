@@ -173,10 +173,10 @@ note: erroneous constant encountered
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<0>::alloc::<bump_scope::layout::ArrayLayout>`
- --> $WORKSPACE/src/raw_bump.rs
+ --> $WORKSPACE/src/bump.rs
   |
-  |         match self.chunk().alloc(layout) {
-  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |         match self.chunk.get().alloc(layout) {
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
@@ -875,7 +875,7 @@ note: erroneous constant encountered
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 note: the above error was encountered while instantiating `fn bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<0>::reset`
- --> $WORKSPACE/src/raw_bump.rs
+ --> $WORKSPACE/src/bump.rs
   |
   |                     chunk.reset();
   |                     ^^^^^^^^^^^^^
@@ -1099,7 +1099,7 @@ note: erroneous constant encountered
   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: the above error was encountered while instantiating `fn bump_scope::allocator_impl::deallocate::<0, std::alloc::Global>`
- --> $WORKSPACE/src/raw_bump.rs
+ --> $WORKSPACE/src/bump.rs
   |
   |         unsafe { allocator_impl::deallocate(self, ptr, layout) };
   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1367,3 +1367,15 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
   |
   |             chunk.set_pos_addr_and_align(ptr.addr().get());
   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/chunk_types/erased_chunk.rs
+  |
+  |         self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/chunk_types/erased_chunk.rs
+  |
+  |         self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^

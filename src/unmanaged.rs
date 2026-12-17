@@ -7,6 +7,8 @@ use core::{
 #[cfg(all(feature = "alloc", feature = "nightly"))]
 use alloc::alloc::AllocatorNightly;
 
+use crate::traits::BumpAllocatorScopeOrUnmanaged;
+
 /// A zero sized dummy allocator.
 ///
 /// It carries only the lifetime for the bump allocation.
@@ -86,3 +88,5 @@ unsafe impl Allocator for Unmanaged<'_> {
 
 #[cfg(all(feature = "alloc", feature = "nightly"))]
 impl AllocatorNightly for Unmanaged<'_> {}
+
+unsafe impl<'a> BumpAllocatorScopeOrUnmanaged<'a> for Unmanaged<'a> {}

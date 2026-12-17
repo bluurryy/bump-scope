@@ -1,7 +1,5 @@
 use std::fmt;
 
-use bump_scope::Bump;
-
 use crate::common::up_and_down;
 
 up_and_down! {
@@ -17,10 +15,10 @@ up_and_down! {
             }
         }
 
-        let mut bump: Bump<C> = Bump::new();
+        let bump: Bump<C> = Bump::new();
 
         bump.alloc_fmt(format_args!("{Nothing}")).into_boxu();
-        bump.mut_alloc_fmt(format_args!("{Nothing}")).into_boxu();
+        bump.greedy_alloc_fmt(format_args!("{Nothing}")).into_boxu();
 
         assert_eq!(bump.allocated(), 0);
     }
@@ -37,8 +35,8 @@ up_and_down! {
 
     #[test]
     fn nothing_extra_mut() {
-        let mut bump: Bump<C> = Bump::new();
-        let string = bump.mut_alloc_fmt(format_args!("ext{Nothing}ra")).into_box();
+        let bump: Bump<C> = Bump::new();
+        let string = bump.greedy_alloc_fmt(format_args!("ext{Nothing}ra")).into_box();
         assert_eq!(&*string, "extra");
         assert_eq!(Box::allocator(&string).allocated(), 5);
         drop(string);
@@ -57,8 +55,8 @@ up_and_down! {
 
     #[test]
     fn three_mut() {
-        let mut bump: Bump<C> = Bump::new();
-        let string = bump.mut_alloc_fmt(format_args!("{}", 3.1)).into_box();
+        let bump: Bump<C> = Bump::new();
+        let string = bump.greedy_alloc_fmt(format_args!("{}", 3.1)).into_box();
         assert_eq!(&*string, "3.1");
         assert_eq!(Box::allocator(&string).allocated(), 3);
         drop(string);
@@ -74,9 +72,9 @@ up_and_down! {
 
     #[test]
     #[should_panic = "formatting trait implementation returned an error"]
-    fn trait_panic_mut() {
-        let mut bump: Bump<C> = Bump::new();
-        bump.mut_alloc_fmt(format_args!("{ErrorsOnFmt}")).into_boxu();
+    fn trait_panic_greedy() {
+        let bump: Bump<C> = Bump::new();
+        bump.greedy_alloc_fmt(format_args!("{ErrorsOnFmt}")).into_boxu();
     }
 
 }

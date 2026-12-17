@@ -1,5 +1,5 @@
 use std::{
-    alloc::{AllocError, Allocator, Global, Layout},
+    alloc::{AllocError, Global, Layout},
     cell::Cell,
     mem::ManuallyDrop,
     panic::{RefUnwindSafe, catch_unwind},

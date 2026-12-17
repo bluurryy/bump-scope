@@ -6,7 +6,7 @@ use bump_scope::{
 const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
 const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
 
-fn convert(bump: &mut Bump<IN>) -> &mut Bump<OUT> {
+fn convert<'a, 'p>(bump: &'a mut Bump<'p, IN>) -> &'a mut Bump<'p, OUT> {
     bump.mut_change_config()
 }
 

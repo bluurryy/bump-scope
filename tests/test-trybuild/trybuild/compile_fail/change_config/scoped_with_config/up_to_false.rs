@@ -3,6 +3,8 @@ use bump_scope::{
     config::{BumpConfig, BumpConfigBuilder},
 };
 
+compile_error!("TODO");
+
 const IN: BumpConfig = BumpConfigBuilder::new().upwards(true).build();
 const OUT: BumpConfig = BumpConfigBuilder::new().upwards(false).build();
 

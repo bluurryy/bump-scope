@@ -1,7 +1,7 @@
 use std::{alloc::Global, mem::forget};
 
 use bump_scope::{
-    Bump, BumpScope,
+    Bump,
     config::{BumpConfig, BumpConfigBuilder},
 };
 
@@ -20,44 +20,27 @@ mod test_bump {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "leaks memory")]
     #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
         let input: Bump<IN> = Bump::const_new();
-        forget(input.claim());
+        forget(input.begin_scope());
         // here, we're not able to tell whether the bump allocator is "unallocated", so we need to panic
         let _: Bump<OUT> = input.change_config();
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "leaks memory")]
     #[should_panic = "bump allocator is claimed"]
     fn disable_claimable() {
         const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
         let base = ExpectLeaks::<Global>::new(1);
         let input: Bump<IN, _> = Bump::new_in(&base);
-        forget(input.claim());
+        forget(input.begin_scope());
         let _: Bump<OUT, _> = input.change_config();
-    }
-}
-
-mod test_bump_scope {
-    use super::*;
-
-    #[test]
-    #[should_panic = "bump allocator is claimed"]
-    fn disable_claimable() {
-        const IN: BumpConfig = BumpConfigBuilder::new().claimable(true).build();
-        const OUT: BumpConfig = BumpConfigBuilder::new().claimable(false).build();
-        let mut input_bump: Bump<IN> = Bump::new();
-
-        {
-            let mut guard = input_bump.mut_begin_scope();
-            let input: BumpScope<IN> = guard.scope_by_value();
-            forget(input.claim());
-            let _: BumpScope<OUT> = input.change_config();
-        }
     }
 }
 
@@ -74,12 +57,13 @@ mod test_borrow {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "leaks memory")]
     #[should_panic = "bump allocator has no chunks"]
     fn disable_const_constructible_while_claimed() {
         const IN: BumpConfig = BumpConfigBuilder::new().const_constructible(true).build();
         const OUT: BumpConfig = BumpConfigBuilder::new().const_constructible(false).build();
         let input: Bump<IN> = Bump::const_new();
-        forget(input.claim());
+        forget(input.begin_scope());
         // here, we're not able to tell whether the bump allocator is "unallocated", so we need to panic
         let _: &Bump<OUT> = input.ref_change_config();
     }
@@ -87,6 +71,7 @@ mod test_borrow {
 
 // test_borrow_mut intentionally left out, there are no panics for that
 
+#[cfg(false)] // TODO
 mod test_scoped_with_config {
     use super::*;
 

@@ -9,7 +9,7 @@ use alloc::{
 use core::{alloc::Layout, ffi::CStr, fmt, mem::MaybeUninit, ptr::NonNull};
 
 use bump_scope::{
-    Bump, BumpAllocation, BumpClaimGuard, BumpScope, BumpScopeGuard, Checkpoint,
+    Bump, BumpAllocation, Checkpoint,
     config::{BumpConfig, BumpConfigBuilder, DEFAULT_BUMP_CONFIG},
 };
 
@@ -64,28 +64,26 @@ macro_rules! up_and_down {
 up_and_down! {
     const MIN_ALIGN_4: BumpConfig = BumpConfigBuilder(DEFAULT).min_align(4).build();
     const NO_DUMMIES: BumpConfig = BumpConfigBuilder(DEFAULT).const_constructible(false).claimable(false).build();
-    const CONST_CONSTRUCTIBLE: BumpConfig = BumpConfigBuilder(NO_DUMMIES).const_constructible(true).build();
-    const CLAIMABLE: BumpConfig = BumpConfigBuilder(NO_DUMMIES).claimable(true).build();
 
     // CONSTRUCTORS
 
     #[inline(never)]
-    pub fn bump_const_new() -> Bump<DEFAULT> {
+    pub fn bump_const_new() -> Bump<'static, DEFAULT> {
         Bump::const_new()
     }
 
     #[inline(never)]
-    pub fn bump_try_new() -> Result<Bump<DEFAULT>> {
+    pub fn bump_try_new() -> Result<Bump<'static, DEFAULT>> {
         Bump::try_new()
     }
 
     #[inline(never)]
-    pub fn bump_try_with_size(size: usize) -> Result<Bump<DEFAULT>> {
+    pub fn bump_try_with_size(size: usize) -> Result<Bump<'static, DEFAULT>> {
         Bump::try_with_size(size)
     }
 
     #[inline(never)]
-    pub fn bump_try_capacity(layout: Layout) -> Result<Bump<DEFAULT>> {
+    pub fn bump_try_capacity(layout: Layout) -> Result<Bump<'static, DEFAULT>> {
         Bump::try_with_capacity(layout)
     }
 
@@ -146,60 +144,19 @@ up_and_down! {
     // REF CHANGE CONFIG
 
     #[inline(never)]
-    pub fn bump_ref_change_config_identity(bump: &Bump<DEFAULT>) -> &Bump<DEFAULT> {
+    pub fn bump_ref_change_config_identity<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> &'a Bump<'p, DEFAULT> {
         bump.ref_change_config()
     }
 
     // MUT CHANGE CONFIG
 
     #[inline(never)]
-    pub fn bump_mut_change_config_identity(bump: &mut Bump<DEFAULT>) -> &mut Bump<DEFAULT> {
+    pub fn bump_mut_change_config_identity<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>) -> &'a mut Bump<'p, DEFAULT> {
         bump.mut_change_config()
     }
 
     #[inline(never)]
-    pub fn bump_mut_change_config_increase_align(bump: &mut Bump<DEFAULT>) -> &mut Bump<MIN_ALIGN_4> {
-        bump.mut_change_config()
-    }
-
-    // SCOPE CHANGE CONFIG
-
-    #[inline(never)]
-    pub fn bump_scope_change_config_identity(bump: BumpScope<DEFAULT>) -> BumpScope<DEFAULT> {
-        bump.change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_scope_change_config_increase_align(bump: BumpScope<DEFAULT>) -> BumpScope<MIN_ALIGN_4> {
-        bump.change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_scope_change_config_enable_claimable(bump: BumpScope<NO_DUMMIES>) -> BumpScope<CLAIMABLE> {
-        bump.change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_scope_change_config_disable_const_constructible(bump: BumpScope<CONST_CONSTRUCTIBLE>) -> BumpScope<NO_DUMMIES> {
-        bump.change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_scope_change_config_enable_const_constructible(bump: BumpScope<NO_DUMMIES>) -> BumpScope<CONST_CONSTRUCTIBLE> {
-        bump.change_config()
-    }
-
-    // SCOPE REF CHANGE CONFIG
-
-    #[inline(never)]
-    pub fn bump_scope_ref_change_config_enable_const_constructible<'b, 'a>(bump: &'b BumpScope<'a, NO_DUMMIES>) -> &'b BumpScope<'a, CONST_CONSTRUCTIBLE> {
-        bump.ref_change_config()
-    }
-
-    // SCOPE MUT CHANGE CONFIG
-
-    #[inline(never)]
-    pub fn bump_scope_mut_change_config_increase_align<'b, 'a>(bump: &'b mut BumpScope<'a, DEFAULT>) -> &'b BumpScope<'a, MIN_ALIGN_4> {
+    pub fn bump_mut_change_config_increase_align<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>) -> &'a mut Bump<'p, MIN_ALIGN_4> {
         bump.mut_change_config()
     }
 
@@ -218,84 +175,74 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_claim(bump: &mut Bump<CLAIMABLE>) -> BumpClaimGuard<'_, '_, CLAIMABLE> {
-        bump.claim()
-    }
-
-    #[inline(never)]
-    pub fn bump_begin_scope(bump: &Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
+    pub fn bump_begin_scope<'a>(bump: &'a Bump<'_, DEFAULT>) -> Result<Bump<'a, DEFAULT>, AllocError> {
         bump.try_begin_scope()
-    }
-
-    #[inline(never)]
-    pub fn bump_mut_begin_scope(bump: &mut Bump<DEFAULT>) -> Result<BumpScopeGuard<'_, DEFAULT>, AllocError> {
-        bump.try_mut_begin_scope()
     }
 
     // BUMP ALLOCATOR
 
     #[inline(never)]
-    pub fn bump_try_alloc(bump: &Bump<DEFAULT>, value: u32) -> Result<BumpAllocation<u32, &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, value: u32) -> Result<BumpAllocation<u32, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc(value)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_default(bump: &Bump<DEFAULT>) -> Result<BumpAllocation<u32, &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_default<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> Result<BumpAllocation<u32, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_default()
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_clone<'a>(bump: &'a Bump<DEFAULT>, str: &str) -> Result<BumpAllocation<str, &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_clone<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, str: &str) -> Result<BumpAllocation<str, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_clone(str)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_uninit(bump: &Bump<DEFAULT>) -> Result<BumpAllocation<MaybeUninit<u32>, &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_uninit<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> Result<BumpAllocation<MaybeUninit<u32>, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_uninit()
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_slice_move(bump: &Bump<DEFAULT>, slice: Box<[u32]>) -> Result<BumpAllocation<[u32], &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_slice_move<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, slice: Box<[u32]>) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_slice_move(slice)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_slice_copy<'a>(bump: &'a Bump<DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_slice_copy<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_slice_copy(slice)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_slice_clone<'a>(bump: &'a Bump<DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_slice_clone<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_slice_clone(slice)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_slice_fill(bump: &Bump<DEFAULT>, len: usize, value: u32) -> Result<BumpAllocation<[u32], &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_slice_fill<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, len: usize, value: u32) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_slice_fill(len, value)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_slice_fill_with<'a>(bump: &'a Bump<DEFAULT>, len: usize, f: &mut dyn FnMut() -> u32) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_slice_fill_with<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, len: usize, f: &mut dyn FnMut() -> u32) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_slice_fill_with(len, f)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_uninit_slice(bump: &Bump<DEFAULT>, len: usize) -> Result<BumpAllocation<[MaybeUninit<u32>], &Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_uninit_slice<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, len: usize) -> Result<BumpAllocation<[MaybeUninit<u32>], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_uninit_slice(len)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_uninit_slice_for<'a>(bump: &'a Bump<DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[MaybeUninit<u32>], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_uninit_slice_for<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, slice: &[u32]) -> Result<BumpAllocation<[MaybeUninit<u32>], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_uninit_slice_for(slice)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_str<'a>(bump: &'a Bump<DEFAULT>, str: &str) -> Result<BumpAllocation<str, &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_str<'a ,'p>(bump: &'a Bump<'p, DEFAULT>, str: &str) -> Result<BumpAllocation<str, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_str(str)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_fmt<'a>(bump: &'a Bump<DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_fmt<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_fmt(args)
     }
 
@@ -315,17 +262,17 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_iter<'a>(bump: &'a Bump<DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_iter<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_iter(iter)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_iter_exact<'a>(bump: &'a Bump<DEFAULT>, iter: &mut dyn ExactSizeIterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
+    pub fn bump_try_alloc_iter_exact<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, iter: &mut dyn ExactSizeIterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         bump.try_alloc_iter_exact(iter)
     }
 
     #[inline(never)]
-    pub fn bump_try_alloc_try_with<'a>(bump: &'a Bump<DEFAULT>, f: &dyn Fn() -> Result<u32, i32>) -> Result<Result<BumpAllocation<u32, &'a Bump<DEFAULT>>, i32>, AllocError> {
+    pub fn bump_try_alloc_try_with<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, f: &dyn Fn() -> Result<u32, i32>) -> Result<Result<BumpAllocation<u32, &'a Bump<'p, DEFAULT>>, i32>, AllocError> {
         bump.try_alloc_try_with(f)
     }
 
@@ -352,35 +299,30 @@ up_and_down! {
     // MUT BUMP ALLOCATOR
 
     #[inline(never)]
-    pub fn bump_mut_try_alloc_iter<'a>(bump: &'a mut Bump<DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<DEFAULT>>, AllocError> {
-        bump.try_mut_alloc_iter(iter)
+    pub fn bump_greedy_try_alloc_iter<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
+        bump.try_greedy_alloc_iter(iter)
     }
 
     #[inline(never)]
-    pub fn bump_mut_try_alloc_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<DEFAULT>>, AllocError> {
-        bump.try_mut_alloc_fmt(args)
+    pub fn bump_greedy_try_alloc_fmt<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<'p, DEFAULT>>, AllocError> {
+        bump.try_greedy_alloc_fmt(args)
     }
 
     #[inline(never)]
-    pub fn bump_mut_try_alloc_cstr_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<&'a CStr, AllocError> {
-        Ok(bump.try_mut_alloc_cstr_fmt(args)?.into_ref())
-    }
-
-    #[inline(never)]
-    pub fn bump_mut_try_alloc_try_with<'a>(bump: &'a mut Bump<DEFAULT>, f: &dyn Fn() -> Result<u32, i32>) -> Result<Result<BumpAllocation<u32, &'a Bump<DEFAULT>>, i32>, AllocError> {
-        bump.try_mut_alloc_try_with(f)
+    pub fn bump_greedy_try_alloc_cstr_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<&'a CStr, AllocError> {
+        Ok(bump.try_greedy_alloc_cstr_fmt(args)?.into_ref())
     }
 
     // ZEROCOPY
 
     #[inline(never)]
-    pub fn zerocopy_08_bump_try_alloc_zeroed(bump: &Bump<DEFAULT>) -> Result<BumpAllocation<u32, &Bump<DEFAULT>>, AllocError> {
+    pub fn zerocopy_08_bump_try_alloc_zeroed<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> Result<BumpAllocation<u32, &'a Bump<'p, DEFAULT>>, AllocError> {
         use bump_scope::zerocopy_08::BumpAllocatorExt;
         bump.try_alloc_zeroed()
     }
 
     #[inline(never)]
-    pub fn zerocopy_08_bump_try_alloc_zeroed_slice(bump: &Bump<DEFAULT>, len: usize) -> Result<BumpAllocation<[u32], &Bump<DEFAULT>>, AllocError> {
+    pub fn zerocopy_08_bump_try_alloc_zeroed_slice<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, len: usize) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         use bump_scope::zerocopy_08::BumpAllocatorExt;
         bump.try_alloc_zeroed_slice(len)
     }
@@ -388,13 +330,13 @@ up_and_down! {
     // BYTEMUCK
 
     #[inline(never)]
-    pub fn bytemuck_bump_try_alloc_zeroed(bump: &Bump<DEFAULT>) -> Result<BumpAllocation<u32, &Bump<DEFAULT>>, AllocError> {
+    pub fn bytemuck_bump_try_alloc_zeroed<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> Result<BumpAllocation<u32, &'a Bump<'p, DEFAULT>>, AllocError> {
         use bump_scope::bytemuck::BumpAllocatorExt;
         bump.try_alloc_zeroed()
     }
 
     #[inline(never)]
-    pub fn bytemuck_bump_try_alloc_zeroed_slice(bump: &Bump<DEFAULT>, len: usize) -> Result<BumpAllocation<[u32], &Bump<DEFAULT>>, AllocError> {
+    pub fn bytemuck_bump_try_alloc_zeroed_slice<'a, 'p>(bump: &'a Bump<'p, DEFAULT>, len: usize) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
         use bump_scope::bytemuck::BumpAllocatorExt;
         bump.try_alloc_zeroed_slice(len)
     }

@@ -1,9 +1,9 @@
 use std::{
-    alloc::{Allocator, Global, Layout},
+    alloc::{Global, Layout},
     ptr,
 };
 
-use bump_scope::{Bump, config};
+use bump_scope::config;
 
 use crate::common::{DisaligningAllocator, up_and_down};
 

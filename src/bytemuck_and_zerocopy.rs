@@ -22,15 +22,17 @@ macro_rules! make {
                 traits::BumpAllocator,
             };
 
+            #[cfg(feature = "panic-on-alloc")]
+            use crate::error_mode::panic_on_err;
+
             /// Initializes a boxed `MaybeUninit` by filling it with zeroes.
             ///
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope::", stringify!($mod), "::box_zero_init;")]
-            /// type Bump = bump_scope::Bump;
+            #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::box_zero_init};")]
             ///
-            /// let bump = Bump::new();
+            /// let bump: Bump = Bump::new();
             ///
             /// let uninit = bump.alloc_uninit::<i32>().into_boxu();
             /// let init = box_zero_init(uninit);
@@ -53,10 +55,9 @@ macro_rules! make {
             /// # Examples
             ///
             /// ```
-            #[doc = concat!("use bump_scope::", stringify!($mod), "::box_zero_init_slice;")]
-            /// type Bump = bump_scope::Bump;
+            #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::box_zero_init_slice};")]
             ///
-            /// let bump = Bump::new();
+            /// let bump: Bump = Bump::new();
             ///
             /// let uninit = bump.alloc_uninit_slice::<i32>(10).into_boxu();
             /// let init = box_zero_init_slice(uninit);
@@ -88,6 +89,7 @@ macro_rules! make {
                 /// # Examples
                 /// ```
                 #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                ///
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.alloc_zeroed::<i32>().into_boxu();
@@ -99,7 +101,7 @@ macro_rules! make {
                 where
                     T: $trait,
                 {
-                    BumpAllocation(box_zero_init(self.alloc_uninit::<T>().into_box()))
+                    BumpAllocation(box_zero_init(panic_on_err(self.alloc_box_uninit())))
                 }
 
                 /// Allocate a zeroed object.
@@ -110,6 +112,7 @@ macro_rules! make {
                 /// # Examples
                 /// ```
                 #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                ///
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zero = bump.try_alloc_zeroed::<i32>()?.into_boxu();
@@ -121,7 +124,7 @@ macro_rules! make {
                 where
                     T: $trait,
                 {
-                    Ok(BumpAllocation(box_zero_init(self.try_alloc_uninit::<T>()?.into_box())))
+                    Ok(BumpAllocation(box_zero_init(self.alloc_box_uninit()?)))
                 }
 
                 /// Allocate a zeroed object slice.
@@ -132,6 +135,7 @@ macro_rules! make {
                 /// # Examples
                 /// ```
                 #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                ///
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.alloc_zeroed_slice::<i32>(3).into_boxu();
@@ -143,7 +147,7 @@ macro_rules! make {
                 where
                     T: $trait,
                 {
-                    BumpAllocation(box_zero_init_slice(self.alloc_uninit_slice::<T>(len).into_box()))
+                    BumpAllocation(box_zero_init_slice(panic_on_err(self.alloc_box_uninit_slice(len))))
                 }
 
                 /// Allocate a zeroed object slice.
@@ -154,6 +158,7 @@ macro_rules! make {
                 /// # Examples
                 /// ```
                 #[doc = concat!("use bump_scope::{Bump, ", stringify!($mod), "::BumpAllocatorExt};")]
+                ///
                 /// let bump: Bump = Bump::new();
                 ///
                 /// let zeroes = bump.try_alloc_zeroed_slice::<i32>(3)?.into_boxu();
@@ -165,7 +170,7 @@ macro_rules! make {
                 where
                     T: $trait,
                 {
-                    Ok(BumpAllocation(box_zero_init_slice(self.try_alloc_uninit_slice::<T>(len)?.into_box())))
+                    Ok(BumpAllocation(box_zero_init_slice(self.alloc_box_uninit_slice(len)?)))
                 }
             }
 

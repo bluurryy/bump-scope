@@ -8,9 +8,7 @@
     ),
     feature(
         allocator_ext,
-        trivial_clone,
         const_trait_impl,
-        specialization,
         doc_cfg,
         gca_min_const_items,
         gca_const_items,
@@ -96,11 +94,11 @@
 //! You can create scopes to make allocations that live only for a part of its parent scope.
 //! Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
 //!
-//! You can create a new scope with [`begin_scope`] or [`mut_begin_scope`]:
+//! You can create a new scope with [`begin_scope`]:
 //! ```
-//! type Bump = bump_scope::Bump;
+//! use bump_scope::Bump;
 //!
-//! let bump = Bump::new();
+//! let bump: Bump = Bump::new();
 //!
 //! {
 //!     let bump = bump.begin_scope();
@@ -124,9 +122,9 @@
 //! You can also use the unsafe [`checkpoint`] api
 //! to reset the bump pointer to a previous position.
 //! ```
-//! type Bump = bump_scope::Bump;
+//! use bump_scope::Bump;
 //!
-//! let bump = Bump::new();
+//! let bump: Bump = Bump::new();
 //! let checkpoint = bump.checkpoint();
 //!
 //! {
@@ -170,10 +168,8 @@
 //!
 //! [benches]: https://github.com/bluurryy/bump-scope/tree/main/benches
 //! [`Allocator`]: core::alloc::Allocator
-//! [`claim`]: BumpScope::claim
-//! [`checkpoint`]: BumpScope::checkpoint
-//! [`begin_scope`]: BumpScope::begin_scope
-//! [`mut_begin_scope`]: BumpScope::mut_begin_scope
+//! [`checkpoint`]: Bump::checkpoint
+//! [`begin_scope`]: Bump::begin_scope
 //! [Arenas]: https://donsz.nl/blog/arenas
 //! [bump-scope]: https://docs.rs/bump-scope
 //! <!-- crate documentation rest end -->
@@ -185,11 +181,7 @@ extern crate std;
 extern crate alloc;
 
 mod allocator_impl;
-mod base_allocator_storage;
 mod bump;
-mod bump_claim_guard;
-mod bump_scope;
-mod bump_scope_guard;
 mod bumping;
 mod checkpoint;
 mod chunk_size;
@@ -202,7 +194,6 @@ mod layout;
 mod macros;
 mod no_drop;
 mod polyfill;
-mod raw_bump;
 mod unmanaged;
 mod util;
 
@@ -235,9 +226,6 @@ pub mod chunks;
 pub mod config;
 
 pub use bump::Bump;
-pub use bump_claim_guard::BumpClaimGuard;
-pub use bump_scope::BumpScope;
-pub use bump_scope_guard::BumpScopeGuard;
 pub use checkpoint::Checkpoint;
 pub use no_drop::NoDrop;
 pub use unmanaged::Unmanaged;
