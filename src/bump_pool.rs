@@ -1,5 +1,5 @@
 use std::{
-    alloc::{AllocError, Allocator, Layout},
+    alloc::Allocator,
     mem::ManuallyDrop,
     sync::{Mutex, MutexGuard, PoisonError},
     vec::Vec,
@@ -140,117 +140,19 @@ impl<const C: BumpConfig, A: Allocator> BumpPool<C, A> {
 }
 
 impl<const C: BumpConfig, A: Allocator + Clone> BumpPool<C, A> {
-    fn pop_or(&self, f: impl FnOnce(A) -> Bump<'static, C, A>) -> BumpPoolGuard<'_, C, A> {
-        BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(match self.lock().pop() {
-                Some(bump) => bump,
-                None => Box::new(f(self.allocator.clone())),
-            }),
-        }
-    }
-
-    fn pop_or_try(
-        &self,
-        f: impl FnOnce(A) -> Result<Bump<'static, C, A>, AllocError>,
-    ) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        Ok(BumpPoolGuard {
-            pool: self,
-            bump: ManuallyDrop::new(match self.lock().pop() {
-                Some(bump) => bump,
-                None => Box::new(f(self.allocator.clone())?),
-            }),
-        })
-    }
-
     /// Borrows a bump allocator from the pool.
     /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    /// If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[new]\()</code>.
-    ///
-    /// [new]: Bump::new
-    ///
-    /// # Panics
-    /// Panics if the allocation fails.
     #[inline]
     #[must_use]
     #[cfg(feature = "panic-on-alloc")]
     pub fn get(&self) -> BumpPoolGuard<'_, C, A> {
-        self.pop_or(Bump::new_in)
-    }
-
-    /// Borrows a bump allocator from the pool.
-    /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    /// If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[try_new]\()</code>.
-    ///
-    /// [try_new]: Bump::try_new
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    #[inline]
-    pub fn try_get(&self) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        self.pop_or_try(Bump::try_new_in)
-    }
-
-    /// Borrows a bump allocator from the pool.
-    /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    ///  If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[with_size]\(size)</code>.
-    ///
-    /// [with_size]: Bump::with_size
-    ///
-    /// # Panics
-    /// Panics if the allocation fails.
-    #[inline]
-    #[must_use]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn get_with_size(&self, size: usize) -> BumpPoolGuard<'_, C, A> {
-        self.pop_or(|a| Bump::with_size_in(size, a))
-    }
-
-    /// Borrows a bump allocator from the pool.
-    /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    ///  If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[try_with_size]\(size)</code>.
-    ///
-    /// [try_with_size]: Bump::try_with_size
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    #[inline]
-    pub fn try_get_with_size(&self, size: usize) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        self.pop_or_try(|a| Bump::try_with_size_in(size, a))
-    }
-
-    /// Borrows a bump allocator from the pool.
-    /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    /// If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[with_capacity]\(layout)</code>.
-    ///
-    /// [with_capacity]: Bump::with_capacity
-    ///
-    /// # Panics
-    /// Panics if the allocation fails.
-    #[inline]
-    #[must_use]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn get_with_capacity(&self, layout: Layout) -> BumpPoolGuard<'_, C, A> {
-        self.pop_or(|a| Bump::with_capacity_in(layout, a))
-    }
-
-    /// Borrows a bump allocator from the pool.
-    /// With this `BumpPoolGuard` you can make allocations that live for as long as the pool lives.
-    ///
-    ///  If this needs to create a new `Bump`, it will be constructed by calling <code>Bump::[try_with_capacity]\(layout)</code>.
-    ///
-    /// [try_with_capacity]: Bump::try_with_capacity
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    #[inline]
-    pub fn try_get_with_capacity(&self, layout: Layout) -> Result<BumpPoolGuard<'_, C, A>, AllocError> {
-        self.pop_or_try(|a| Bump::try_with_capacity_in(layout, a))
+        BumpPoolGuard {
+            pool: self,
+            bump: ManuallyDrop::new(match self.lock().pop() {
+                Some(bump) => bump,
+                None => Box::new(Bump::new_in(self.allocator.clone())),
+            }),
+        }
     }
 }
 

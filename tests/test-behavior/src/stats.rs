@@ -5,7 +5,7 @@ up_and_down! {
 
     #[test]
     fn unallocated() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
         assert_eq!(bump.chunks().count(), 0);
         assert_eq!(bump.chunks().size(), 0);
         assert_eq!(bump.chunks().capacity(), 0);

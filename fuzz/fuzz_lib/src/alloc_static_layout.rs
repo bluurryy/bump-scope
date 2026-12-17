@@ -35,7 +35,8 @@ macro_rules! run_dir {
 macro_rules! run_dir_align {
     ($self:ident, $upwards:literal, $min_align:literal) => {{
         const C: BumpConfig = BumpConfigBuilder::new().upwards($upwards).min_align($min_align).build();
-        let bump = Bump::<C>::with_capacity(Layout::new::<[u8; 32]>());
+        let bump = Bump::<C>::new();
+        bump.reserve_layout(Layout::new::<[u8; 32]>());
 
         let mut prev = Range::new_slice(bump.alloc_uninit_slice::<u8>($self.offset.0).into_ref());
 

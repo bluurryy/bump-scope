@@ -99,8 +99,7 @@ type Bump<A> = bump_scope::Bump<'static, DEFAULT_BUMP_CONFIG, A>;
 
 fn on_stack() {
     let memory = StaticAllocator::<1024>::new();
-
-    let bump = Bump::with_size_in(0, &memory);
+    let bump = Bump::new_in(&memory);
 
     let str = bump.alloc_str("It works!").into_ref();
     println!("{str}");
@@ -116,7 +115,7 @@ fn on_static() {
     let guard = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
     let memory = &*guard;
 
-    let bump = Bump::with_size_in(0, memory);
+    let bump = Bump::new_in(memory);
 
     let str = bump.alloc_str("It works!").into_ref();
     println!("{str}");

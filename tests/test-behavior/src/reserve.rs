@@ -16,7 +16,7 @@ fn test_reserve() {
     // whole capacity must be subtracted from the amount of bytes to reserve.
     const C: BumpConfig = BumpConfigBuilder::new().build();
 
-    let bump = Bump::<C>::const_new();
+    let bump = Bump::<C>::new();
     assert_eq!(bump.chunks().count(), 0);
 
     // allocate the first chunk and fill it

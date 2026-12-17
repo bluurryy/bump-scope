@@ -1,5 +1,3 @@
-use std::alloc::Layout;
-
 use crate::common::up_and_down;
 
 up_and_down! {
@@ -8,14 +6,9 @@ up_and_down! {
     #[test]
     fn allocated() {
         let bump = Bump::<C>::new();
-        assert_eq!(bump.chunks().count(), 1);
-        drop(bump);
-    }
-
-    #[test]
-    fn unallocated() {
-        let bump = Bump::<C>::const_new();
         assert_eq!(bump.chunks().count(), 0);
+        bump.reserve_chunk(0);
+        assert_eq!(bump.chunks().count(), 1);
         drop(bump);
     }
 
@@ -27,17 +20,10 @@ up_and_down! {
     }
 
     #[test]
-    fn unallocated_alloc() {
-        let bump = Bump::<C>::const_new();
-        assert_eq!(bump.chunks().count(), 0);
-        bump.alloc_str("Hello, World!").into_boxu();
-        assert_eq!(bump.chunks().count(), 1);
-        drop(bump);
-    }
-
-    #[test]
-    fn allocated_reserve_bytes() {
+    fn reserve_bytes() {
         let bump = Bump::<C>::new();
+        assert_eq!(bump.chunks().count(), 0);
+        bump.reserve(0);
         assert_eq!(bump.chunks().count(), 1);
         bump.reserve(1024);
         assert_eq!(bump.chunks().count(), 2);
@@ -46,18 +32,8 @@ up_and_down! {
     }
 
     #[test]
-    fn unallocated_reserve_bytes() {
-        let bump = Bump::<C>::const_new();
-        assert_eq!(bump.chunks().count(), 0);
-        bump.reserve(1024);
-        assert_eq!(bump.chunks().count(), 1);
-        assert!(bump.chunks().capacity() >= 1024);
-        drop(bump);
-    }
-
-    #[test]
     fn checkpoint() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
 
         let checkpoint_unallocated = bump.checkpoint();
         assert_eq!(bump.chunks().count(), 0);
@@ -83,7 +59,7 @@ up_and_down! {
 
     #[test]
     fn checkpoint_multiple_chunks() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
 
         assert_eq!(bump.chunks().count(), 0);
         let c0 = bump.checkpoint();
@@ -105,7 +81,7 @@ up_and_down! {
 
     #[test]
     fn reset() {
-        let mut bump = Bump::<C>::const_new();
+        let mut bump = Bump::<C>::new();
         bump.reset();
     }
 
@@ -124,7 +100,7 @@ up_and_down! {
 
     #[test]
     fn min_chunk_size() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
         assert_eq!(bump.chunks().count(), 0);
         bump.alloc("a").into_boxu();
         assert_eq!(bump.chunks().count(), 1);
@@ -137,7 +113,7 @@ up_and_down! {
     #[test]
     fn custom_chunk_size() {
         const MIN_SIZE_4096: BumpConfig = BumpConfigBuilder(C).min_chunk_size(4096).build();
-        let bump = Bump::<MIN_SIZE_4096>::const_new();
+        let bump = Bump::<MIN_SIZE_4096>::new();
         assert_eq!(bump.chunks().count(), 0);
         bump.alloc("a").into_boxu();
         assert_eq!(bump.chunks().count(), 1);

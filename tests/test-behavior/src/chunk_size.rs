@@ -2,7 +2,7 @@
 //! Chunk size also has a fuzz target called `chunk_size`.
 
 use std::{
-    alloc::{AllocError, Global, Layout},
+    alloc::{AllocError, Global},
     ptr::NonNull,
 };
 
@@ -41,28 +41,36 @@ up_and_down! {
 
     #[test]
     fn zst() {
-        let bump = Bump::<C_SIZE_1>::with_size(0);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(0);
         assert_eq!(bump.chunks().size(), size_of::<[usize; 4]>());
 
-        let bump = Bump::<C_SIZE_1>::with_size(512 - 1);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(512 - 1);
         assert_eq!(bump.chunks().size(), 512);
 
-        let bump = Bump::<C_SIZE_1>::with_size(512);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(512);
         assert_eq!(bump.chunks().size(), 512);
 
-        let bump = Bump::<C_SIZE_1>::with_size(0x1000 - 1);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(0x1000 - 1);
         assert_eq!(bump.chunks().size(), 0x1000);
 
-        let bump = Bump::<C_SIZE_1>::with_size(0x1000);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(0x1000);
         assert_eq!(bump.chunks().size(), 0x1000);
 
-        let bump = Bump::<C_SIZE_1>::with_size(0x2000 - 1);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(0x2000 - 1);
         assert_eq!(bump.chunks().size(), 0x2000);
 
-        let bump = Bump::<C_SIZE_1>::with_size(0x2000);
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_chunk(0x2000);
         assert_eq!(bump.chunks().size(), 0x2000);
 
-        let bump = Bump::<C_SIZE_1>::with_capacity(Layout::array::<u8>(0).unwrap());
+        let bump: Bump<C_SIZE_1> = Bump::new();
+        bump.reserve_layout(Layout::array::<u8>(0).unwrap());
         assert_eq!(bump.chunks().size(), size_of::<[usize; 4]>());
     }
 
@@ -72,7 +80,8 @@ up_and_down! {
             BigAllocator 32
         }
 
-        let _: Bump<C_SIZE_1, BigAllocator> = Bump::with_size_in(0x2000, BigAllocator::new());
+        let bump: Bump<C_SIZE_1, BigAllocator> = Bump::new_in(BigAllocator::new());
+        bump.reserve_chunk(0x2000);
     }
 
     #[test]
@@ -81,7 +90,8 @@ up_and_down! {
             MyAllocator 4096
         }
 
-        let bump: Bump<C_SIZE_1, MyAllocator> = Bump::with_size_in(0x2000, MyAllocator::new());
+        let bump: Bump<C_SIZE_1, MyAllocator> = Bump::new_in(MyAllocator::new());
+        bump.reserve_chunk(0x2000);
         assert_eq!(bump.allocated(), 0);
         bump.alloc_str("hey").into_boxu();
         assert_eq!(bump.allocated(), 3);
@@ -90,18 +100,20 @@ up_and_down! {
     #[test]
     fn default_size() {
         let bump = Bump::<C_SIZE_1024>::new();
-        assert_eq!(bump.chunks().size(), 1024);
+        assert_eq!(bump.chunks().size(), 0);
     }
 
     #[test]
     fn default_size_smaller() {
-        let bump = Bump::<C_SIZE_1024>::with_size(0);
+        let bump = Bump::<C_SIZE_1024>::new();
+        bump.reserve_chunk(0);
         assert_eq!(bump.chunks().size(), 1024);
     }
 
     #[test]
     fn default_size_bigger() {
-        let bump = Bump::<C_SIZE_1024>::with_size(2048);
+        let bump = Bump::<C_SIZE_1024>::new();
+        bump.reserve_chunk(2048);
         assert_eq!(bump.chunks().size(), 2048);
     }
 }

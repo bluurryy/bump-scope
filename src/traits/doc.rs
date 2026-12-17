@@ -61,6 +61,24 @@ pub(crate) mod no_doctest {
     pub(crate) use super::*;
 }
 
+macro_rules! doc_new {
+    ($item:item) => {
+        /// Constructs a new `Bump`.
+        ///
+        /// This function is `const` only when the "nightly" feature is enabled.
+        ///
+        /// # Examples
+        ///
+        /// ```
+        /// use bump_scope::Bump;
+        ///
+        /// let bump: Bump = Bump::new();
+        /// # _ = bump;
+        /// ```
+        $item
+    };
+}
+
 macro_rules! doc_begin_scope {
     ($error_mode:ident $item:item) => {
         /// Creates a new child scope.
@@ -165,7 +183,7 @@ macro_rules! doc_reserve_layout {
         /// #[repr(align(4096))]
         /// struct Big([u8; 4096]);
         ///
-        /// let bump: Bump = Bump::const_new();
+        /// let bump: Bump = Bump::new();
         ///
         /// bump.reserve_layout(Layout::new::<Big>());
         /// assert_eq!(bump.chunks().count(), 1);
@@ -189,7 +207,7 @@ macro_rules! doc_reserve_chunk {
         /// ```
         /// use bump_scope::Bump;
         ///
-        /// let bump: Bump = Bump::const_new();
+        /// let bump: Bump = Bump::new();
         ///
         /// // `Bump` with a 1 Mebibyte sized chunk
         /// bump.reserve_chunk(1024 * 1024);
@@ -969,6 +987,7 @@ pub(crate) use doc_greedy_alloc_cstr_fmt;
 pub(crate) use doc_greedy_alloc_fmt;
 pub(crate) use doc_greedy_alloc_iter;
 pub(crate) use doc_is_claimed;
+pub(crate) use doc_new;
 pub(crate) use doc_reserve;
 pub(crate) use doc_reserve_chunk;
 pub(crate) use doc_reserve_layout;

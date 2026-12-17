@@ -1,5 +1,5 @@
 use std::{
-    alloc::{AllocError, Global, Layout},
+    alloc::{AllocError, Global},
     cell::Cell,
     mem::ManuallyDrop,
     panic::{RefUnwindSafe, catch_unwind},
@@ -110,7 +110,8 @@ up_and_down! {
         }
 
         let base = A::default();
-        let bump: Bump<C, &A> = Bump::with_size_in(512, &base);
+        let bump: Bump<C, &A> = Bump::new_in(&base);
+        bump.reserve_chunk(512);
         bump.allocate(Layout::new::<u8>()).unwrap();
 
         assert_eq!(bump.allocated(), 1);

@@ -1,7 +1,4 @@
-use std::{
-    alloc::{Global, Layout},
-    ptr,
-};
+use std::{alloc::Global, ptr};
 
 use bump_scope::config;
 
@@ -43,6 +40,7 @@ up_and_down! {
 
         // create a bump allocator with a chunk with no capacity
         let bump: Bump<C> = Bump::new();
+        bump.reserve_chunk(0);
         assert_eq!(bump.chunks().count(), 1);
         bump.allocate(Layout::array::<u8>(bump.chunks().remaining()).unwrap()).unwrap();
         assert_eq!(bump.chunks().remaining(), 0);
@@ -83,7 +81,7 @@ up_and_down! {
 
     #[test]
     fn allocate_zst_returns_dangling_unallocated() {
-        let bump: Bump<C> = Bump::const_new();
+        let bump: Bump<C> = Bump::new();
         let dangling_addr = ptr::dangling::<()>().addr();
 
         macro_rules! must_dangle {

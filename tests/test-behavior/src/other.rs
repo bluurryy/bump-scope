@@ -42,7 +42,8 @@ up_and_down! {
 
     #[test]
     fn alloc_iter() {
-        let bump = Bump::<C>::with_size(64);
+        let bump = Bump::<C>::new();
+        bump.reserve_chunk(64);
 
         let slice_0 = bump.alloc_iter([1, 2, 3]).into_ref();
         let slice_1 = bump.alloc_iter([4, 5, 6]).into_ref();
@@ -53,7 +54,8 @@ up_and_down! {
 
     #[test]
     fn reset_single_chunk() {
-        let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
+        let mut bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(64);
         assert_chunk_sizes!(bump, [], 64, []);
         bump.reset();
         assert_chunk_sizes!(bump, [], 64, []);
@@ -61,7 +63,8 @@ up_and_down! {
 
     #[test]
     fn reset_solo_chunk() {
-        let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
+        let mut bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(64);
 
         assert_chunk_sizes!(bump, [], 64, []);
         bump.reset();
@@ -70,7 +73,8 @@ up_and_down! {
 
     #[test]
     fn reset_first_chunk() {
-        let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
+        let mut bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(64);
 
         {
             let bump = bump.begin_scope();
@@ -85,7 +89,8 @@ up_and_down! {
 
     #[test]
     fn reset_middle_chunk() {
-        let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
+        let mut bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(64);
         force_alloc_new_chunk(&bump);
 
         {
@@ -100,7 +105,8 @@ up_and_down! {
 
     #[test]
     fn reset_last_chunk() {
-        let mut bump = Bump::<NO_MIN_SIZE>::with_size(64);
+        let mut bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(64);
         force_alloc_new_chunk(&bump);
         force_alloc_new_chunk(&bump);
         assert_chunk_sizes!(bump, [128, 64], 256, []);
@@ -174,7 +180,9 @@ up_and_down! {
 
     #[test]
     fn zero_capacity() {
-        let bump = Bump::<C>::with_capacity(Layout::new::<[u8; 0]>());
+        let bump = Bump::<C>::new();
+        bump.reserve_layout(Layout::new::<[u8; 0]>());
+        assert_eq!(bump.chunks().count(), 1);
         dbg!(bump);
     }
 
@@ -209,7 +217,7 @@ up_and_down! {
 
         // change_config
         {
-            let bump = Bump::<C>::with_size(64);
+            let bump = Bump::<C>::new();
             bump.alloc(0u8).into_boxu();
             assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.change_config::<MIN_ALIGN_8>();
@@ -218,7 +226,7 @@ up_and_down! {
 
         // mut_change_config
         {
-            let mut bump = Bump::<C>::with_size(64);
+            let mut bump = Bump::<C>::new();
             bump.alloc(0u8).into_boxu();
             assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.mut_change_config::<MIN_ALIGN_8>();
@@ -228,7 +236,7 @@ up_and_down! {
         // begin_scope with_config
         #[cfg(false)]
         {
-            let mut bump = Bump::<C>::with_size(64);
+            let bump = Bump::<C>::new();
             bump.alloc(0u8).into_boxu();
             assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             bump.begin_scope().with_config::<MIN_ALIGN_8, ()>(|bump| {
@@ -474,12 +482,18 @@ up_and_down! {
     fn chunk_size_0() {
         let chunk_header = size_of::<[usize; 4]>();
 
-        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(0).chunks().size(), chunk_header.next_power_of_two());
+        let bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(0);
+
+        assert_eq!(bump.chunks().size(), chunk_header.next_power_of_two());
     }
 
     #[test]
     fn chunk_size_512() {
-        assert_eq!(Bump::<NO_MIN_SIZE>::with_size(512).chunks().size(), 512);
+        let bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(512);
+
+        assert_eq!(bump.chunks().size(), 512);
     }
 
     #[test]
@@ -519,11 +533,15 @@ up_and_down! {
         let drop_count = DropCounterMutex::default();
 
         let allocator = ReferenceCountedAllocator(drop_count.clone());
-        let bump: Bump<C, _> = Bump::with_size_in(512, allocator.clone());
+
+
+        let bump: Bump<C, _> = Bump::new_in(allocator.clone());
+        bump.reserve_chunk(512);
         drop(bump);
         assert_eq!(drop_count.get(), 1);
 
-        let bump: Bump<C, _> = Bump::with_size_in(512, allocator);
+        let bump: Bump<C, _> = Bump::new_in(allocator);
+        bump.reserve_chunk(512);
         bump.reserve(1024); // allocate another chunk
         drop(bump);
         assert_eq!(drop_count.get(), 2);

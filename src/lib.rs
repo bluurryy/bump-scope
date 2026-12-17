@@ -12,6 +12,7 @@
         doc_cfg,
         gca_min_const_items,
         gca_const_items,
+        const_default,
     )
 )]
 #![cfg_attr(all(feature = "nightly", feature = "alloc"), feature(clone_to_uninit, ptr_metadata))]
@@ -202,9 +203,6 @@ mod bump_allocation;
 
 #[cfg(feature = "alloc")]
 mod containers;
-
-#[cfg(feature = "alloc")]
-mod const_default;
 
 #[cfg(feature = "std")]
 mod bump_pool;

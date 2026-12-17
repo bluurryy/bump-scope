@@ -59,9 +59,8 @@ macro_rules! run_dir_align_deallocates {
 
         // We use rc to also check that allocator cloning works.
         let allocator = RcAllocator::new(Rc::new(MaybeFailingAllocator::new(Global)));
-
-        let bump =
-            Bump::<C, RcAllocator<MaybeFailingAllocator<Global>>>::with_capacity_in(Layout::new::<[u8; 32]>(), allocator);
+        let bump = Bump::<C, RcAllocator<MaybeFailingAllocator<Global>>>::new_in(allocator);
+        bump.reserve_layout(Layout::new::<[u8; 32]>());
 
         let mut allocations = vec![];
         let mut used_ranges = UsedRanges::default();

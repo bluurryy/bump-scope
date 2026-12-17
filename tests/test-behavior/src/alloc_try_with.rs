@@ -34,21 +34,24 @@ up_and_down! {
 
     #[test]
     fn basic_ok() {
-        let bump: Bump<C> = Bump::with_size(SIZE);
+        let bump: Bump<C> = Bump::new();
+        bump.reserve_chunk(SIZE);
         _ = bump.alloc_try_with(|| -> TestResult { Ok(zeroes()) }).unwrap().into_boxu();
         assert_allocated!(bump, size_of::<TestResult>());
     }
 
     #[test]
     fn basic_err() {
-        let bump: Bump<C> = Bump::with_size(SIZE);
+        let bump: Bump<C> = Bump::new();
+        bump.reserve_chunk(SIZE);
         _ = bump.alloc_try_with(|| -> TestResult { Err(zeroes()) }).unwrap_err();
         assert_eq!(bump.allocated(), 0);
     }
 
     #[test]
     fn alloc_in_closure_ok() {
-        let bump: Bump<C> = Bump::with_size(SIZE);
+        let bump: Bump<C> = Bump::new();
+        bump.reserve_chunk(SIZE);
 
         _ = bump.alloc_try_with(|| -> TestResult {
             bump.alloc(0u8).into_boxu();
@@ -61,7 +64,8 @@ up_and_down! {
 
     #[test]
     fn alloc_in_closure_err() {
-        let bump: Bump<C> = Bump::with_size(SIZE);
+        let bump: Bump<C> = Bump::new();
+        bump.reserve_chunk(SIZE);
 
         _ = bump.alloc_try_with(|| -> TestResult {
             bump.alloc(0u8).into_boxu();

@@ -93,7 +93,8 @@ type Bump<A> = bump_scope::Bump<'static, DEFAULT_BUMP_CONFIG, A>;
 fn main() {
     let allocator = Limited::new_in(1024, Global);
 
-    let bump = Bump::with_size_in(1024, &allocator);
+    let bump = Bump::new_in(&allocator);
+    bump.reserve_chunk(1024);
 
     // allocate the entire remaining capacity
     let remaining = bump.chunks().remaining();

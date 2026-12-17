@@ -2,78 +2,12 @@ error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_size::Constants::<1>::CONFIG::{constant#0}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::dummy_chunk::DummyChunk::<1>::CONST_CONSTRUCTED::{constant#0}` failed inside this call
   |
- ::: $WORKSPACE/src/chunk_size.rs
+ ::: $WORKSPACE/src/chunk_types/dummy_chunk.rs
   |
-  |         up: config!(upwards),
-  |             ---------------- in this macro invocation
-  |
-note: inside `upwards`
- --> $WORKSPACE/src/config.rs
-  |
-  |                       assert_valid_config(config);
-  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-...
-  | / bit_fields! {
-  | |     mod fields;
-  | |
-  | |     /// Read configuration parameters.
-... |
-  | | }
-  | |_- in this macro invocation
-note: inside `config::assert_valid_config`
- --> $RUST/core/src/panic.rs
-  |
-  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
-  |
- ::: $WORKSPACE/src/config.rs
-  |
-  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
-  |     -------------------------------------------------------------- in this macro invocation
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  |
- ::: $WORKSPACE/src/chunk_size.rs
-  |
-  |         up: config!(upwards),
-  |             ---------------- in this macro invocation
-  |
-  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
-  |
-  |         let size = match Self::CONFIG.calc_layout_size(config!(default_initial_chunk_size)) {
-  |                          ^^^^^^^^^^^^
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
-  |
-  |         Some(Constants::<C>::DEFAULT_LAYOUT)
-  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-note: the above error was encountered while instantiating `fn <bump_scope::chunk_size::ChunkSizeDefault as bump_scope::chunk_size::ChunkLayout>::layout::<1>`
- --> $WORKSPACE/src/chunk_types/allocated_chunk.rs
-  |
-  |         let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
-  |                            ^^^^^^^^^^^^^^^^^^^^^^^^
-
-error[E0080]: evaluation panicked: invalid bump config
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_chunk_with_layout::<!, std::alloc::Global>::{constant#0}` failed inside this call
-  |
- ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
-  |
-  |             if config!(upwards) {
-  |                ---------------- in this macro invocation
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
   |
 note: inside `upwards`
  --> $WORKSPACE/src/config.rs
@@ -105,24 +39,30 @@ note: erroneous constant encountered
   |         const { $crate::config::read::$name(C) }
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
- ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
+ ::: $WORKSPACE/src/chunk_types/dummy_chunk.rs
   |
-  |             if config!(upwards) {
-  |                ---------------- in this macro invocation
+  |         header: NonNull::from_ref(if config!(upwards) {
+  |                                      ---------------- in this macro invocation
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_chunk_with_layout::<!, std::alloc::Global>`
- --> $WORKSPACE/src/chunk_types/allocated_chunk.rs
+note: erroneous constant encountered
+ --> $WORKSPACE/src/chunk_types/chunk.rs
   |
-  |         Self::new_chunk_with_layout(chunk_layout, None, allocator)
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |     pub(crate) const CONST_CONSTRUCTED: Self = Self::from_dummy(DummyChunk::CONST_CONSTRUCTED);
+  |                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
+ --> $WORKSPACE/src/bump.rs
   |
-  |     Constants::<C>::CONFIG.align_size(size)
-  |     ^^^^^^^^^^^^^^^^^^^^^^
+  |             chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
+  |                              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: the above error was encountered while instantiating `fn Bump::<'_, 1>::new_in`
+ --> $WORKSPACE/src/bump.rs
+  |
+  |                     Bump::new_in(A::default())
+  |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
@@ -328,65 +268,11 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
   |         let props = self.bump_props(layout);
   |                     ^^^^^^^^^^^^^^^^^^^^^^^
 
-error[E0080]: evaluation panicked: invalid bump config
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::dummy_chunk::DummyChunk::<1>::CONST_CONSTRUCTED::{constant#0}` failed inside this call
-  |
- ::: $WORKSPACE/src/chunk_types/dummy_chunk.rs
-  |
-  |         header: NonNull::from_ref(if config!(upwards) {
-  |                                      ---------------- in this macro invocation
-  |
-note: inside `upwards`
- --> $WORKSPACE/src/config.rs
-  |
-  |                       assert_valid_config(config);
-  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-...
-  | / bit_fields! {
-  | |     mod fields;
-  | |
-  | |     /// Read configuration parameters.
-... |
-  | | }
-  | |_- in this macro invocation
-note: inside `config::assert_valid_config`
- --> $RUST/core/src/panic.rs
-  |
-  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
-  |
- ::: $WORKSPACE/src/config.rs
-  |
-  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
-  |     -------------------------------------------------------------- in this macro invocation
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  |
- ::: $WORKSPACE/src/chunk_types/dummy_chunk.rs
-  |
-  |         header: NonNull::from_ref(if config!(upwards) {
-  |                                      ---------------- in this macro invocation
-  |
-  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
-
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/chunk.rs
   |
   |         self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<1>::is_const_constructed`
- --> $WORKSPACE/src/chunk_types/chunk.rs
-  |
-  |             if self.is_const_constructed() {
-  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
@@ -664,30 +550,66 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
   |             self.chunk_end()
   |             ^^^^^^^^^^^^^^^^
 
-note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/src/config.rs
   |
-  |         let config = Constants::<C>::CONFIG;
-  |                      ^^^^^^^^^^^^^^^^^^^^^^
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_first::<!, std::alloc::Global, bump_scope::chunk_size::ChunkSizeCapacity>::{constant#0}` failed inside this call
+  |
+ ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
+  |
+  |         let actual = requested.max(config!(min_chunk_size));
+  |                                    ----------------------- in this macro invocation
+  |
+note: inside `min_chunk_size`
+ --> $WORKSPACE/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
 
 note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
+ --> $WORKSPACE/src/config.rs
   |
-  |         let hint = attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0)).max(config!(default_initial_chunk_size));
-  |                             ^^^^^^^^^^^^^^^^^^^^^^
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
+  |
+  |         let actual = requested.max(config!(min_chunk_size));
+  |                                    ----------------------- in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `<bump_scope::chunk_size::ChunkSizeCapacityFirst as bump_scope::chunk_size::ChunkLayout>::layout::<1>::{constant#0}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_size::Constants::<1>::CONFIG::{constant#0}` failed inside this call
   |
  ::: $WORKSPACE/src/chunk_size.rs
   |
-  |         let hint = attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0)).max(config!(default_initial_chunk_size));
-  |                                                                                         ----------------------------------- in this macro invocation
+  |         up: config!(upwards),
+  |             ---------------- in this macro invocation
   |
-note: inside `default_initial_chunk_size`
+note: inside `upwards`
  --> $WORKSPACE/src/config.rs
   |
   |                       assert_valid_config(config);
@@ -719,16 +641,88 @@ note: erroneous constant encountered
   |
  ::: $WORKSPACE/src/chunk_size.rs
   |
-  |         let hint = attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0)).max(config!(default_initial_chunk_size));
-  |                                                                                         ----------------------------------- in this macro invocation
+  |         up: config!(upwards),
+  |             ---------------- in this macro invocation
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn <bump_scope::chunk_size::ChunkSizeCapacityFirst as bump_scope::chunk_size::ChunkLayout>::layout::<1>`
+note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/allocated_chunk.rs
   |
-  |         let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
-  |                            ^^^^^^^^^^^^^^^^^^^^^^^^
+  |         let size = Constants::<C>::CONFIG
+  |                    ^^^^^^^^^^^^^^^^^^^^^^
+
+note: the above error was encountered while instantiating `fn bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_first::<!, std::alloc::Global, bump_scope::chunk_size::ChunkSizeCapacity>`
+ --> $WORKSPACE/src/bump.rs
+  |
+  |                 AllocatedChunk::new_first::<E, A>(size, allocator)
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/chunk_size.rs
+  |
+  |         Some(ChunkSize(attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0))))
+  |                                 ^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_chunk_with_layout::<!, std::alloc::Global>::{constant#0}` failed inside this call
+  |
+ ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
+  |
+  |             if config!(upwards) {
+  |                ---------------- in this macro invocation
+  |
+note: inside `upwards`
+ --> $WORKSPACE/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/src/chunk_types/allocated_chunk.rs
+  |
+  |             if config!(upwards) {
+  |                ---------------- in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: the above error was encountered while instantiating `fn bump_scope::chunk_types::allocated_chunk::AllocatedChunk::<1>::new_chunk_with_layout::<!, std::alloc::Global>`
+ --> $WORKSPACE/src/chunk_types/allocated_chunk.rs
+  |
+  |         Self::new_chunk_with_layout(layout, None, allocator)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/chunk_size.rs
+  |
+  |     Constants::<C>::CONFIG.align_size(size)
+  |     ^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
@@ -935,12 +929,6 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
   |
   |         let props = self.bump_props(layout);
   |                     ^^^^^^^^^^^^^^^^^^^^^^^
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/chunk_size.rs
-  |
-  |         Some(ChunkSize(attempt!(Constants::<C>::CONFIG.calc_size_from_capacity(self.0))))
-  |                                 ^^^^^^^^^^^^^^^^^^^^^^
 
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_size.rs

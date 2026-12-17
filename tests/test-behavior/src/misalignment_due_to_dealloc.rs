@@ -1,5 +1,3 @@
-use std::alloc::Layout;
-
 use crate::common::up_and_down;
 
 up_and_down! {

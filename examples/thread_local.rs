@@ -1,9 +1,12 @@
 #![cfg(feature = "std")]
 
+use std::alloc::Global;
+
 use bump_scope::Bump;
 
 thread_local! {
-    static BUMP: Bump = const { Bump::const_new() };
+    // `new` would only work with nightly features enabled
+    static BUMP: Bump = const { Bump::new_in(Global) };
 }
 
 fn main() {

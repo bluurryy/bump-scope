@@ -67,23 +67,8 @@ up_and_down! {
     // CONSTRUCTORS
 
     #[inline(never)]
-    pub fn bump_const_new() -> Bump<'static, DEFAULT> {
-        Bump::const_new()
-    }
-
-    #[inline(never)]
-    pub fn bump_try_new() -> Result<Bump<'static, DEFAULT>> {
-        Bump::try_new()
-    }
-
-    #[inline(never)]
-    pub fn bump_try_with_size(size: usize) -> Result<Bump<'static, DEFAULT>> {
-        Bump::try_with_size(size)
-    }
-
-    #[inline(never)]
-    pub fn bump_try_capacity(layout: Layout) -> Result<Bump<'static, DEFAULT>> {
-        Bump::try_with_capacity(layout)
+    pub fn bump_new() -> Bump<'static, DEFAULT> {
+        Bump::new()
     }
 
     // ALLOCATOR

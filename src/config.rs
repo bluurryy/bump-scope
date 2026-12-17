@@ -19,6 +19,7 @@
 //! type Bump<'a> = bump_scope::Bump<'a, MY_CONFIG, Global>;
 //!
 //! let bump = Bump::new();
+//! bump.reserve_chunk(0);
 //! assert_eq!(bump.chunks().size(), 4096);
 //! # Ok::<(), !>(())
 //! ```

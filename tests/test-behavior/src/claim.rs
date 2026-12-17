@@ -7,7 +7,7 @@ up_and_down! {
 
     #[test]
     fn claim_const_constructed() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
         assert_eq!(bump.chunks().count(), 0);
         let claimant = bump.begin_scope();
         assert!(bump.is_claimed());
@@ -22,7 +22,7 @@ up_and_down! {
 
     #[test]
     fn scope_by_value_on_claimed() {
-        let bump = Bump::<C>::const_new();
+        let bump = Bump::<C>::new();
 
         {
             let bump = bump.begin_scope();

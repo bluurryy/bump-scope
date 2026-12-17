@@ -20,7 +20,7 @@ use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
     Checkpoint, allocator_impl,
-    chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
+    chunk_size::{ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     chunks::Chunks,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
@@ -29,7 +29,11 @@ use crate::{
     global::Global,
     layout::{CustomLayout, LayoutProps},
     polyfill::hint::unlikely,
-    traits::{BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator, doc, errors_on_alloc},
+    traits::{
+        BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator,
+        doc::{self, doc_new},
+        errors_on_alloc,
+    },
     util::{align_pos, const_assert, const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -50,9 +54,6 @@ use crate::{
 #[cfg(feature = "panic-on-alloc")]
 use crate::error_mode::panic_on_err;
 
-#[cfg(feature = "alloc")]
-use crate::const_default::ConstDefault;
-
 #[cfg(feature = "panic-on-alloc")]
 use crate::traits::panics_on_alloc;
 
@@ -63,11 +64,8 @@ use crate::traits::panics_on_alloc;
 /// - **`A`** — the base allocator, defaults to `Global`
 ///
 /// # Construct a `Bump`...
-/// - without allocating a chunk: <code>[const_new]\([_in][const_new_in])</code>
-/// - with the [`min_chunk_size`]: <code>[new]\([_in][new_in])</code>
-/// - with a size: <code>[with_size]\([_in][with_size_in])</code>
-/// - with a capacity: <code>[with_capacity]\([_in][with_capacity_in])</code>
-/// - with `default`, which acts like `const_new_in(A::default())`
+/// - <code>[new]\([_in][new_in])</code>
+/// - [`default`]
 ///
 /// # Allocate ...
 /// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]
@@ -107,13 +105,7 @@ use crate::traits::panics_on_alloc;
 ///
 /// [new]: Bump::new
 /// [new_in]: Bump::new_in
-/// [default]: Bump::default
-/// [with_size]: Bump::with_size
-/// [with_size_in]: Bump::with_size_in
-/// [with_capacity]: Bump::with_capacity
-/// [with_capacity_in]: Bump::with_capacity_in
-/// [const_new]: Bump::const_new
-/// [const_new_in]: Bump::const_new_in
+/// [`default`]: Bump::default
 /// [`config`]: crate::config
 /// [`begin_scope`]: Bump::begin_scope
 /// [`checkpoint`]: Bump::checkpoint
@@ -162,11 +154,10 @@ unsafe impl<const C: BumpConfig, A> Send for Bump<'static, C, A> where A: Send +
 impl<const C: BumpConfig, A: Allocator + UnwindSafe> UnwindSafe for Bump<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'_, C, A> {}
 
-#[cfg(feature = "panic-on-alloc")]
 impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A> {
-    #[inline(always)]
+    #[inline]
     fn default() -> Self {
-        Self::const_new_in(A::default())
+        Self::new_in(A::default())
     }
 }
 
@@ -177,80 +168,32 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A
 /// <br />
 /// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
-    /// Constructs a new `Bump` without allocating a chunk.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use bump_scope::Bump;
-    ///
-    /// let bump: Bump = Bump::const_new();
-    /// # _ = bump;
-    /// ```
-    #[must_use]
-    #[expect(private_bounds)]
-    #[cfg(feature = "alloc")]
-    pub const fn const_new() -> Self
-    where
-        A: ConstDefault,
-    {
-        Bump::const_new_in(A::CONST_DEFAULT)
-    }
-
-    /// Constructs a new `Bump` without allocating a chunk.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::Global;
-    /// use bump_scope::Bump;
-    ///
-    /// let bump: Bump = Bump::const_new_in(Global);
-    /// # _ = bump;
-    /// ```
-    #[must_use]
-    #[inline(always)]
-    pub const fn const_new_in(allocator: A) -> Self {
-        Self {
-            chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
-            kind: BumpKind::Owner(BumpOwner { allocator }),
-            marker: PhantomData,
+    cfg_select! {
+        feature = "nightly" => {
+            doc_new! {
+                #[must_use]
+                pub const fn new() -> Self
+                where
+                    A: [const] Default,
+                {
+                    Bump::new_in(A::default())
+                }
+            }
+        }
+        _ => {
+            doc_new! {
+                #[must_use]
+                pub fn new() -> Self
+                where
+                    A: Default,
+                {
+                    Bump::new_in(A::default())
+                }
+            }
         }
     }
 
-    /// Constructs a new `Bump` with a default size hint for the first chunk.
-    ///
-    /// This is equivalent to <code>[with_size][]([min_chunk_size], allocator)</code>.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::Bump;
-    ///
-    /// let bump: Bump = Bump::new();
-    /// # _ = bump;
-    /// ```
-    ///
-    /// [with_size]: Bump::with_size
-    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
-    #[must_use]
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn new() -> Self
-    where
-        A: Default,
-    {
-        Bump::new_in(A::default())
-    }
-
-    /// Constructs a new `Bump` with a default size hint for the first chunk.
-    ///
-    /// This is equivalent to <code>[with_size_in][]([min_chunk_size], allocator)</code>.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
+    /// Constructs a new `Bump`.
     ///
     /// # Examples
     /// ```
@@ -261,305 +204,14 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// let bump: Bump = Bump::new_in(Global);
     /// # _ = bump;
     /// ```
-    ///
-    /// [with_size_in]: Bump::with_size_in
-    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
     #[must_use]
     #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn new_in(allocator: A) -> Self {
-        panic_on_err(Self::new_allocated_in(ChunkSizeDefault, allocator))
-    }
-
-    /// Constructs a new `Bump` with a default size hint for the first chunk.
-    ///
-    /// This is equivalent to <code>[try_with_size][]([min_chunk_size], allocator)</code>.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::Bump;
-    ///
-    /// let bump: Bump = Bump::try_new()?;
-    /// # _ = bump;
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    ///
-    /// [try_with_size]: Bump::try_with_size
-    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
-    #[inline(always)]
-    pub fn try_new() -> Result<Self, AllocError>
-    where
-        A: Default,
-    {
-        Bump::try_new_in(A::default())
-    }
-
-    /// Constructs a new `Bump` with a default size hint for the first chunk.
-    ///
-    /// This is equivalent to <code>[try_with_size_in][]([min_chunk_size], allocator)</code>.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::Global;
-    /// use bump_scope::Bump;
-    ///
-    /// let bump: Bump = Bump::try_new_in(Global)?;
-    /// # _ = bump;
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    ///
-    /// [try_with_size_in]: Bump::try_with_size_in
-    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
-    #[inline(always)]
-    pub fn try_new_in(allocator: A) -> Result<Self, AllocError> {
-        Self::new_allocated_in(ChunkSizeDefault, allocator)
-    }
-
-    /// Constructs a new `Bump` with a size for the first chunk.
-    ///
-    /// If you want to ensure a specific capacity, use [`with_capacity`](Self::with_capacity) instead.
-    ///
-    /// The layout size that is finally requested from the base allocator may be larger due to alignment and because
-    /// we currently round it up to either the next power of two or the next multiple of `0x1000`, whichever is smaller.
-    ///
-    /// If the base allocator returns a memory block that is larger than requested, then the chunk will use the extra space.
-    ///
-    /// **Disclaimer:** The way in which the chunk layout is calculated might change.
-    /// Such a change is not considered semver breaking.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::Bump;
-    ///
-    /// // `Bump` with a 1 Mebibyte sized chunk
-    /// let bump_1mib: Bump = Bump::with_size(1024 * 1024);
-    /// # _ = bump_1mib;
-    /// ```
-    #[must_use]
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn with_size(size: usize) -> Self
-    where
-        A: Default,
-    {
-        Bump::with_size_in(size, A::default())
-    }
-
-    /// Constructs a new `Bump` with a size for the first chunk.
-    ///
-    /// If you want to ensure a specific capacity, use [`with_capacity_in`](Self::with_capacity_in) instead.
-    ///
-    /// The layout size that is finally requested from the base allocator may be larger due to alignment and because
-    /// we currently round it up to either the next power of two or the next multiple of `0x1000`, whichever is smaller.
-    ///
-    /// If the base allocator returns a memory block that is larger than requested, then the chunk will use the extra space.
-    ///
-    /// **Disclaimer:** The way in which the chunk layout is calculated might change.
-    /// Such a change is not considered semver breaking.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::Global;
-    /// use bump_scope::Bump;
-    ///
-    /// // `Bump` with a 1 Mebibyte sized chunk
-    /// let bump_1mib: Bump = Bump::with_size_in(1024 * 1024, Global);
-    /// # _ = bump_1mib;
-    /// ```
-    #[must_use]
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn with_size_in(size: usize, allocator: A) -> Self {
-        panic_on_err(Self::new_allocated_in(ChunkSize(size), allocator))
-    }
-
-    /// Constructs a new `Bump` with a size for the first chunk.
-    ///
-    /// If you want to ensure a specific capacity, use [`try_with_capacity`](Self::try_with_capacity) instead.
-    ///
-    /// The layout size that is finally requested from the base allocator may be larger due to alignment and because
-    /// we currently round it up to either the next power of two or the next multiple of `0x1000`, whichever is smaller.
-    ///
-    /// If the base allocator returns a memory block that is larger than requested, then the chunk will use the extra space.
-    ///
-    /// **Disclaimer:** The way in which the chunk layout is calculated might change.
-    /// Such a change is not considered semver breaking.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use bump_scope::Bump;
-    ///
-    /// // `Bump` with a 1 Mebibyte sized chunk
-    /// let bump_1mib: Bump = Bump::try_with_size(1024 * 1024)?;
-    /// # _ = bump_1mib;
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    #[inline(always)]
-    pub fn try_with_size(size: usize) -> Result<Self, AllocError>
-    where
-        A: Default,
-    {
-        Bump::try_with_size_in(size, A::default())
-    }
-
-    /// Constructs a new `Bump` with a size for the first chunk.
-    ///
-    /// If you want to ensure a specific capacity, use [`try_with_capacity_in`](Self::try_with_capacity_in) instead.
-    ///
-    /// The layout size that is finally requested from the base allocator may be larger due to alignment and because
-    /// we currently round it up to either the next power of two or the next multiple of `0x1000`, whichever is smaller.
-    ///
-    /// If the base allocator returns a memory block that is larger than requested, then the chunk will use the extra space.
-    ///
-    /// **Disclaimer:** The way in which the chunk layout is calculated might change.
-    /// Such a change is not considered semver breaking.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::Global;
-    /// use bump_scope::Bump;
-    ///
-    /// // `Bump` with a 1 Mebibyte sized chunk
-    /// let bump_1mib: Bump = Bump::try_with_size_in(1024 * 1024, Global)?;
-    /// # _ = bump_1mib;
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    #[inline(always)]
-    pub fn try_with_size_in(size: usize, allocator: A) -> Result<Self, AllocError> {
-        Self::new_allocated_in(ChunkSize(size), allocator)
-    }
-
-    /// Constructs a new `Bump` with at least enough space for `layout`.
-    ///
-    /// To construct a `Bump` with a size hint use <code>[with_size](Bump::with_size)</code> instead.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use core::alloc::Layout;
-    /// use bump_scope::Bump;
-    ///
-    /// let layout = Layout::array::<u8>(1234).unwrap();
-    /// let bump: Bump = Bump::with_capacity(layout);
-    /// assert!(bump.chunks().capacity() >= layout.size());
-    /// ```
-    #[must_use]
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn with_capacity(layout: Layout) -> Self
-    where
-        A: Default,
-    {
-        Bump::with_capacity_in(layout, A::default())
-    }
-
-    /// Constructs a new `Bump` with at least enough space for `layout`.
-    ///
-    /// To construct a `Bump` with a size hint use <code>[with_size_in](Bump::with_size_in)</code> instead.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Layout, Global};
-    /// use bump_scope::Bump;
-    ///
-    /// let layout = Layout::array::<u8>(1234).unwrap();
-    /// let bump: Bump = Bump::with_capacity_in(layout, Global);
-    /// assert!(bump.chunks().capacity() >= layout.size());
-    /// ```
-    #[must_use]
-    #[inline(always)]
-    #[cfg(feature = "panic-on-alloc")]
-    pub fn with_capacity_in(layout: Layout, allocator: A) -> Self {
-        panic_on_err(Self::new_allocated_in(ChunkSizeCapacity(layout), allocator))
-    }
-
-    /// Constructs a new `Bump` with at least enough space for `layout`.
-    ///
-    /// To construct a `Bump` with a size hint use <code>[try_with_size](Bump::try_with_size)</code> instead.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// use core::alloc::Layout;
-    /// use bump_scope::Bump;
-    ///
-    /// let layout = Layout::array::<u8>(1234).unwrap();
-    /// let bump: Bump = Bump::try_with_capacity(layout)?;
-    /// assert!(bump.chunks().capacity() >= layout.size());
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    #[inline(always)]
-    pub fn try_with_capacity(layout: Layout) -> Result<Self, AllocError>
-    where
-        A: Default,
-    {
-        Bump::try_with_capacity_in(layout, A::default())
-    }
-
-    /// Constructs a new `Bump` with at least enough space for `layout`.
-    ///
-    /// To construct a `Bump` with a size hint use <code>[try_with_size_in](Bump::try_with_size_in)</code> instead.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    ///
-    /// # Examples
-    /// ```
-    /// # extern crate alloc;
-    /// use alloc::alloc::{Layout, Global};
-    /// use bump_scope::Bump;
-    ///
-    /// let layout = Layout::array::<u8>(1234).unwrap();
-    /// let bump: Bump = Bump::try_with_capacity_in(layout, Global)?;
-    /// assert!(bump.chunks().capacity() >= layout.size());
-    /// # Ok::<(), core::alloc::AllocError>(())
-    /// ```
-    #[inline(always)]
-    pub fn try_with_capacity_in(layout: Layout, allocator: A) -> Result<Self, AllocError> {
-        Self::new_allocated_in(ChunkSizeCapacity(layout), allocator)
-    }
-
-    #[inline]
-    fn new_allocated_in<E: ErrorMode>(chunk_layout: impl ChunkLayout, allocator: A) -> Result<Self, E>
-    where
-        A: Allocator,
-    {
-        let allocated = AllocatedChunk::new_first::<E, A>(chunk_layout, &allocator)?;
-
-        Ok(Self {
-            chunk: Cell::new(Chunk::from_allocated(allocated)),
+    pub const fn new_in(allocator: A) -> Self {
+        Self {
+            chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
             kind: BumpKind::Owner(BumpOwner { allocator }),
             marker: PhantomData,
-        })
+        }
     }
 }
 
@@ -1952,7 +1604,10 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
-    /// let mut bump: Bump = Bump::with_size(1024);
+    /// let mut bump: Bump = Bump::new();
+    /// bump.reserve_chunk(1024);
+    /// assert_eq!(bump.chunks().count(), 1);
+    /// assert_eq!(bump.chunks().size(), 1024);
     ///
     /// // won't fit in the first chunk, will be allocated in another chunk
     /// bump.allocate(Layout::new::<[u8; 1400]>())?;
@@ -2041,7 +1696,10 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
-    /// let mut bump: Bump = Bump::with_size(1024);
+    /// let mut bump: Bump = Bump::new();
+    /// bump.reserve_chunk(1024);
+    /// assert_eq!(bump.chunks().count(), 1);
+    /// assert_eq!(bump.chunks().size(), 1024);
     ///
     /// // won't fit in the first chunk, will be allocated in another chunk
     /// bump.allocate(Layout::new::<[u8; 1400]>())?;

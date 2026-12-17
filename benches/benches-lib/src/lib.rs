@@ -83,7 +83,9 @@ mod create_bump_by_library {
 
                 #[inline(always)]
                 fn with_capacity(capacity: usize) -> Self {
-                    Self(::bump_scope::Bump::with_size(capacity))
+                    let bump = ::bump_scope::Bump::new();
+                    bump.reserve(capacity);
+                    Self(bump)
                 }
 
                 #[inline(always)]

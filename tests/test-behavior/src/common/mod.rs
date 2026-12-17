@@ -30,7 +30,7 @@ macro_rules! up_and_down_imports {
         use super::*;
 
         #[allow(unused_imports)]
-        use core::alloc::Allocator;
+        use core::alloc::{Allocator, Layout};
 
         #[allow(unused_imports)]
         use bump_scope::{

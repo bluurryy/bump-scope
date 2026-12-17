@@ -7,6 +7,8 @@ use bump_scope::Bump;
 fn alloc_chunks() {
     let a: Bump = Bump::new();
 
+    assert_eq!(a.chunks().count(), 0);
+    a.reserve_chunk(0);
     assert_eq!(a.chunks().count(), 1);
 
     {
