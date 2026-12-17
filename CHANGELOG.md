@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `default_initial_chunk_size` configuration parameter
 - Implement `TakeOwnedSlice` for `BoxedArrayIntoIter`
 - Add `BumpPool::allocated()`
+- Add `Bump::reserve_layout`
 
 ### Changed
 

@@ -1,4 +1,4 @@
-use core::{cell::Cell, mem::transmute, ptr::NonNull};
+use core::{alloc::Layout, cell::Cell, mem::transmute, ptr::NonNull};
 
 #[cfg(feature = "alloc")]
 use core::ops::Range;
@@ -7,7 +7,7 @@ use crate::{
     bumping::{BumpProps, BumpUp, bump_down, bump_up},
     chunk_types::{AllocatedChunk, DummyChunk},
     config::{BumpConfig, config},
-    layout::LayoutProps,
+    layout::{CustomLayout, LayoutProps},
 };
 
 #[cfg(feature = "alloc")]
@@ -121,6 +121,18 @@ impl<const C: BumpConfig> Chunk<C> {
         miri_promise_symbolic_alignment(ptr.as_ptr().cast(), layout.align());
 
         Some(ptr)
+    }
+
+    /// Checks whether `alloc` would return `Some`, returning `true` in that case.
+    #[inline(always)]
+    pub(crate) fn can_fit(self, layout: Layout) -> bool {
+        let props = self.bump_props(CustomLayout(layout));
+
+        if config!(upwards) {
+            bump_up(props).is_some()
+        } else {
+            bump_down(props).is_some()
+        }
     }
 
     /// Returns the rest of the capacity of the chunk.

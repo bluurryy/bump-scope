@@ -1563,11 +1563,31 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
+    // TODO: add more tests
+    doc::doc_reserve_layout! {
+        panics_on_alloc
+
+        #[inline(always)]
+        #[cfg(feature = "panic-on-alloc")]
+        pub fn reserve_layout(&self, layout: Layout) {
+            panic_on_err(self.generic_reserve_layout::<!>(layout));
+        }
+    }
+
+    doc::doc_reserve_layout! {
+        errors_on_alloc
+
+        #[inline(always)]
+        pub fn try_reserve_layout(&self, layout: Layout) -> Result<(), AllocError> {
+            self.generic_reserve_layout::<AllocError>(layout)
+        }
+    }
+
     #[inline(always)]
     fn generic_reserve<E: ErrorMode>(&self, additional: usize) -> Result<(), E> {
-        let chunk = self.chunk.get();
-
-        match chunk.kind() {
+        // The dummy chunks have a negative capacity, so not even zero bytes would be satisfied.
+        // Hence, we branch on chunk kind right away instead of checking remaining space.
+        match self.chunk.get().kind() {
             ChunkKind::Claimed => Err(E::claimed()),
             ChunkKind::ConstConstructed => {
                 let Ok(layout) = Layout::from_size_align(additional, 1) else {
@@ -1608,6 +1628,40 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 };
 
                 AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn generic_reserve_layout<E: ErrorMode>(&self, layout: Layout) -> Result<(), E> {
+        // The dummy chunks have a negative capacity, so no layout would be satisfied.
+        // Hence, we branch on chunk kind right away instead of checking `chunk.can_fit`.
+        match self.chunk.get().kind() {
+            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::ConstConstructed => {
+                let allocator = self.allocator();
+                let size = ChunkSizeCapacityFirst(layout);
+                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
+                self.chunk.set(Chunk::from_allocated(chunk));
+                Ok(())
+            }
+            ChunkKind::Allocated(mut chunk) => {
+                loop {
+                    if Chunk::from_allocated(chunk).can_fit(layout) {
+                        return Ok(());
+                    }
+
+                    let Some(next_chunk) = chunk.next() else {
+                        break;
+                    };
+
+                    chunk = next_chunk;
+                }
+
+                // We have no space for `layout`, so need to allocate a new chunk.
+                // The chunk is hereby allocated and connected to the chunk list.
+                AllocatedChunk::new_non_first(layout, chunk, self.allocator())?;
+                Ok(())
             }
         }
     }

@@ -146,6 +146,35 @@ macro_rules! doc_reserve {
     };
 }
 
+macro_rules! doc_reserve_layout {
+    ($error_mode:ident $item:item) => {
+        /// Reserves capacity for an object of `layout` to be bump allocated.
+        /// After a successful `reserve_layout`, an allocation with the same layout is guaranteed to succeed.
+        ///
+        #[doc = $error_mode!()]
+        ///
+        /// # Examples
+        /// ```
+        /// # extern crate alloc;
+        /// use core::alloc::{Allocator, Layout};
+        /// use bump_scope::Bump;
+        ///
+        /// # #[expect(dead_code)]
+        /// #[repr(align(4096))]
+        /// struct Big([u8; 4096]);
+        ///
+        /// let bump: Bump = Bump::const_new();
+        ///
+        /// bump.reserve_layout(Layout::new::<Big>());
+        /// assert_eq!(bump.chunks().count(), 1);
+        ///
+        /// bump.allocate(Layout::new::<Big>()).unwrap();
+        /// assert_eq!(bump.chunks().count(), 1);
+        /// ```
+        $item
+    };
+}
+
 macro_rules! doc_checkpoint {
     ($item:item) => {
         /// Creates a checkpoint of the current bump position.
@@ -915,4 +944,5 @@ pub(crate) use doc_greedy_alloc_fmt;
 pub(crate) use doc_greedy_alloc_iter;
 pub(crate) use doc_is_claimed;
 pub(crate) use doc_reserve;
+pub(crate) use doc_reserve_layout;
 pub(crate) use doc_reset_to;
