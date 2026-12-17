@@ -3,7 +3,8 @@ use core::alloc::Allocator;
 use crate::{
     Bump, Checkpoint,
     config::BumpConfig,
-    traits::{BumpAllocatorOrUnmanaged, RawBumpAllocator, doc},
+    doc,
+    traits::{BumpAllocatorOrUnmanaged, RawBumpAllocator},
 };
 
 #[allow(unused_imports)]

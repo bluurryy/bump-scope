@@ -25,15 +25,12 @@ use crate::{
     chunks::Chunks,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
     destructure::destructure,
+    doc::{self, doc_new, errors_on_alloc},
     error_mode::ErrorMode,
     global::Global,
     layout::{CustomLayout, LayoutProps},
     polyfill::hint::unlikely,
-    traits::{
-        BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator,
-        doc::{self, doc_new},
-        errors_on_alloc,
-    },
+    traits::{BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator},
     util::{align_pos, const_assert, const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
 };
 
@@ -55,7 +52,7 @@ use crate::{
 use crate::error_mode::panic_on_err;
 
 #[cfg(feature = "panic-on-alloc")]
-use crate::traits::panics_on_alloc;
+use crate::doc::panics_on_alloc;
 
 /// The bump allocator.
 ///

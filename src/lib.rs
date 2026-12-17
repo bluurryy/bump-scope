@@ -189,6 +189,7 @@ mod chunk_size;
 mod chunk_size_config;
 mod chunk_types;
 mod destructure;
+mod doc;
 mod error_mode;
 mod global;
 mod layout;

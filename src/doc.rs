@@ -992,3 +992,21 @@ pub(crate) use doc_reserve;
 pub(crate) use doc_reserve_chunk;
 pub(crate) use doc_reserve_layout;
 pub(crate) use doc_reset_to;
+
+#[cfg(feature = "panic-on-alloc")]
+macro_rules! panics_on_alloc {
+    () => {
+        " # Panics\n Panics on allocation failure."
+    };
+}
+
+#[cfg(feature = "panic-on-alloc")]
+pub(crate) use panics_on_alloc;
+
+macro_rules! errors_on_alloc {
+    () => {
+        " # Errors\n Errors on allocation failure."
+    };
+}
+
+pub(crate) use errors_on_alloc;
