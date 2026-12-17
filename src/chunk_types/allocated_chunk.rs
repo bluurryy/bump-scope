@@ -10,7 +10,7 @@ use core::ops::Range;
 
 use crate::{
     bumping::MIN_CHUNK_ALIGN,
-    chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, align_allocation_size},
+    chunk_size::{ChunkLayout, ChunkSize, Constants, align_allocation_size},
     config::{BumpConfig, config},
     error_mode::ErrorMode,
     polyfill::non_null,
@@ -214,20 +214,27 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
     }
 
     #[inline(always)]
-    pub(crate) fn new_first<E: ErrorMode, A: Allocator>(chunk_size: impl ChunkLayout, allocator: &A) -> Result<Self, E> {
-        let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
-        Self::new_chunk_with_layout(chunk_layout, None, allocator)
+    pub(crate) fn new_first<E: ErrorMode, A: Allocator>(requested_size: impl ChunkLayout, allocator: &A) -> Result<Self, E> {
+        let requested = requested_size.to_hint::<C>().ok_or_else(E::capacity_overflow)?.0;
+        let actual = requested.max(config!(default_initial_chunk_size));
+        let size = Constants::<C>::CONFIG
+            .calc_layout_size(actual)
+            .ok_or_else(E::capacity_overflow)?
+            .get();
+        let align = AllocatedChunk::<C>::HEADER_LAYOUT.align();
+        let layout = Layout::from_size_align(size, align).ok().ok_or_else(E::capacity_overflow)?;
+        Self::new_chunk_with_layout(layout, None, allocator)
     }
 
     pub(crate) fn new_non_first<E: ErrorMode, A: Allocator>(
-        layout: Layout,
+        chunk_layout: impl ChunkLayout,
         prev: AllocatedChunk<C>,
         allocator: &A,
     ) -> Result<Self, E> {
         // We only add chunks at the end of the list.
         debug_assert!(prev.next().is_none());
 
-        let required_size = ChunkSizeCapacity(layout).to_hint::<C>().ok_or_else(E::capacity_overflow)?;
+        let required_size = chunk_layout.to_hint::<C>().ok_or_else(E::capacity_overflow)?;
 
         let grown_size = match prev.size().get().checked_mul(2) {
             Some(size) => ChunkSize(size),

@@ -20,7 +20,7 @@ use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
     Checkpoint, allocator_impl,
-    chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, ChunkSizeCapacityFirst, ChunkSizeDefault},
+    chunk_size::{ChunkLayout, ChunkSize, ChunkSizeCapacity, ChunkSizeDefault},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     chunks::Chunks,
     config::{BumpConfig, DEFAULT_BUMP_CONFIG, config},
@@ -1544,6 +1544,25 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
+    doc::doc_reserve_chunk! {
+        panics_on_alloc
+
+        #[inline(always)]
+        #[cfg(feature = "panic-on-alloc")]
+        pub fn reserve_chunk(&self, additional: usize) {
+            panic_on_err(self.generic_reserve_chunk::<!>(additional));
+        }
+    }
+
+    doc::doc_reserve_chunk! {
+        errors_on_alloc
+
+        #[inline(always)]
+        pub fn try_reserve_chunk(&self, additional: usize) -> Result<(), AllocError> {
+            self.generic_reserve_chunk::<AllocError>(additional)
+        }
+    }
+
     doc::doc_reserve! {
         panics_on_alloc
 
@@ -1595,7 +1614,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 };
 
                 let allocator = self.allocator();
-                let size = ChunkSizeCapacityFirst(layout);
+                let size = ChunkSizeCapacity(layout);
                 let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
                 self.chunk.set(Chunk::from_allocated(chunk));
                 Ok(())
@@ -1627,7 +1646,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                     return Err(E::capacity_overflow());
                 };
 
-                AllocatedChunk::new_non_first(layout, chunk, self.allocator()).map(drop)
+                AllocatedChunk::new_non_first(ChunkSizeCapacity(layout), chunk, self.allocator()).map(drop)
             }
         }
     }
@@ -1640,7 +1659,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
             ChunkKind::Claimed => Err(E::claimed()),
             ChunkKind::ConstConstructed => {
                 let allocator = self.allocator();
-                let size = ChunkSizeCapacityFirst(layout);
+                let size = ChunkSizeCapacity(layout);
                 let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
                 self.chunk.set(Chunk::from_allocated(chunk));
                 Ok(())
@@ -1660,7 +1679,41 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
                 // We have no space for `layout`, so need to allocate a new chunk.
                 // The chunk is hereby allocated and connected to the chunk list.
-                AllocatedChunk::new_non_first(layout, chunk, self.allocator())?;
+                AllocatedChunk::new_non_first(ChunkSizeCapacity(layout), chunk, self.allocator())?;
+                Ok(())
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn generic_reserve_chunk<E: ErrorMode>(&self, size: usize) -> Result<(), E> {
+        // The dummy chunks have a negative capacity, so no layout would be satisfied.
+        // Hence, we branch on chunk kind right away instead of checking `chunk.can_fit`.
+        match self.chunk.get().kind() {
+            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::ConstConstructed => {
+                let allocator = self.allocator();
+                let size = ChunkSize(size);
+                let chunk = AllocatedChunk::new_first::<E, A>(size, allocator)?;
+                self.chunk.set(Chunk::from_allocated(chunk));
+                Ok(())
+            }
+            ChunkKind::Allocated(mut chunk) => {
+                if chunk.allocated() == 0 && chunk.size().get() >= size {
+                    return Ok(());
+                }
+
+                while let Some(next_chunk) = chunk.next() {
+                    chunk = next_chunk;
+
+                    if chunk.size().get() >= size {
+                        return Ok(());
+                    }
+                }
+
+                // We have no chunk satisfying the `size`, so need to allocate a new chunk.
+                // The chunk is hereby allocated and connected to the chunk list.
+                AllocatedChunk::new_non_first(ChunkSize(size), chunk, self.allocator())?;
                 Ok(())
             }
         }
@@ -1752,7 +1805,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
             ChunkKind::Claimed => Err(E::claimed()),
             ChunkKind::ConstConstructed => {
                 let allocator = self.allocator();
-                let size = ChunkSizeCapacityFirst(*layout);
+                let size = ChunkSizeCapacity(*layout);
                 AllocatedChunk::new_first::<E, A>(size, allocator)
             }
             ChunkKind::Allocated(mut chunk) => {
@@ -1770,7 +1823,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 }
 
                 // there is no chunk that fits, we need a new chunk
-                AllocatedChunk::new_non_first(*layout, chunk, self.allocator())
+                AllocatedChunk::new_non_first(ChunkSizeCapacity(*layout), chunk, self.allocator())
             }
         }?;
 
@@ -1899,16 +1952,16 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
-    /// let mut bump: Bump = Bump::with_size(512);
+    /// let mut bump: Bump = Bump::with_size(1024);
     ///
     /// // won't fit in the first chunk, will be allocated in another chunk
-    /// bump.allocate(Layout::new::<[u8; 600]>())?;
+    /// bump.allocate(Layout::new::<[u8; 1400]>())?;
     ///
     /// let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
     /// assert_eq!(chunks.len(), 2);
     /// assert!(chunks[0].size() < chunks[1].size());
     /// assert_eq!(chunks[0].allocated(), 0);
-    /// assert_eq!(chunks[1].allocated(), 600);
+    /// assert_eq!(chunks[1].allocated(), 1400);
     /// let last_chunk_size = chunks[1].size();
     ///
     /// bump.reset();
@@ -1988,16 +2041,16 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// use core::alloc::{Allocator, Layout};
     /// use bump_scope::Bump;
     ///
-    /// let mut bump: Bump = Bump::with_size(512);
+    /// let mut bump: Bump = Bump::with_size(1024);
     ///
     /// // won't fit in the first chunk, will be allocated in another chunk
-    /// bump.allocate(Layout::new::<[u8; 600]>())?;
+    /// bump.allocate(Layout::new::<[u8; 1400]>())?;
     ///
     /// let chunks = bump.chunks().small_to_big().collect::<Vec<_>>();
     /// assert_eq!(chunks.len(), 2);
     /// assert!(chunks[0].size() < chunks[1].size());
     /// assert_eq!(chunks[0].allocated(), 0);
-    /// assert_eq!(chunks[1].allocated(), 600);
+    /// assert_eq!(chunks[1].allocated(), 1400);
     ///
     /// bump.reset_to_start();
     ///

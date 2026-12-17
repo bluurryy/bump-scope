@@ -28,6 +28,8 @@ pub(crate) mod no_doctest {
     pub(crate) use no_doc_em as doc_mut_begin_scope;
     pub(crate) use no_doc_em as doc_scope_by_value;
     pub(crate) use no_doc_em as doc_reserve;
+    pub(crate) use no_doc_em as doc_reserve_layout;
+    pub(crate) use no_doc_em as doc_reserve_chunk;
     pub(crate) use no_doc_em as doc_alloc;
     pub(crate) use no_doc_em as doc_alloc_clone;
     pub(crate) use no_doc_em as doc_alloc_cstr;
@@ -170,6 +172,30 @@ macro_rules! doc_reserve_layout {
         ///
         /// bump.allocate(Layout::new::<Big>()).unwrap();
         /// assert_eq!(bump.chunks().count(), 1);
+        /// ```
+        $item
+    };
+}
+
+macro_rules! doc_reserve_chunk {
+    ($error_mode:ident $item:item) => {
+        /// Reserves a chunk of at least the given size.
+        ///
+        /// The final chunk layout size may be larger due to rounding upwards and due to a minimum required size.
+        ///
+        #[doc = $error_mode!()]
+        ///
+        /// # Examples
+        /// ```
+        /// use bump_scope::Bump;
+        ///
+        /// let bump: Bump = Bump::const_new();
+        ///
+        /// // `Bump` with a 1 Mebibyte sized chunk
+        /// bump.reserve_chunk(1024 * 1024);
+        ///
+        /// assert_eq!(bump.chunks().count(), 1);
+        /// assert_eq!(bump.chunks().size(), 1024 * 1024);
         /// ```
         $item
     };
@@ -944,5 +970,6 @@ pub(crate) use doc_greedy_alloc_fmt;
 pub(crate) use doc_greedy_alloc_iter;
 pub(crate) use doc_is_claimed;
 pub(crate) use doc_reserve;
+pub(crate) use doc_reserve_chunk;
 pub(crate) use doc_reserve_layout;
 pub(crate) use doc_reset_to;

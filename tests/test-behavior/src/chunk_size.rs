@@ -96,7 +96,7 @@ up_and_down! {
     #[test]
     fn default_size_smaller() {
         let bump = Bump::<C_SIZE_1024>::with_size(0);
-        assert_eq!(bump.chunks().size(), size_of::<[usize;4]>());
+        assert_eq!(bump.chunks().size(), 1024);
     }
 
     #[test]
