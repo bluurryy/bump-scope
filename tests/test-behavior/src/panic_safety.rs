@@ -76,7 +76,7 @@ fn vec_from_elem_in<T: Testable>() {
 }
 
 up_and_down! {
-    const C: BumpConfig = BumpConfigBuilder(DEFAULT_C).default_initial_chunk_size(512).build();
+    const C: BumpConfig = BumpConfigBuilder(DEFAULT_C).min_chunk_size(512).build();
 
     #[test]
     fn test_shrink_unfit_in_another_chunk() {

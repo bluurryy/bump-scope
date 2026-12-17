@@ -64,7 +64,7 @@ use crate::traits::panics_on_alloc;
 ///
 /// # Construct a `Bump`...
 /// - without allocating a chunk: <code>[const_new]\([_in][const_new_in])</code>
-/// - with the [`default_initial_chunk_size`]: <code>[new]\([_in][new_in])</code>
+/// - with the [`min_chunk_size`]: <code>[new]\([_in][new_in])</code>
 /// - with a size: <code>[with_size]\([_in][with_size_in])</code>
 /// - with a capacity: <code>[with_capacity]\([_in][with_capacity_in])</code>
 /// - with `default`, which acts like `const_new_in(A::default())`
@@ -123,7 +123,7 @@ use crate::traits::panics_on_alloc;
 /// [`change_config`]: Bump::change_config
 /// [`ref_change_config`]: Bump::ref_change_config
 /// [`mut_change_config`]: Bump::mut_change_config
-/// [`default_initial_chunk_size`]: crate::config::BumpConfigBuilder::default_initial_chunk_size
+/// [`min_chunk_size`]: crate::config::BumpConfigBuilder::min_chunk_size
 /// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct Bump<'parent, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
@@ -220,7 +220,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     /// Constructs a new `Bump` with a default size hint for the first chunk.
     ///
-    /// This is equivalent to <code>[with_size][]([default_initial_chunk_size], allocator)</code>.
+    /// This is equivalent to <code>[with_size][]([min_chunk_size], allocator)</code>.
     ///
     /// # Errors
     /// Errors if the allocation fails.
@@ -234,7 +234,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// ```
     ///
     /// [with_size]: Bump::with_size
-    /// [default_initial_chunk_size]: crate::config::BumpConfigBuilder::default_initial_chunk_size
+    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
     #[must_use]
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
@@ -247,7 +247,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     /// Constructs a new `Bump` with a default size hint for the first chunk.
     ///
-    /// This is equivalent to <code>[with_size_in][]([default_initial_chunk_size], allocator)</code>.
+    /// This is equivalent to <code>[with_size_in][]([min_chunk_size], allocator)</code>.
     ///
     /// # Errors
     /// Errors if the allocation fails.
@@ -263,7 +263,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// ```
     ///
     /// [with_size_in]: Bump::with_size_in
-    /// [default_initial_chunk_size]: crate::config::BumpConfigBuilder::default_initial_chunk_size
+    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
     #[must_use]
     #[inline(always)]
     #[cfg(feature = "panic-on-alloc")]
@@ -273,7 +273,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     /// Constructs a new `Bump` with a default size hint for the first chunk.
     ///
-    /// This is equivalent to <code>[try_with_size][]([default_initial_chunk_size], allocator)</code>.
+    /// This is equivalent to <code>[try_with_size][]([min_chunk_size], allocator)</code>.
     ///
     /// # Errors
     /// Errors if the allocation fails.
@@ -288,7 +288,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// ```
     ///
     /// [try_with_size]: Bump::try_with_size
-    /// [default_initial_chunk_size]: crate::config::BumpConfigBuilder::default_initial_chunk_size
+    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
     #[inline(always)]
     pub fn try_new() -> Result<Self, AllocError>
     where
@@ -299,7 +299,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     /// Constructs a new `Bump` with a default size hint for the first chunk.
     ///
-    /// This is equivalent to <code>[try_with_size_in][]([default_initial_chunk_size], allocator)</code>.
+    /// This is equivalent to <code>[try_with_size_in][]([min_chunk_size], allocator)</code>.
     ///
     /// # Errors
     /// Errors if the allocation fails.
@@ -316,7 +316,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// ```
     ///
     /// [try_with_size_in]: Bump::try_with_size_in
-    /// [default_initial_chunk_size]: crate::config::BumpConfigBuilder::default_initial_chunk_size
+    /// [min_chunk_size]: crate::config::BumpConfigBuilder::min_chunk_size
     #[inline(always)]
     pub fn try_new_in(allocator: A) -> Result<Self, AllocError> {
         Self::new_allocated_in(ChunkSizeDefault, allocator)

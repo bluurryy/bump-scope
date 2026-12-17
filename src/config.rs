@@ -13,7 +13,7 @@
 //!     .upwards(false)
 //!     .deallocates(false)
 //!     .shrinks(false)
-//!     .default_initial_chunk_size(4096)
+//!     .min_chunk_size(4096)
 //!     .build();
 //!
 //! type Bump<'a> = bump_scope::Bump<'a, MY_CONFIG, Global>;
@@ -366,17 +366,14 @@ bit_fields! {
         decode: |v| v != 0,
     }
 
-    /// Sets the default initial chunk size.
-    ///
-    /// This value will be used when creating a `Bump` with `new` or when a `const_new`-constructed
-    /// allocator allocates its first chunk.
-    default_initial_chunk_size: usize {
+    /// Sets the minimum chunk size.
+    min_chunk_size: usize {
         default: 1024,
         bits: 6,
-        encode: |v| u32_as_u128(v.highest_one().expect("due to validation, default_initial_chunk_size is not zero")),
+        encode: |v| u32_as_u128(v.highest_one().expect("due to validation, min_chunk_size is not zero")),
         decode: |v| u128_as_usize(1 << v),
         validate: |v| {
-            assert!(v.is_power_of_two(), "default_initial_chunk_size must be a power of two");
+            assert!(v.is_power_of_two(), "min_chunk_size must be a power of two");
         },
     }
 }
@@ -388,14 +385,14 @@ fn test_roundtrip() {
     for upwards in [false, true] {
     for deallocates in [false, true] {
     for shrinks in [false, true] {
-    for default_initial_chunk_size in (0..(1 << 6)).map(|i| 1 << i) {
+    for min_chunk_size in (0..(1 << 6)).map(|i| 1 << i) {
 
         let config = BumpConfigBuilder::new()
             .min_align(min_align)
             .upwards(upwards)
             .deallocates(deallocates)
             .shrinks(shrinks)
-            .default_initial_chunk_size(default_initial_chunk_size)
+            .min_chunk_size(min_chunk_size)
             .build();
 
         // std::println!("{config:0128b}");
@@ -405,7 +402,7 @@ fn test_roundtrip() {
         assert_eq!(upwards, read::upwards(config));
         assert_eq!(deallocates, read::deallocates(config));
         assert_eq!(shrinks, read::shrinks(config));
-        assert_eq!(default_initial_chunk_size, read::default_initial_chunk_size(config));
+        assert_eq!(min_chunk_size, read::min_chunk_size(config));
 
     }}}}}
 }

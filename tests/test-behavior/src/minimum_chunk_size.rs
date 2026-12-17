@@ -3,7 +3,7 @@ use crate::common::up_and_down;
 up_and_down! {
     #[test]
     fn test_chunk_size_1() {
-        const MY_C: BumpConfig = BumpConfigBuilder(DEFAULT_C).default_initial_chunk_size(1).build();
+        const MY_C: BumpConfig = BumpConfigBuilder(DEFAULT_C).min_chunk_size(1).build();
         type MyBump = Bump<'static, MY_C>;
 
         assert_eq!(0, MyBump::const_new().chunks().size());
@@ -16,7 +16,7 @@ up_and_down! {
 
     #[test]
     fn test_chunk_size_4096() {
-        const MY_C: BumpConfig = BumpConfigBuilder(DEFAULT_C).default_initial_chunk_size(4096).build();
+        const MY_C: BumpConfig = BumpConfigBuilder(DEFAULT_C).min_chunk_size(4096).build();
         type MyBump = Bump<'static, MY_C>;
 
         assert_eq!(0, MyBump::const_new().chunks().size());

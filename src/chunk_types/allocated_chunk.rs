@@ -216,7 +216,7 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
     #[inline(always)]
     pub(crate) fn new_first<E: ErrorMode, A: Allocator>(requested_size: impl ChunkLayout, allocator: &A) -> Result<Self, E> {
         let requested = requested_size.to_hint::<C>().ok_or_else(E::capacity_overflow)?.0;
-        let actual = requested.max(config!(default_initial_chunk_size));
+        let actual = requested.max(config!(min_chunk_size));
         let size = Constants::<C>::CONFIG
             .calc_layout_size(actual)
             .ok_or_else(E::capacity_overflow)?

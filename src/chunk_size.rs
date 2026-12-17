@@ -30,7 +30,7 @@ pub(crate) struct ChunkSizeDefault;
 
 impl ChunkLayout for ChunkSizeDefault {
     fn to_hint<const C: BumpConfig>(self) -> Option<ChunkSize> {
-        Some(ChunkSize(config!(default_initial_chunk_size)))
+        Some(ChunkSize(config!(min_chunk_size)))
     }
 
     fn layout<const C: BumpConfig>(self) -> Option<Layout> {
@@ -83,7 +83,7 @@ impl<const C: BumpConfig> Constants<C> {
     };
 
     const DEFAULT_LAYOUT: Layout = {
-        let size = match Self::CONFIG.calc_layout_size(config!(default_initial_chunk_size)) {
+        let size = match Self::CONFIG.calc_layout_size(config!(min_chunk_size)) {
             Some(some) => some.get(),
             None => panic!("failed to calculate minimum chunk size"),
         };

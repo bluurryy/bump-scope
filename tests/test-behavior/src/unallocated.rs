@@ -123,7 +123,7 @@ up_and_down! {
     }
 
     #[test]
-    fn default_initial_chunk_size() {
+    fn min_chunk_size() {
         let bump = Bump::<C>::const_new();
         assert_eq!(bump.chunks().count(), 0);
         bump.alloc("a").into_boxu();
@@ -136,7 +136,7 @@ up_and_down! {
 
     #[test]
     fn custom_chunk_size() {
-        const MIN_SIZE_4096: BumpConfig = BumpConfigBuilder(C).default_initial_chunk_size(4096).build();
+        const MIN_SIZE_4096: BumpConfig = BumpConfigBuilder(C).min_chunk_size(4096).build();
         let bump = Bump::<MIN_SIZE_4096>::const_new();
         assert_eq!(bump.chunks().count(), 0);
         bump.alloc("a").into_boxu();
