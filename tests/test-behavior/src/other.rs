@@ -233,15 +233,15 @@ up_and_down! {
             assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
         }
 
-        // begin_scope with_config
-        #[cfg(false)]
+        // begin_scope change_config
         {
             let bump = Bump::<C>::new();
             bump.alloc(0u8).into_boxu();
             assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            bump.begin_scope().with_config::<MIN_ALIGN_8, ()>(|bump| {
+            {
+                let bump = bump.begin_scope().change_config::<MIN_ALIGN_8>();
                 assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            });
+            }
         }
     }
 

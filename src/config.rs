@@ -119,7 +119,7 @@ mod safe_cast {
 
 /// We set the msb to 1 so that you can't accidentally write `Bump<4>` expecting it to perhaps mean minimum alignment.
 ///
-/// Or for instance, when changing an `.aligned::<4>(...)` from v2 to a `with_config` from v3, you may forget
+/// Or for instance, when changing an `.aligned::<4>(...)` from v2 to a `change_config` in v3, you may forget
 /// changing the const generic too. Without this `4` would be valid for `BumpConfig`.
 const fn assert_valid_config(config: BumpConfig) {
     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
