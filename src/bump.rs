@@ -2,7 +2,6 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
     fmt,
-    marker::PhantomData,
     panic::{RefUnwindSafe, UnwindSafe},
     ptr::NonNull,
 };
@@ -19,6 +18,7 @@ use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
     Checkpoint, allocator_impl,
+    bump_kind_scope::BumpKindScope,
     chunk_size::{ChunkSize, ChunkSizeCapacity},
     chunk_types::{AllocatedChunk, Chunk, ChunkKind},
     chunks::Chunks,
@@ -116,29 +116,25 @@ use crate::doc::panics_on_alloc;
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct Bump<'parent, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     pub(crate) chunk: Cell<Chunk<C>>,
-    kind: BumpKind<A>,
-    marker: PhantomData<&'parent u8>,
+    kind: BumpKind<'parent, C, A>,
 }
 
-enum BumpKind<A: Allocator> {
-    Owner(BumpOwner<A>),
-    Scope(BumpScope<A>),
+enum BumpKind<'parent, const C: BumpConfig, A: Allocator> {
+    Owner(A),
+    Scope(BumpKindScope<'parent, C, A>),
 }
 
-struct BumpOwner<A> {
-    allocator: A,
-}
+impl<'parent, const C: BumpConfig, A: Allocator> BumpKind<'parent, C, A> {
+    fn scope(parent: &'parent Bump<'parent, C, A>) -> Self {
+        BumpKind::Scope(BumpKindScope::new(parent))
+    }
 
-/// If we used references, then `Bump<'static, ...>` would force `A`
-/// to have a static lifetime.
-///
-/// We do want to be able to have a static lifetime for the `Owner` variant
-/// though. The `Scope` variant will always borrow from an `Owner` or
-/// another `Scope`.
-struct BumpScope<A> {
-    allocator: NonNull<A>,
-    parent: NonNull<()>,
-    checkpoint: Checkpoint,
+    fn allocator(&self) -> &A {
+        match self {
+            BumpKind::Owner(allocator) => allocator,
+            BumpKind::Scope(scope) => scope.allocator(),
+        }
+    }
 }
 
 /// There is no aliasing.
@@ -205,8 +201,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     pub const fn new_in(allocator: A) -> Self {
         Self {
             chunk: Cell::new(Chunk::CONST_CONSTRUCTED),
-            kind: BumpKind::Owner(BumpOwner { allocator }),
-            marker: PhantomData,
+            kind: BumpKind::Owner(allocator),
         }
     }
 }
@@ -237,12 +232,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     pub fn begin_scope(&self) -> Bump<'_, C, A> {
         let scope = Bump {
             chunk: self.chunk.clone(),
-            kind: BumpKind::Scope(BumpScope {
-                allocator: NonNull::from_ref(self.allocator()),
-                parent: NonNull::from_ref(self).cast(),
-                checkpoint: self.checkpoint(),
-            }),
-            marker: PhantomData,
+            kind: BumpKind::scope(self),
         };
 
         self.chunk.set(Chunk::CLAIMED);
@@ -1156,11 +1146,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         #[inline]
         #[must_use]
         pub fn allocator(&self) -> &A {
-            match self.kind {
-                // SAFETY: a scope is always created with a valid pointer to the allocator of its live parent
-                BumpKind::Scope(ref k) => unsafe { k.allocator.as_ref() },
-                BumpKind::Owner(ref k) => &k.allocator,
-            }
+            self.kind.allocator()
         }
     }
 
@@ -1368,8 +1354,8 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     #[inline(never)]
     unsafe fn drop_slow(&mut self) {
         match self.kind {
-            BumpKind::Scope(BumpScope { parent, checkpoint, .. }) => {
-                if unlikely(checkpoint.chunk.is_claimed::<C>()) {
+            BumpKind::Scope(ref scope) => {
+                if unlikely(scope.checkpoint().chunk.is_claimed::<C>()) {
                     // This scope was created when the parent was claimed.
                     debug_assert!(self.chunk.get().is_claimed());
 
@@ -1379,7 +1365,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
                 // We handled the "claimed" case and our callee, `drop`, handled the
                 // case for an allocated chunk, so only the const constructed chunk case is left.
-                debug_assert!(checkpoint.chunk.is_const_constructed::<C>());
+                debug_assert!(scope.checkpoint().chunk.is_const_constructed::<C>());
 
                 // When our checkpoint is const constructed then we may have
                 // allocated the first chunk as our `chunk`.
@@ -1387,14 +1373,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 // has no connection to it, so instead of using checkpoint,
                 // we write our `chunk` to the parent and reset the
                 // newly allocated chunks to the very start.
-                let parent: &'_ Bump<'_, C, A> = unsafe { parent.cast::<Bump<'_, C, A>>().as_ref() };
-                parent.chunk.set(self.chunk.get());
+                scope.parent().chunk.set(self.chunk.get());
 
                 // SAFETY: The parent hasn't had any chunks allocated ergo it
                 // neither had any active allocations on it.
-                unsafe { parent.reset_to_start_unchecked() };
+                unsafe { scope.parent().reset_to_start_unchecked() };
             }
-            BumpKind::Owner(BumpOwner { ref allocator }) => {
+            BumpKind::Owner(ref allocator) => {
                 let Some(mut chunk) = self.chunk.get().as_allocated() else {
                     return;
                 };
@@ -1524,14 +1509,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
 impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
     fn drop(&mut self) {
-        if let BumpKind::Scope(BumpScope { parent, checkpoint, .. }) = self.kind
-            && !checkpoint.chunk.is_dummy::<C>()
+        if let BumpKind::Scope(ref scope) = self.kind
+            && !scope.checkpoint().chunk.is_dummy::<C>()
         {
-            let parent: &'_ Bump<'_, C, A> = unsafe { parent.cast::<Bump<'_, C, A>>().as_ref() };
-            debug_assert!(parent.is_claimed());
+            debug_assert!(scope.parent().is_claimed());
 
             // SAFETY: we checked above that the checkpoint is not a dummy
-            unsafe { parent.reset_to_non_dummy_checkpoint(checkpoint) };
+            unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
         } else {
             unsafe { self.drop_slow() };
         }
@@ -1635,7 +1619,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// ```
     pub fn reset(&mut self) {
         match self.kind {
-            BumpKind::Owner(BumpOwner { ref allocator }) => {
+            BumpKind::Owner(ref allocator) => {
                 let Some(mut chunk) = self.chunk.get().as_allocated() else {
                     self.chunk.set(Chunk::CONST_CONSTRUCTED);
                     return;
@@ -1658,7 +1642,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 chunk.reset();
                 self.chunk.set(Chunk::from_allocated(chunk));
             }
-            BumpKind::Scope(BumpScope { checkpoint, .. }) => unsafe { (*self).reset_to(checkpoint) },
+            BumpKind::Scope(ref scope) => unsafe { self.reset_to(scope.checkpoint()) },
         }
     }
 
@@ -1752,7 +1736,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
                 self.chunk.set(Chunk::from_allocated(chunk));
             }
-            BumpKind::Scope(BumpScope { checkpoint, .. }) => unsafe { self.reset_to(checkpoint) },
+            BumpKind::Scope(ref scope) => unsafe { self.reset_to(scope.checkpoint()) },
         }
     }
 
@@ -1936,7 +1920,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'static, C, A> {
     pub fn into_raw_parts(self) -> (NonNull<()>, A) {
         destructure!(let Self { chunk, kind } = self);
 
-        let BumpKind::Owner(BumpOwner { allocator }) = kind else {
+        let BumpKind::Owner(allocator) = kind else {
             panic_expected_owner();
         };
 
@@ -1958,8 +1942,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'static, C, A> {
     pub unsafe fn from_raw_parts(ptr: NonNull<()>, allocator: A) -> Self {
         Self {
             chunk: Cell::new(unsafe { Chunk::from_ptr(ptr.cast()) }),
-            kind: BumpKind::Owner(BumpOwner { allocator }),
-            marker: PhantomData,
+            kind: BumpKind::Owner(allocator),
         }
     }
 }
@@ -2003,12 +1986,8 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
 
         let claimant = Bump {
             chunk: self.chunk.clone(),
-            kind: BumpKind::Scope(BumpScope {
-                allocator: NonNull::from_ref(self.allocator()),
-                parent: NonNull::from_ref(self).cast(),
-                checkpoint: Checkpoint::INVALID,
-            }),
-            marker: PhantomData,
+            // TODO: try not making a checkpoint
+            kind: BumpKind::scope(self),
         };
 
         self.chunk.set(Chunk::CLAIMED);
