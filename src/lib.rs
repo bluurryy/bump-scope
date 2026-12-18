@@ -153,12 +153,11 @@
 //!   <code>[BumpAllocatorExt](zerocopy_08::BumpAllocatorExt)::[alloc_zeroed](zerocopy_08::BumpAllocatorExt::alloc_zeroed)([_slice](zerocopy_08::BumpAllocatorExt::alloc_zeroed_slice))</code>
 //!   and <code>[box_zero_init](zerocopy_08::box_zero_init)([_slice](zerocopy_08::box_zero_init_slice))</code>.
 //! - **`nightly`** — Enables nightly features. ***This feature is exempt from semver.***
-//!   - Adds `Take(OwnedSlice)` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
+//!   - Implements `AllocatorNightly` for `Bump`
+//!   - Adds `Bump::alloc_clone`
 //!   - Uses std's `vec::from_elem_in` instead of our polyfill for the `vec!` macro
-//!   - Implements `AllocatorNightly` for our bump allocators
-//!   - Adds `BumpAllocator::alloc_clone`
 //!   - Promises symbolic alignment to miri for bump allocations
-//!   - Reduces the size of `Bump(Scope)` when the base allocator is `AllocatorClone + TriviallyClone`
+//!   - Adds `Take(OwnedSlice)` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
 //! <!-- feature documentation end -->
 //!
 //! # MSRV policy
