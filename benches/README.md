@@ -123,8 +123,8 @@ If the layout is not statically known then the compiler can not do as many optim
 
 | name    | bump-scope (up) | bump-scope (down) | bumpalo    | blink-alloc |
 |---------|-----------------|-------------------|------------|-------------|
-| warm_up | 458 \| 62       | 465 \| 63         | 678 \| 77  | 600 \| 68   |
-| reset   | 33 \| 3         | 32 \| 3           | 23 \| 2    | 26 \| 3     |
+| warm_up | 541 \| 67       | 538 \| 68         | 678 \| 77  | 600 \| 68   |
+| reset   | 28 \| 5         | 27 \| 5           | 23 \| 2    | 26 \| 3     |
 
 <!-- misc table end -->
 
