@@ -26,19 +26,6 @@ pub(crate) trait ChunkLayout: Copy + fmt::Debug {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct ChunkSizeDefault;
-
-impl ChunkLayout for ChunkSizeDefault {
-    fn to_hint<const C: BumpConfig>(self) -> Option<ChunkSize> {
-        Some(ChunkSize(config!(min_chunk_size)))
-    }
-
-    fn layout<const C: BumpConfig>(self) -> Option<Layout> {
-        Some(Constants::<C>::DEFAULT_LAYOUT)
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
 pub(crate) struct ChunkSize(pub(crate) usize);
 
 impl ChunkSize {
@@ -80,17 +67,5 @@ impl<const C: BumpConfig> Constants<C> {
     pub(crate) const CONFIG: ChunkSizeConfig = ChunkSizeConfig {
         up: config!(upwards),
         chunk_header_layout: AllocatedChunk::<C>::HEADER_LAYOUT,
-    };
-
-    const DEFAULT_LAYOUT: Layout = {
-        let size = match Self::CONFIG.calc_layout_size(config!(min_chunk_size)) {
-            Some(some) => some.get(),
-            None => panic!("failed to calculate minimum chunk size"),
-        };
-
-        match Layout::from_size_align(size, AllocatedChunk::<C>::HEADER_LAYOUT.align()) {
-            Ok(ok) => ok,
-            Err(_) => panic!("failed to calculate minimum chunk layout"),
-        }
     };
 }

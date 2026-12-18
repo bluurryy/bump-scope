@@ -30,7 +30,10 @@ macro_rules! up_and_down_imports {
         use super::*;
 
         #[allow(unused_imports)]
-        use core::alloc::{Allocator, Layout};
+        use core::{
+            alloc::{Allocator, Layout},
+            mem::forget,
+        };
 
         #[allow(unused_imports)]
         use bump_scope::{
@@ -41,7 +44,7 @@ macro_rules! up_and_down_imports {
         };
 
         #[allow(unused_imports)]
-        use crate::common::allocate_another_chunk;
+        use crate::common::{allocate_another_chunk, allocate_another_chunk_with_dummy_alloc_size};
     };
 }
 
@@ -104,7 +107,14 @@ fn panic_payload_string(payload: Box<dyn Any + Send>) -> Result<String, Box<dyn 
     Err(payload)
 }
 
-pub(crate) fn allocate_another_chunk<const C: BumpConfig, A: Allocator>(bump: &Bump<C, A>, dummy_size: usize) {
+pub(crate) fn allocate_another_chunk<const C: BumpConfig, A: Allocator>(bump: &Bump<C, A>) {
+    allocate_another_chunk_with_dummy_alloc_size(bump, 1);
+}
+
+pub(crate) fn allocate_another_chunk_with_dummy_alloc_size<const C: BumpConfig, A: Allocator>(
+    bump: &Bump<C, A>,
+    dummy_size: usize,
+) {
     let start_chunks = bump.chunks().count();
 
     // fill the existing chunk if there is one

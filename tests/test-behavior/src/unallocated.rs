@@ -64,12 +64,12 @@ up_and_down! {
         assert_eq!(bump.chunks().count(), 0);
         let c0 = bump.checkpoint();
 
-        allocate_another_chunk(&bump, 1);
-        allocate_another_chunk(&bump, 2);
+        allocate_another_chunk_with_dummy_alloc_size(&bump, 1);
+        allocate_another_chunk_with_dummy_alloc_size(&bump, 2);
         let c2 = bump.checkpoint();
 
-        allocate_another_chunk(&bump, 3);
-        allocate_another_chunk(&bump, 4);
+        allocate_another_chunk_with_dummy_alloc_size(&bump, 3);
+        allocate_another_chunk_with_dummy_alloc_size(&bump, 4);
 
         assert_eq!(bump.chunks().current().unwrap().iter_prev().count(), 3);
         unsafe { bump.reset_to(c2) };

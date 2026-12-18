@@ -19,11 +19,11 @@ up_and_down! {
         }
 
         assert_eq!(0, MyBump::new().chunks().size());
+        assert_eq!(0, MyBump::new().begin_scope().chunks().size());
         assert_eq!(size_of::<[usize; 4]>(), with_size(0).chunks().size());
         assert_eq!(size_of::<[usize; 4]>(), with_size(1).chunks().size());
         assert_eq!(size_of::<[usize; 8]>(), with_capacity(Layout::new::<u8>()).chunks().size());
         assert_eq!(4096, with_size(4096).chunks().size());
-        assert_eq!(size_of::<[usize; 4]>(), MyBump::new().begin_scope().chunks().size());
     }
 
     #[test]
@@ -44,10 +44,10 @@ up_and_down! {
         }
 
         assert_eq!(0, MyBump::new().chunks().size());
+        assert_eq!(0, MyBump::new().begin_scope().chunks().size());
         assert_eq!(4096, with_size(0).chunks().size());
         assert_eq!(4096, with_size(1).chunks().size());
         assert_eq!(4096, with_capacity(std::alloc::Layout::new::<u8>()).chunks().size());
         assert_eq!(4096, with_size(4096).chunks().size());
-        assert_eq!(4096, MyBump::new().begin_scope().chunks().size());
     }
 }

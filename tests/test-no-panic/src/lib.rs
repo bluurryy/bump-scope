@@ -154,8 +154,8 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_begin_scope<'a>(bump: &'a Bump<'_, DEFAULT>) -> Result<Bump<'a, DEFAULT>, AllocError> {
-        bump.try_begin_scope()
+    pub fn bump_begin_scope<'a>(bump: &'a Bump<'_, DEFAULT>) -> Bump<'a, DEFAULT> {
+        bump.begin_scope()
     }
 
     // BUMP ALLOCATOR

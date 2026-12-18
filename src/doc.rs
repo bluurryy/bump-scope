@@ -10,50 +10,10 @@ pub(crate) mod no_doctest {
             $item
         };
     }
-    macro_rules! no_doc_em {
-        ($error_mode:ident $item:item) => {
-            /// DOCUMENTATION INTENTIONALLY MISSING
-            $item
-        };
-    }
 
-    pub(crate) use no_doc as doc_allocated;
-    pub(crate) use no_doc as doc_chunks;
-    pub(crate) use no_doc as doc_is_claimed;
-    pub(crate) use no_doc as doc_allocator;
     pub(crate) use no_doc as doc_checkpoint;
     pub(crate) use no_doc as doc_reset_to;
     pub(crate) use no_doc as doc_claim;
-    pub(crate) use no_doc_em as doc_begin_scope;
-    pub(crate) use no_doc_em as doc_mut_begin_scope;
-    pub(crate) use no_doc_em as doc_scope_by_value;
-    pub(crate) use no_doc_em as doc_reserve;
-    pub(crate) use no_doc_em as doc_reserve_layout;
-    pub(crate) use no_doc_em as doc_reserve_chunk;
-    pub(crate) use no_doc_em as doc_alloc;
-    pub(crate) use no_doc_em as doc_alloc_clone;
-    pub(crate) use no_doc_em as doc_alloc_cstr;
-    pub(crate) use no_doc_em as doc_alloc_cstr_fmt;
-    pub(crate) use no_doc_em as doc_alloc_cstr_from_str;
-    pub(crate) use no_doc_em as doc_alloc_default;
-    pub(crate) use no_doc_em as doc_alloc_fmt;
-    pub(crate) use no_doc_em as doc_alloc_iter;
-    pub(crate) use no_doc_em as doc_alloc_iter_exact;
-    pub(crate) use no_doc_em as doc_alloc_slice_clone;
-    pub(crate) use no_doc_em as doc_alloc_slice_copy;
-    pub(crate) use no_doc_em as doc_alloc_slice_fill;
-    pub(crate) use no_doc_em as doc_alloc_slice_fill_with;
-    pub(crate) use no_doc_em as doc_alloc_slice_move;
-    pub(crate) use no_doc_em as doc_alloc_str;
-    pub(crate) use no_doc_em as doc_alloc_try_with;
-    pub(crate) use no_doc_em as doc_alloc_uninit;
-    pub(crate) use no_doc_em as doc_alloc_uninit_slice;
-    pub(crate) use no_doc_em as doc_alloc_uninit_slice_for;
-    pub(crate) use no_doc_em as doc_alloc_with;
-    pub(crate) use no_doc_em as doc_greedy_alloc_cstr_fmt;
-    pub(crate) use no_doc_em as doc_greedy_alloc_fmt;
-    pub(crate) use no_doc_em as doc_greedy_alloc_iter;
-    pub(crate) use no_doc_em as doc_greedy_alloc_try_with;
 }
 
 #[cfg(not(any(doctest, rust_analyzer)))]
@@ -93,30 +53,6 @@ macro_rules! doc_per_thread_bump_new {
         ///
         /// let bumps: PerThreadBump = PerThreadBump::new();
         /// # _ = bumps;
-        /// ```
-        $item
-    };
-}
-
-macro_rules! doc_begin_scope {
-    ($error_mode:ident $item:item) => {
-        /// Creates a new child scope.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Examples
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let bump: Bump = Bump::new();
-        ///
-        /// {
-        ///     let bump = bump.begin_scope();
-        ///     bump.alloc_str("Hello, world!").into_ref();
-        ///     assert_eq!(bump.allocated(), 13);
-        /// }
-        ///
-        /// assert_eq!(bump.allocated(), 0);
         /// ```
         $item
     };
@@ -999,7 +935,6 @@ pub(crate) use doc_alloc_uninit_slice_for;
 pub(crate) use doc_alloc_with;
 pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
-pub(crate) use doc_begin_scope;
 pub(crate) use doc_checkpoint;
 pub(crate) use doc_chunks;
 pub(crate) use doc_greedy_alloc_cstr_fmt;

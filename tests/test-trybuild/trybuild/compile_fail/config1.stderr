@@ -1271,3 +1271,15 @@ note: erroneous constant encountered
   |
   |         self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
   |                          ^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/bump.rs
+  |
+  |                     self.chunk.set(Chunk::CONST_CONSTRUCTED);
+  |                                    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/bump.rs
+  |
+  |             self.chunk.set(Chunk::CONST_CONSTRUCTED);
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^

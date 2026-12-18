@@ -34,6 +34,7 @@ impl ErasedChunk {
 
     #[inline(always)]
     pub(crate) fn is_dummy<const C: BumpConfig>(self) -> bool {
+        // FIXME(perf): make this a single comparison
         self.is_const_constructed::<C>() | self.is_claimed::<C>()
     }
 

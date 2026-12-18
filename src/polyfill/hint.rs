@@ -2,7 +2,6 @@ use core::hint::cold_path;
 
 /// See [`std::hint::likely`].
 #[inline(always)]
-#[expect(unused)]
 pub(crate) fn likely(condition: bool) -> bool {
     if condition {
         // ...
