@@ -16,6 +16,7 @@ use core::clone::CloneToUninit;
 #[cfg(feature = "alloc")]
 use alloc::{boxed::Box, vec::Vec};
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "nightly")]
 use alloc::alloc::AllocatorNightly;
 
@@ -2040,6 +2041,7 @@ unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, 
     }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg(feature = "nightly")]
 impl<const C: BumpConfig, A: Allocator> AllocatorNightly for Bump<'_, C, A> {}
 
