@@ -60,17 +60,6 @@ up_and_down! {
         assert_eq!(allocated.to_bytes(), b"hello");
         assert_eq!(bump.allocated(), 6);
     }
-
-    #[test]
-    fn test_interior_null_fmt_mut() {
-        let mut bump: Bump<C> = Bump::new();
-        let hello = "hello";
-        let world = "world";
-        let allocated = bump.greedy_alloc_cstr_fmt(assert_multiple(format_args!("{hello}\0{world}"))).into_ref();
-        assert_eq!(allocated, c"hello");
-        assert_eq!(allocated.to_bytes(), b"hello");
-        assert_eq!(bump.allocated(), 6);
-    }
 }
 
 fn assert_multiple(args: fmt::Arguments) -> fmt::Arguments {

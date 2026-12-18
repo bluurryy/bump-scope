@@ -15,8 +15,6 @@ pub use bump_scope;
 pub mod alloc_static_layout;
 pub mod allocator_api;
 pub mod bump_down;
-pub mod bump_prepare_down;
-pub mod bump_prepare_up;
 pub mod bump_up;
 pub mod bump_vec;
 pub mod chunk_size;
@@ -253,32 +251,6 @@ impl<'a> Arbitrary<'a> for FuzzBumpPropsDown {
     }
 }
 
-#[derive(Debug)]
-struct FuzzBumpPropsPrepareUp(BumpProps);
-
-impl<'a> Arbitrary<'a> for FuzzBumpPropsPrepareUp {
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        Ok(Self(u.arbitrary::<FuzzBumpProps>()?.for_prepare().for_up().to()?))
-    }
-
-    fn size_hint(depth: usize) -> (usize, Option<usize>) {
-        FuzzBumpProps::size_hint(depth)
-    }
-}
-
-#[derive(Debug)]
-struct FuzzBumpPropsPrepareDown(BumpProps);
-
-impl<'a> Arbitrary<'a> for FuzzBumpPropsPrepareDown {
-    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
-        Ok(Self(u.arbitrary::<FuzzBumpProps>()?.for_prepare().for_down().to()?))
-    }
-
-    fn size_hint(depth: usize) -> (usize, Option<usize>) {
-        FuzzBumpProps::size_hint(depth)
-    }
-}
-
 #[derive(Arbitrary, Debug, Clone, Copy)]
 pub(crate) struct FuzzBumpProps {
     pub(crate) range: FuzzBumpPropsRange,
@@ -304,10 +276,6 @@ impl FuzzBumpProps {
             self.range.end = down_align(self.range.end, self.min_align as usize);
         }
 
-        self
-    }
-
-    fn for_prepare(self) -> Self {
         self
     }
 }

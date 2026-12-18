@@ -18,8 +18,6 @@ up_and_down! {
         let bump: Bump<C> = Bump::new();
 
         bump.alloc_fmt(format_args!("{Nothing}")).into_boxu();
-        bump.greedy_alloc_fmt(format_args!("{Nothing}")).into_boxu();
-
         assert_eq!(bump.allocated(), 0);
     }
 
@@ -29,16 +27,6 @@ up_and_down! {
         let string = bump.alloc_fmt(format_args!("ext{Nothing}ra")).into_box();
         assert_eq!(&*string, "extra");
         assert_eq!(bump.allocated(), 5);
-        drop(string);
-        assert_eq!(bump.allocated(), 0);
-    }
-
-    #[test]
-    fn nothing_extra_mut() {
-        let bump: Bump<C> = Bump::new();
-        let string = bump.greedy_alloc_fmt(format_args!("ext{Nothing}ra")).into_box();
-        assert_eq!(&*string, "extra");
-        assert_eq!(Box::allocator(&string).allocated(), 5);
         drop(string);
         assert_eq!(bump.allocated(), 0);
     }
@@ -54,27 +42,10 @@ up_and_down! {
     }
 
     #[test]
-    fn three_mut() {
-        let bump: Bump<C> = Bump::new();
-        let string = bump.greedy_alloc_fmt(format_args!("{}", 3.1)).into_box();
-        assert_eq!(&*string, "3.1");
-        assert_eq!(Box::allocator(&string).allocated(), 3);
-        drop(string);
-        assert_eq!(bump.allocated(), 0);
-    }
-
-    #[test]
     #[should_panic = "formatting trait implementation returned an error"]
     fn trait_panic() {
         let bump: Bump<C> = Bump::new();
         bump.alloc_fmt(format_args!("{ErrorsOnFmt}")).into_boxu();
-    }
-
-    #[test]
-    #[should_panic = "formatting trait implementation returned an error"]
-    fn trait_panic_greedy() {
-        let bump: Bump<C> = Bump::new();
-        bump.greedy_alloc_fmt(format_args!("{ErrorsOnFmt}")).into_boxu();
     }
 
 }

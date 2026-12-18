@@ -389,14 +389,6 @@ up_and_down! {
             drop(drop_emit);
             assert_eq!(DROPS.get(), 3);
         }
-
-        {
-            reset();
-            let drop_emit = bump.greedy_alloc_iter([DropEmit, DropEmit, DropEmit]);
-            assert_eq!(DROPS.get(), 0);
-            drop(drop_emit);
-            assert_eq!(DROPS.get(), 3);
-        }
     }
 
     #[test]

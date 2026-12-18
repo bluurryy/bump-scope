@@ -31,20 +31,6 @@ test = false
 [[bin]]
 bench = false
 doc = false
-name = "bump_prepare_down"
-path = "fuzz_targets/bump_prepare_down.rs"
-test = false
-
-[[bin]]
-bench = false
-doc = false
-name = "bump_prepare_up"
-path = "fuzz_targets/bump_prepare_up.rs"
-test = false
-
-[[bin]]
-bench = false
-doc = false
 name = "bump_up"
 path = "fuzz_targets/bump_up.rs"
 test = false

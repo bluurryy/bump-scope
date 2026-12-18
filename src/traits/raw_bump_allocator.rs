@@ -127,28 +127,6 @@ pub(crate) unsafe trait RawBumpAllocator: BumpAllocatorOrUnmanaged + Allocator +
     #[cfg(feature = "alloc")]
     fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E>;
 
-    /// FIXME: proper documentation
-    ///
-    /// The allocation takes up as much of the free space of the chunk as possible.
-    ///
-    /// # Errors
-    /// Errors if the allocation fails.
-    #[cfg(feature = "alloc")]
-    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E>;
-
-    /// Allocate part of the slice returned from a [`raw_prepare_slice`] call.
-    ///
-    /// # Safety
-    /// - `ptr` and `cap` must form the slice that has been returned from [`raw_prepare_slice`]
-    /// - no allocation, grow, shrink or deallocate must have taken place since then
-    /// - no resets must have taken place since then
-    /// - `len` must be less than or equal to `cap`
-    /// - the bump allocator must be *unclaimed* at the time [`raw_prepare_slice`] was called and when calling this function
-    ///
-    /// [`raw_prepare_slice`]: BumpAllocator::raw_prepare_slice
-    #[cfg(feature = "alloc")]
-    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]>;
-
     /// A specialized version of [`shrink`](core::alloc::Allocator::shrink).
     ///
     /// Behaves like the following code except that it returns `None`
@@ -201,18 +179,6 @@ unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &B {
 
     #[inline(always)]
     #[cfg(feature = "alloc")]
-    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        B::raw_prepare_slice::<E, T>(self, len)
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { B::raw_commit_slice(self, ptr, len, cap) }
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
     unsafe fn raw_shrink_slice<T>(&self, ptr: NonNull<T>, old_len: usize, new_len: usize) -> Option<NonNull<T>> {
         unsafe { B::raw_shrink_slice(self, ptr, old_len, new_len) }
     }
@@ -239,18 +205,6 @@ unsafe impl<B: RawBumpAllocator> RawBumpAllocator for &mut B {
     #[cfg(feature = "alloc")]
     fn raw_alloc_slice_for<E: ErrorMode, T>(&self, slice: &[T]) -> Result<NonNull<T>, E> {
         B::raw_alloc_slice_for(self, slice)
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        B::raw_prepare_slice::<E, T>(self, len)
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe { B::raw_commit_slice(self, ptr, len, cap) }
     }
 
     #[inline(always)]

@@ -1,17 +1,11 @@
 use core::{alloc::Layout, cell::Cell, mem::transmute, ptr::NonNull};
 
-#[cfg(feature = "alloc")]
-use core::ops::Range;
-
 use crate::{
     bumping::{BumpProps, BumpUp, bump_down, bump_up},
     chunk_types::{AllocatedChunk, DummyChunk},
     config::{BumpConfig, config},
     layout::{CustomLayout, LayoutProps},
 };
-
-#[cfg(feature = "alloc")]
-use crate::bumping::{bump_prepare_down, bump_prepare_up};
 
 #[repr(C, align(16))]
 struct Header {
@@ -133,43 +127,6 @@ impl<const C: BumpConfig> Chunk<C> {
         } else {
             bump_down(props).is_some()
         }
-    }
-
-    /// Returns the rest of the capacity of the chunk.
-    /// This does not change the position within the chunk.
-    ///
-    /// This is used in [`MutBumpVec`] where we mutably burrow bump access.
-    /// In this case we do not want to update the bump pointer. This way
-    /// neither reallocations (a new chunk) nor dropping needs to move the bump pointer.
-    /// The bump pointer is only updated when we call [`into_slice`].
-    ///
-    /// - `range.start` and `range.end` are aligned.
-    /// - `layout.size` must not be zero
-    /// - `layout.size` must be a multiple of `layout.align`
-    ///
-    /// [`MutBumpVec`]: crate::MutBumpVec
-    /// [`into_slice`]: crate::MutBumpVec::into_slice
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    pub(crate) fn prepare_allocation_range(self, layout: impl LayoutProps) -> Option<Range<NonNull<u8>>> {
-        let props = self.bump_props(layout);
-
-        let range = if config!(upwards) {
-            bump_prepare_up(props)
-        } else {
-            bump_prepare_down(props)
-        }?;
-
-        // SAFETY: allocations never succeed for a dummy chunk
-        let ptrs = unsafe {
-            let chunk = self.as_allocated_unchecked();
-            chunk.content_ptr_from_addr_range(range)
-        };
-
-        miri_promise_symbolic_alignment(ptrs.start.as_ptr().cast(), layout.align());
-        miri_promise_symbolic_alignment(ptrs.end.as_ptr().cast(), layout.align());
-
-        Some(ptrs)
     }
 
     #[inline(always)]

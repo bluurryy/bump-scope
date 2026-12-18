@@ -12,11 +12,6 @@ up_and_down! {
         bump.alloc_iter([[0u32; 0]; 10]).into_boxu();
         bump.alloc_iter([[0u64; 0]; 10]).into_boxu();
 
-        bump.greedy_alloc_iter([[0u8; 0]; 10]).into_boxu();
-        bump.greedy_alloc_iter([[0u16; 0]; 10]).into_boxu();
-        bump.greedy_alloc_iter([[0u32; 0]; 10]).into_boxu();
-        bump.greedy_alloc_iter([[0u64; 0]; 10]).into_boxu();
-
         assert_eq!(bump.allocated(), 0);
     }
 
@@ -29,11 +24,6 @@ up_and_down! {
         bump.alloc_iter(core::iter::empty::<u32>()).into_boxu();
         bump.alloc_iter(core::iter::empty::<u64>()).into_boxu();
 
-        bump.greedy_alloc_iter(core::iter::empty::<u8>()).into_boxu();
-        bump.greedy_alloc_iter(core::iter::empty::<u16>()).into_boxu();
-        bump.greedy_alloc_iter(core::iter::empty::<u32>()).into_boxu();
-        bump.greedy_alloc_iter(core::iter::empty::<u64>()).into_boxu();
-
         assert_eq!(bump.allocated(), 0);
     }
 
@@ -41,13 +31,6 @@ up_and_down! {
     fn three() {
         let bump: Bump<C> = Bump::new();
         bump.alloc_iter(SuppressHints([1, 2, 3].into_iter())).into_boxu();
-        assert_eq!(bump.allocated(), 3 * 4);
-    }
-
-    #[test]
-    fn three_mut() {
-        let bump: Bump<C> = Bump::new();
-        bump.greedy_alloc_iter(SuppressHints([1, 2, 3].into_iter())).into_boxu();
         assert_eq!(bump.allocated(), 3 * 4);
     }
 }

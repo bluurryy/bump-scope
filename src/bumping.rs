@@ -3,7 +3,7 @@
 //! This file intentionally doesn't import anything other than `core`
 //! to make it easy to fuzz and debug.
 
-use core::{alloc::Layout, hint::cold_path, num::NonZeroUsize, ops::Range};
+use core::{alloc::Layout, hint::cold_path};
 
 #[inline(always)]
 pub(crate) fn unlikely(condition: bool) -> bool {
@@ -368,128 +368,6 @@ pub(crate) fn bump_down(props: BumpProps) -> Option<usize> {
     Some(end)
 }
 
-/// Prepares a slice allocation by returning the start and end address for a maximally sized region
-/// where both start and end are aligned to `layout.align()`.
-///
-/// - `end` must be a multiple of [`MIN_CHUNK_ALIGN`]
-#[inline(always)]
-#[allow(dead_code)]
-pub(crate) fn bump_prepare_up(props: BumpProps) -> Option<Range<usize>> {
-    props.debug_assert_valid(true);
-
-    let BumpProps {
-        mut start,
-        end,
-        layout,
-        min_align,
-        align_is_const,
-        size_is_const: _,
-        size_is_multiple_of_align: _,
-    } = props;
-
-    if align_is_const && layout.align() <= min_align {
-        // Alignment is already sufficient.
-    } else {
-        // `start` needs to be aligned.
-        if align_is_const && layout.align() <= MIN_CHUNK_ALIGN {
-            // Aligning an address that is `<= range.end` with an alignment
-            // that is `<= MIN_CHUNK_ALIGN` can't exceed `range.end` and
-            // thus can't overflow.
-            start = up_align_unchecked(start, layout.align());
-        } else {
-            start = if let Some(some) = up_align(start, layout.align()) {
-                some.get()
-            } else {
-                cold_path();
-                return None;
-            };
-
-            if unlikely(start > end) {
-                return None;
-            }
-        }
-    }
-
-    let remaining = end.wrapping_sub(start) as isize;
-
-    if unlikely(layout.size() as isize > remaining) {
-        return None;
-    }
-
-    // Layout fits, we just trim off the excess to make end aligned.
-    //
-    // Note that `end` does *not* need to be aligned to `min_align` because the `prepare` operation doesn't
-    // move the bump pointer which is the thing that does need to be aligned.
-    //
-    // Aligning to `min_align` will happen once `use_prepared_slice_allocation` is called.
-    let end = down_align(end, layout.align());
-
-    debug_assert_aligned!(start, layout.align());
-    debug_assert_aligned!(end, layout.align());
-    debug_assert_ne!(start, 0);
-    debug_assert_ne!(end, 0);
-
-    Some(start..end)
-}
-
-/// Prepares a slice allocation by returning the start and end address for a maximally sized region
-/// where both start and end are aligned to `layout.align()`.
-#[inline(always)]
-#[allow(dead_code)]
-pub(crate) fn bump_prepare_down(props: BumpProps) -> Option<Range<usize>> {
-    props.debug_assert_valid(false);
-
-    let BumpProps {
-        start,
-        mut end,
-        layout,
-        min_align,
-        align_is_const,
-        size_is_const: _,
-        size_is_multiple_of_align: _,
-    } = props;
-
-    if align_is_const && layout.align() <= min_align {
-        // Alignment is already sufficient.
-    } else {
-        end = down_align(end, layout.align());
-
-        if align_is_const && layout.align() <= MIN_CHUNK_ALIGN {
-            // End is valid.
-        } else {
-            // End could be less than start at this point.
-            if unlikely(end < start) {
-                return None;
-            }
-        }
-    }
-
-    // REGULAR_CHUNK: `start` and `end` must be part of the same allocated object.
-    // Allocated objects can't have a size greater than `isize::MAX`, so this doesn't overflow.
-    //
-    // DUMMY_CHUNK: `end - start` will always return `-16`
-    let remaining = end.wrapping_sub(start) as isize;
-
-    if unlikely(layout.size() as isize > remaining) {
-        return None;
-    }
-
-    // Layout fits, we just trim off the excess to make start aligned.
-    //
-    // Note that `start` doesn't need to be aligned to `min_align` because the `prepare` operation doesn't
-    // move the bump pointer which is the thing that needs to be aligned.
-    //
-    // Aligning to `min_align` will happen once `use_prepared_slice_allocation` is called.
-    let start = up_align_unchecked(start, layout.align());
-
-    debug_assert_aligned!(start, layout.align());
-    debug_assert_aligned!(end, layout.align());
-    debug_assert_ne!(start, 0);
-    debug_assert_ne!(end, 0);
-
-    Some(start..end)
-}
-
 #[inline(always)]
 const fn down_align(addr: usize, align: usize) -> usize {
     debug_assert!(align.is_power_of_two());
@@ -503,14 +381,4 @@ const fn up_align_unchecked(addr: usize, align: usize) -> usize {
     debug_assert!(align.is_power_of_two());
     let mask = align - 1;
     (addr + mask) & !mask
-}
-
-#[inline(always)]
-const fn up_align(addr: usize, align: usize) -> Option<NonZeroUsize> {
-    debug_assert!(align.is_power_of_two());
-    let mask = align - 1;
-    let Some(addr_plus_mask) = addr.checked_add(mask) else {
-        return None;
-    };
-    NonZeroUsize::new(addr_plus_mask & !mask)
 }

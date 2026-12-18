@@ -809,110 +809,6 @@ macro_rules! doc_alloc_try_with {
     };
 }
 
-macro_rules! doc_greedy_alloc_iter {
-    ($error_mode:ident $item:item) => {
-        /// Allocate elements of an iterator into a slice.
-        ///
-        /// This function is designed as a performance improvement over [`alloc_iter`].
-        /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
-        /// for the temporary vector used for the allocation. As a result, that vector rarely needs to grow.
-        ///
-        /// However during this call the bump allocator is *claimed*, meaning no other
-        /// allocations will succeed.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Examples
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// let slice = bump.greedy_alloc_iter([1, 2, 3]).into_ref();
-        /// assert_eq!(slice, [1, 2, 3]);
-        /// ```
-        ///
-        /// [`alloc_iter`]: Bump::alloc_iter
-        $item
-    };
-}
-
-macro_rules! doc_greedy_alloc_fmt {
-    ($error_mode:ident $item:item) => {
-        /// Allocate a `str` from format arguments.
-        ///
-        /// This function is designed as a performance improvement over [`alloc_fmt`].
-        /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
-        /// for the temporary string buffer used for the allocation. As a result, that buffer rarely needs to grow.
-        ///
-        /// However during this call the bump allocator is *claimed*, meaning no other
-        /// allocations will succeed.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Panics
-        /// This technically panics if the `fmt()` implementation returned an Error,
-        /// but since [`fmt()` implementors should only error when writing to the stream fails](core::fmt::Error),
-        /// that should be equivalent to an allocation failure.
-        ///
-        /// # Examples
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// let one = 1;
-        /// let two = 2;
-        /// let string = bump.greedy_alloc_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
-        ///
-        /// assert_eq!(string, "1 + 2 = 3");
-        /// ```
-        ///
-        /// [`alloc_fmt`]: Bump::alloc_fmt
-        $item
-    };
-}
-
-macro_rules! doc_greedy_alloc_cstr_fmt {
-    ($error_mode:ident $item:item) => {
-        /// Allocate a `CStr` from format arguments.
-        ///
-        /// If the string contains a `'\0'` then the `CStr` will stop at the first `'\0'`.
-        ///
-        /// This function is designed as a performance improvement over [`alloc_cstr_fmt`].
-        /// By taking `self` as `&mut`, it can use the entire remaining chunk space as the capacity
-        /// for the temporary string buffer used for the allocation. As a result, that buffer rarely needs to grow.
-        ///
-        /// However during this call the bump allocator is *claimed*, meaning no other
-        /// allocations will succeed.
-        ///
-        #[doc = $error_mode!()]
-        ///
-        /// # Panics
-        /// This technically panics if the `fmt()` implementation returned an Error,
-        /// but since [`fmt()` implementors should only error when writing to the stream fails](core::fmt::Error),
-        /// that should be equivalent to an allocation failure.
-        ///
-        /// # Examples
-        /// ```
-        /// use bump_scope::Bump;
-        ///
-        /// let mut bump: Bump = Bump::new();
-        ///
-        /// let one = 1;
-        /// let two = 2;
-        /// let string = bump.greedy_alloc_cstr_fmt(format_args!("{one} + {two} = {}", one + two)).into_ref();
-        /// assert_eq!(string, c"1 + 2 = 3");
-        ///
-        /// let one = bump.greedy_alloc_cstr_fmt(format_args!("{one}\0{two}")).into_ref();
-        /// assert_eq!(one, c"1");
-        /// ```
-        ///
-        /// [`alloc_cstr_fmt`]: Bump::alloc_cstr_fmt
-        $item
-    };
-}
-
 pub(crate) use doc_alloc;
 pub(crate) use doc_alloc_clone;
 pub(crate) use doc_alloc_cstr;
@@ -937,9 +833,6 @@ pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
 pub(crate) use doc_checkpoint;
 pub(crate) use doc_chunks;
-pub(crate) use doc_greedy_alloc_cstr_fmt;
-pub(crate) use doc_greedy_alloc_fmt;
-pub(crate) use doc_greedy_alloc_iter;
 pub(crate) use doc_is_claimed;
 pub(crate) use doc_new;
 pub(crate) use doc_reserve;

@@ -275,23 +275,6 @@ up_and_down! {
         bump.try_reserve(additional)
     }
 
-    // MUT BUMP ALLOCATOR
-
-    #[inline(never)]
-    pub fn bump_greedy_try_alloc_iter<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>, iter: &mut dyn Iterator<Item = u32>) -> Result<BumpAllocation<[u32], &'a Bump<'p, DEFAULT>>, AllocError> {
-        bump.try_greedy_alloc_iter(iter)
-    }
-
-    #[inline(never)]
-    pub fn bump_greedy_try_alloc_fmt<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>, args: fmt::Arguments) -> Result<BumpAllocation<str, &'a Bump<'p, DEFAULT>>, AllocError> {
-        bump.try_greedy_alloc_fmt(args)
-    }
-
-    #[inline(never)]
-    pub fn bump_greedy_try_alloc_cstr_fmt<'a>(bump: &'a mut Bump<DEFAULT>, args: fmt::Arguments) -> Result<&'a CStr, AllocError> {
-        Ok(bump.try_greedy_alloc_cstr_fmt(args)?.into_ref())
-    }
-
     // ZEROCOPY
 
     #[inline(never)]

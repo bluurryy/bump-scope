@@ -5,9 +5,6 @@ use core::{
     ptr::NonNull,
 };
 
-#[cfg(feature = "alloc")]
-use core::ops::Range;
-
 use crate::{
     bumping::MIN_CHUNK_ALIGN,
     chunk_size::{ChunkLayout, ChunkSize, Constants, align_allocation_size},
@@ -77,17 +74,6 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
     }
 
     #[inline(always)]
-    #[cfg(feature = "alloc")]
-    pub(crate) unsafe fn content_ptr_from_addr_range(self, range: Range<usize>) -> Range<NonNull<u8>> {
-        unsafe {
-            debug_assert!(range.start <= range.end);
-            let start = self.content_ptr_from_addr(range.start);
-            let end = self.content_ptr_from_addr(range.end);
-            start..end
-        }
-    }
-
-    #[inline(always)]
     pub(crate) unsafe fn set_pos_addr(self, addr: usize) {
         unsafe { self.set_pos(self.content_ptr_from_addr(addr)) }
     }
@@ -99,23 +85,6 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
             let addr = align_pos(config!(upwards), config!(min_align), pos);
             self.set_pos_addr(addr);
         }
-    }
-
-    /// A version of [`set_pos_addr_and_align`](Self::set_pos_addr_and_align) that only aligns the pointer
-    /// if it the `pos_align` is smaller than the `MIN_ALIGN`.
-    ///
-    /// This should only be called when the `pos_align` is statically known so
-    /// the branch gets optimized out.
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    pub(crate) unsafe fn set_pos_addr_and_align_from(self, mut pos: usize, pos_align: usize) {
-        debug_assert_eq!(pos % pos_align, 0);
-
-        if pos_align < config!(min_align) {
-            pos = align_pos(config!(upwards), config!(min_align), pos);
-        }
-
-        unsafe { self.set_pos_addr(pos) };
     }
 
     #[inline(always)]

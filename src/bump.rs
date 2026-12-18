@@ -7,14 +7,14 @@ use core::{
 };
 
 #[cfg(feature = "alloc")]
-use core::{ffi::CStr, mem::ManuallyDrop, mem::MaybeUninit, num::NonZeroUsize, ops::Range, ptr};
+use core::{ffi::CStr, mem::MaybeUninit, num::NonZeroUsize, ptr};
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "nightly")]
 use core::clone::CloneToUninit;
 
 #[cfg(feature = "alloc")]
-use alloc::{boxed::Box, vec::Vec};
+use alloc::boxed::Box;
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "nightly")]
@@ -41,7 +41,7 @@ use crate::{
 use crate::{
     BumpAllocation,
     bump_allocation::IntoRef,
-    containers::{BumpString, BumpVec, MutBumpString, MutBumpVec},
+    containers::{BumpString, BumpVec},
     extra::{
         OwnedSlice, TakeOwnedSlice, box_from_utf8_unchecked, box_init, box_uninit_zst_slice_in, boxed_slice_init_clone,
         boxed_slice_init_fill, boxed_slice_init_fill_with, imp_vec_into_boxed_slice_without_shrink,
@@ -69,10 +69,10 @@ use crate::doc::panics_on_alloc;
 ///
 /// # Allocate ...
 /// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]
-/// - strings: [`alloc_str`], <code>([greedy_](crate::Bump::greedy_alloc_fmt))[alloc_fmt](Bump::alloc_fmt)</code>
-/// - c strings: [`alloc_cstr`], [`alloc_cstr_from_str`], <code>([greedy_](crate::Bump::greedy_alloc_cstr_fmt))[alloc_cstr_fmt](Bump::alloc_cstr_fmt)</code>
+/// - strings: [`alloc_str`], [`alloc_fmt`]
+/// - c strings: [`alloc_cstr`], [`alloc_cstr_from_str`], [`alloc_cstr_fmt`]
 /// - slices: <code>alloc_slice_{[copy](Bump::alloc_slice_copy), [clone](Bump::alloc_slice_clone), [move](Bump::alloc_slice_move), [fill](Bump::alloc_slice_fill), [fill_with](Bump::alloc_slice_fill_with)}</code>, [`alloc_zeroed_slice`]
-/// - slices from an iterator: [`alloc_iter`], [`alloc_iter_exact`], [`greedy_alloc_iter`]
+/// - slices from an iterator: [`alloc_iter`], [`alloc_iter_exact`]
 /// - uninitialized values: [`alloc_uninit`], [`alloc_uninit_slice`], [`alloc_uninit_slice_for`]
 ///   which can then be initialized by the `init*` methods of [`extra`](crate::extra).
 /// - results: [`alloc_try_with`]
@@ -83,12 +83,13 @@ use crate::doc::panics_on_alloc;
 /// [`alloc_default`]: Bump::alloc_default
 /// [`alloc_zeroed`]: crate::zerocopy_08::BumpAllocatorExt::alloc_zeroed
 /// [`alloc_str`]: Bump::alloc_str
+/// [`alloc_fmt`]: Bump::alloc_fmt
 /// [`alloc_cstr`]: Bump::alloc_cstr
+/// [`alloc_cstr_fmt`]: Bump::alloc_cstr_fmt
 /// [`alloc_cstr_from_str`]: Bump::alloc_cstr_from_str
 /// [`alloc_zeroed_slice`]: crate::zerocopy_08::BumpAllocatorExt::alloc_zeroed_slice
 /// [`alloc_iter`]: Bump::alloc_iter
 /// [`alloc_iter_exact`]: Bump::alloc_iter_exact
-/// [`greedy_alloc_iter`]: crate::Bump::greedy_alloc_iter
 /// [`alloc_uninit`]: Bump::alloc_uninit
 /// [`alloc_uninit_slice`]: Bump::alloc_uninit_slice
 /// [`alloc_uninit_slice_for`]: Bump::alloc_uninit_slice_for
@@ -606,29 +607,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
-    doc::doc_greedy_alloc_fmt! {
-        panics_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        pub fn greedy_alloc_fmt(&self, args: fmt::Arguments) -> BumpAllocation<str, &Self> {
-            let boxed = panic_on_err(self.greedy_alloc_box_fmt(args));
-            BumpAllocation(boxed)
-        }
-    }
-
-    doc::doc_greedy_alloc_fmt! {
-        errors_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        pub fn try_greedy_alloc_fmt(&self, args: fmt::Arguments) -> Result<BumpAllocation<str, &Self>, AllocError> {
-            let boxed = self.greedy_alloc_box_fmt(args)?;
-            Ok(BumpAllocation(boxed))
-        }
-    }
-
     doc::doc_alloc_cstr! {
         panics_on_alloc
 
@@ -692,27 +670,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
-    doc::doc_greedy_alloc_cstr_fmt! {
-        panics_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        pub fn greedy_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> IntoRef<CStr, &Self> {
-            panic_on_err(self.greedy_alloc_box_cstr_fmt(args))
-        }
-    }
-
-    doc::doc_greedy_alloc_cstr_fmt! {
-        errors_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        pub fn try_greedy_alloc_cstr_fmt(&mut self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, AllocError> {
-            self.greedy_alloc_box_cstr_fmt(args)
-        }
-    }
-
     doc::doc_alloc_iter! {
         panics_on_alloc
 
@@ -761,29 +718,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
             I: ExactSizeIterator<Item = T>,
         {
             let boxed = self.alloc_box_iter_exact(iter)?;
-            Ok(BumpAllocation(boxed))
-        }
-    }
-
-    doc::doc_greedy_alloc_iter! {
-        panics_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        #[cfg(feature = "panic-on-alloc")]
-        pub fn greedy_alloc_iter<T>(&self, iter: impl IntoIterator<Item = T>) -> BumpAllocation<[T], &Self> {
-            let boxed = panic_on_err(self.greedy_alloc_box_iter(iter));
-            BumpAllocation(boxed)
-        }
-    }
-
-    doc::doc_greedy_alloc_iter! {
-        errors_on_alloc
-
-        #[inline(always)]
-        #[cfg(feature = "alloc")]
-        pub fn try_greedy_alloc_iter<T>(&self, iter: impl IntoIterator<Item = T>) -> Result<BumpAllocation<[T], &Self>, AllocError> {
-            let boxed = self.greedy_alloc_box_iter(iter)?;
             Ok(BumpAllocation(boxed))
         }
     }
@@ -1032,49 +966,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         vec.extend(iter.into_iter().take(len));
         let init = imp_vec_into_boxed_slice_without_shrink(vec);
         Ok(init)
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn greedy_alloc_box_iter<E: ErrorMode, T>(&self, iter: impl IntoIterator<Item = T>) -> Result<Box<[T], &Self>, E> {
-        if T::IS_ZST {
-            let mut vec = Vec::new_in(self);
-            // This won't allocate, so it's fine to use this in the fallible api too.
-            vec.extend(iter);
-            return Ok(vec.into_boxed_slice());
-        }
-
-        let iter = iter.into_iter();
-        let capacity = iter.size_hint().0;
-        let mut vec = MutBumpVec::new(capacity, self.claim())?;
-        vec.extend::<E>(iter)?;
-        Ok(vec.into_boxed_slice())
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn greedy_alloc_box_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<Box<str, &Self>, E> {
-        if let Some(string) = args.as_str() {
-            return (*self).alloc_box_str(string);
-        }
-
-        let vec = MutBumpVec::new(0, self.claim())?;
-        let mut string = MutBumpString::from_vec(vec);
-        string.write_fmt(args)?;
-        Ok(string.into_str())
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn greedy_alloc_box_cstr_fmt<E: ErrorMode>(&self, args: fmt::Arguments) -> Result<IntoRef<CStr, &Self>, E> {
-        if let Some(string) = args.as_str() {
-            return self.alloc_box_cstr_from_str(string);
-        }
-
-        let vec = MutBumpVec::new(0, self.claim())?;
-        let mut string = MutBumpString::from_vec(vec);
-        string.write_fmt(args)?;
-        string.into_cstr()
     }
 
     #[inline(always)]
@@ -1409,25 +1300,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
 /// Private alloc methods
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
-    /// Returns a pointer range.
-    /// The start and end pointers are aligned.
-    /// But `end - start` is *not* a multiple of `size_of::<T>()`.
-    /// So `end.offset_from_unsigned(start)` may not be used!
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn prepare_allocation_range<B: ErrorMode, T>(&self, cap: usize) -> Result<Range<NonNull<T>>, B> {
-        let Ok(layout) = ArrayLayout::array::<T>(cap) else {
-            return Err(B::capacity_overflow());
-        };
-
-        let range = match self.chunk.get().prepare_allocation_range(layout) {
-            Some(ptr) => ptr,
-            None => self.prepare_allocation_range_in_another_chunk(layout)?,
-        };
-
-        Ok(range.start.cast::<T>()..range.end.cast::<T>())
-    }
-
     #[cold]
     #[inline(never)]
     pub(crate) fn alloc_in_another_chunk<E: ErrorMode>(&self, layout: Layout) -> Result<NonNull<u8>, E> {
@@ -1450,13 +1322,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         };
 
         self.alloc_in_another_chunk(layout)
-    }
-
-    #[cold]
-    #[inline(never)]
-    #[cfg(feature = "alloc")]
-    fn prepare_allocation_range_in_another_chunk<E: ErrorMode>(&self, layout: ArrayLayout) -> Result<Range<NonNull<u8>>, E> {
-        unsafe { self.in_another_chunk(layout, Chunk::prepare_allocation_range) }
     }
 
     /// # Safety
@@ -1952,105 +1817,8 @@ impl<const C: BumpConfig, A: Allocator> Bump<'static, C, A> {
 }
 
 #[cfg(feature = "alloc")]
-pub(crate) struct BumpClaimGuard<'bump, 'parent, const C: BumpConfig, A: Allocator> {
-    /// A claimant isn't actually a scope, so we don't want a reset when it drops,
-    /// we currently model a claimant this way, with an invalid checkpoint, so we
-    /// don't have to add another `BumpKind`. The advantage here is also that
-    /// The compiler knows statically that drop is a noop for the claimant.
-    claimant: ManuallyDrop<Bump<'bump, C, A>>,
-    original: &'bump Bump<'parent, C, A>,
-}
-
-#[cfg(feature = "alloc")]
-impl<'bump, 'parent, const C: BumpConfig, A: Allocator> BumpClaimGuard<'bump, 'parent, C, A> {
-    pub(crate) fn claimant(&self) -> &Bump<'bump, C, A> {
-        &self.claimant
-    }
-
-    pub(crate) fn unclaim(self) -> &'bump Bump<'parent, C, A> {
-        // drop will do the actual unclaiming
-        self.original
-    }
-}
-
-#[cfg(feature = "alloc")]
-impl<const C: BumpConfig, A: Allocator> Drop for BumpClaimGuard<'_, '_, C, A> {
-    #[inline(always)]
-    fn drop(&mut self) {
-        self.original.chunk.set(self.claimant.chunk.get());
-    }
-}
-
-#[cfg(feature = "alloc")]
-impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
-    fn claim(&self) -> BumpClaimGuard<'_, 'parent, C, A> {
-        if self.is_claimed() {
-            already_claimed();
-        }
-
-        let claimant = Bump {
-            chunk: self.chunk.clone(),
-            // TODO: try not making a checkpoint
-            kind: BumpKind::scope(self),
-        };
-
-        self.chunk.set(Chunk::CLAIMED);
-
-        BumpClaimGuard {
-            claimant: ManuallyDrop::new(claimant),
-            original: self,
-        }
-    }
-}
-
-#[cfg(feature = "alloc")]
-unsafe impl<const C: BumpConfig, A: Allocator> Allocator for BumpClaimGuard<'_, '_, C, A> {
-    #[inline(always)]
-    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.claimant.allocate(layout)
-    }
-
-    #[inline(always)]
-    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-        unsafe { self.claimant.deallocate(ptr, layout) };
-    }
-
-    #[inline(always)]
-    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        self.claimant.allocate_zeroed(layout)
-    }
-
-    #[inline(always)]
-    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.claimant.grow(ptr, old_layout, new_layout) }
-    }
-
-    #[inline(always)]
-    unsafe fn grow_zeroed(
-        &self,
-        ptr: NonNull<u8>,
-        old_layout: Layout,
-        new_layout: Layout,
-    ) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.claimant.grow_zeroed(ptr, old_layout, new_layout) }
-    }
-
-    #[inline(always)]
-    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        unsafe { self.claimant.shrink(ptr, old_layout, new_layout) }
-    }
-}
-
-#[cfg(feature = "alloc")]
 #[cfg(feature = "nightly")]
 impl<const C: BumpConfig, A: Allocator> AllocatorNightly for Bump<'_, C, A> {}
-
-#[cold]
-#[cfg(feature = "alloc")]
-#[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-fn already_claimed() {
-    panic!("bump allocator is already claimed");
-}
 
 #[cold]
 #[inline(never)]
@@ -2153,44 +1921,6 @@ unsafe impl<const C: BumpConfig, A: Allocator> RawBumpAllocator for Bump<'_, C, 
                 Ok(ptr) => Ok(ptr.cast()),
                 Err(err) => Err(err),
             },
-        }
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    fn raw_prepare_slice<E: ErrorMode, T>(&self, len: usize) -> Result<NonNull<[T]>, E> {
-        let range = self.prepare_allocation_range::<E, T>(len)?;
-
-        // NB: We can't use `offset_from_unsigned`, because the size is not a multiple of `T`'s.
-        let cap = unsafe { range.end.byte_offset_from_unsigned(range.start) } / T::SIZE;
-
-        let ptr = if config!(upwards) {
-            range.start
-        } else {
-            unsafe { range.end.sub(cap) }
-        };
-
-        Ok(NonNull::slice_from_raw_parts(ptr, cap))
-    }
-
-    #[inline(always)]
-    #[cfg(feature = "alloc")]
-    unsafe fn raw_commit_slice<T>(&self, ptr: NonNull<T>, len: usize, cap: usize) -> NonNull<[T]> {
-        unsafe {
-            // SAFETY: successful `spec_prepare_slice` guarantees an allocated chunk
-            let chunk = self.chunk.get().as_allocated_unchecked();
-            let end = ptr.add(len);
-
-            if config!(upwards) {
-                chunk.set_pos_addr_and_align_from(end.addr().get(), T::ALIGN);
-                NonNull::slice_from_raw_parts(ptr, len)
-            } else {
-                let dst_end = ptr.add(cap);
-                let dst = dst_end.sub(len);
-                ptr.copy_to(dst, len);
-                chunk.set_pos_addr_and_align_from(dst.addr().get(), T::ALIGN);
-                NonNull::slice_from_raw_parts(dst, len)
-            }
         }
     }
 
