@@ -25,7 +25,7 @@ macro_rules! doc_new {
     ($item:item) => {
         /// Constructs a new `Bump`.
         ///
-        /// This function is `const` only when the "nightly" feature is enabled.
+        /// *This function is `const` only when the "nightly" feature is enabled.*
         ///
         /// # Examples
         ///
@@ -44,7 +44,7 @@ macro_rules! doc_per_thread_bump_new {
     ($item:item) => {
         /// Constructs a new `PerThreadBump`.
         ///
-        /// This function is `const` only when the "nightly" feature is enabled.
+        /// *This function is `const` only when the "nightly" feature is enabled.*
         ///
         /// # Examples
         ///

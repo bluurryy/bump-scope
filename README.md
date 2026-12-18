@@ -51,16 +51,16 @@ The introduction of scopes makes this bump allocator also great for temporary al
 
 - Implements `core`'s `Allocator` and takes an `Allocator`.
 - Supports [scopes and checkpoints](#scopes-and-checkpoints).
-- Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, etc.
+- Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, see `Bump`.
 - Very fast, see [benches].
 - Provides configuration options to let you optimize the bump allocator for your application.
 - Supports parallel bump allocation with `PerThreadBump`.
-- All methods that allocate, have a `try_`-prefixed variant that returns a `Result` instead of panicking
+- All methods that allocate have a `try_`-prefixed variant that returns a `Result` instead of panicking
 
 ## Scopes and Checkpoints
 
 You can create scopes to make allocations that live only for a part of its parent scope.
-Entering and exiting scopes is virtually free. Allocating within a scope has no overhead.
+Entering and exiting scopes is cheap and allocating within a scope has no overhead.
 
 You can create a new scope with [`begin_scope`]:
 ```rust

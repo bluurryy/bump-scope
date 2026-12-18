@@ -12,7 +12,7 @@ use crate::{
 
 /// A bump allocator per thread.
 ///
-/// This type allows bump allocations in parallel, with the allocations' lifetimes tied to this type.
+/// This type allows bump allocations in parallel, with the allocations' lifetimes tied to the `PerThreadBump`.
 ///
 /// # Examples
 ///
