@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** Replaced `BumpPool` with `PerThreadBump`
 - **Breaking:** Rename `.scope_guard()` to `.begin_scope()`
 - **Breaking:** Change `.scope()` to always return `BumpScope`s by value
 - **Breaking:** Change `alloc_*` methods to now return a `BumpAllocation<T, &Self>` type instead of `BumpBox<'_, T>`

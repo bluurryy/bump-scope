@@ -79,6 +79,25 @@ macro_rules! doc_new {
     };
 }
 
+#[cfg(feature = "std")]
+macro_rules! doc_per_thread_bump_new {
+    ($item:item) => {
+        /// Constructs a new `PerThreadBump`.
+        ///
+        /// This function is `const` only when the "nightly" feature is enabled.
+        ///
+        /// # Examples
+        ///
+        /// ```
+        /// use bump_scope::PerThreadBump;
+        ///
+        /// let bumps: PerThreadBump = PerThreadBump::new();
+        /// # _ = bumps;
+        /// ```
+        $item
+    };
+}
+
 macro_rules! doc_begin_scope {
     ($error_mode:ident $item:item) => {
         /// Creates a new child scope.
@@ -992,6 +1011,9 @@ pub(crate) use doc_reserve;
 pub(crate) use doc_reserve_chunk;
 pub(crate) use doc_reserve_layout;
 pub(crate) use doc_reset_to;
+
+#[cfg(feature = "std")]
+pub(crate) use doc_per_thread_bump_new;
 
 #[cfg(feature = "panic-on-alloc")]
 macro_rules! panics_on_alloc {

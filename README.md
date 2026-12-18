@@ -54,7 +54,7 @@ The introduction of scopes makes this bump allocator also great for temporary al
 - Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, etc.
 - Very fast, see [benches].
 - Provides configuration options to let you optimize the bump allocator for your application.
-- Supports parallel bump allocation with `BumpPool`.
+- Supports parallel bump allocation with `PerThreadBump`.
 - All methods that allocate, have a `try_`-prefixed variant that returns a `Result` instead of panicking
 
 ## Scopes and Checkpoints
@@ -106,7 +106,7 @@ assert_eq!(bump.allocated(), 0);
 
 ## Feature Flags
 <!-- feature documentation start -->
-- **`std`** *(enabled by default)* — Adds `BumpPool` and implementations of `std::io` traits.
+- **`std`** *(enabled by default)* — Adds `PerThreadBump` and implementations of `std::io` traits.
 - **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
   Turn this feature off to avoid allocation errors causing panics.

@@ -7,7 +7,6 @@
         invalid_doc_attributes, // false positive for doc_notable_trait
     ),
     feature(
-        allocator_ext,
         const_trait_impl,
         doc_cfg,
         gca_min_const_items,
@@ -15,7 +14,10 @@
         const_default,
     )
 )]
-#![cfg_attr(all(feature = "nightly", feature = "alloc"), feature(clone_to_uninit, ptr_metadata))]
+#![cfg_attr(
+    all(feature = "nightly", feature = "alloc"),
+    feature(clone_to_uninit, ptr_metadata, allocator_ext)
+)]
 #![cfg_attr(
     all(feature = "nightly", feature = "alloc", feature = "panic-on-alloc"),
     feature(vec_repeat)
@@ -87,7 +89,7 @@
 //! - Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, etc.
 //! - Very fast, see [benches].
 //! - Provides configuration options to let you optimize the bump allocator for your application.
-//! - Supports parallel bump allocation with [`BumpPool`].
+//! - Supports parallel bump allocation with [`PerThreadBump`].
 //! - All methods that allocate, have a `try_`-prefixed variant that returns a `Result` instead of panicking
 //!
 //! # Scopes and Checkpoints
@@ -140,7 +142,7 @@
 //!
 //! # Feature Flags
 //! <!-- feature documentation start -->
-//! - **`std`** *(enabled by default)* — Adds `BumpPool` and implementations of `std::io` traits.
+//! - **`std`** *(enabled by default)* — Adds [`PerThreadBump`] and implementations of `std::io` traits.
 //! - **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 //! - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
 //!   Turn this feature off to avoid allocation errors causing panics.
@@ -206,7 +208,7 @@ mod bump_allocation;
 mod containers;
 
 #[cfg(feature = "std")]
-mod bump_pool;
+mod per_thread_bump;
 
 #[cfg(feature = "alloc")]
 pub mod extra;
@@ -245,7 +247,7 @@ pub use bytemuck_and_zerocopy::bytemuck;
 pub use bytemuck_and_zerocopy::zerocopy_08;
 
 #[cfg(feature = "std")]
-pub use bump_pool::{BumpPool, BumpPoolGuard};
+pub use per_thread_bump::PerThreadBump;
 
 /// The changelog.
 ///

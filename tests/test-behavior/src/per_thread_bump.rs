@@ -3,27 +3,21 @@ use std::vec::Vec;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
 use crate::common::up_and_down;
-use bump_scope::BumpPool;
+use bump_scope::PerThreadBump;
 
 up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
+    #[cfg_attr(miri, ignore = "rayon violates strict-provenance :(")]
     fn rayon() {
-        if cfg!(miri) {
-            // rayon violates strict-provenance :(
-            return;
-        }
-
-        let mut pool = BumpPool::<C>::new();
+        let mut bumps = PerThreadBump::<C>::new();
 
         let ints: Vec<&mut usize> = (0..1000usize)
             .into_par_iter()
             .map_init(
-                || pool.get(),
-                |guard, i| {
-                    let bump = guard.get();
-
+                || bumps.get(),
+                |bump, i| {
                     // do some expensive work
                     bump.alloc(i).into_mut()
                 },
@@ -32,18 +26,17 @@ up_and_down! {
 
         assert!((0..1000usize).eq(ints.iter().map(|i| **i)));
 
-        pool.reset();
+        bumps.reset();
     }
 
     #[test]
     fn scope() {
-        let pool = <BumpPool>::new();
+        let bumps = PerThreadBump::<C>::new();
         let (sender, receiver) = std::sync::mpsc::sync_channel(10);
 
         std::thread::scope(|s| {
             s.spawn(|| {
-                let guard = pool.get();
-                let bump = guard.get();
+                let bump = bumps.get();
                 let string = bump.alloc_str("Hello").into_ref();
                 sender.send(string).unwrap();
                 drop(sender);

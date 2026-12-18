@@ -1,0 +1,181 @@
+use core::fmt;
+use std::alloc::Allocator;
+
+use alloc::alloc::Global;
+use thread_local::ThreadLocal;
+
+use crate::{
+    Bump,
+    config::{BumpConfig, DEFAULT_BUMP_CONFIG},
+    doc,
+};
+
+/// A bump allocator per thread.
+///
+/// This type allows bump allocations in parallel, with the allocations' lifetimes tied to this type.
+///
+/// # Examples
+///
+/// Using `PerThreadBump` with parallel iterators from [`rayon`](https://docs.rs/rayon):
+/// ```
+/// # println!("this is actually tested in tests/test-behavior/src/per_thread_bump_doc.rs");
+/// # /*
+/// use bump_scope::PerThreadBump;
+/// use rayon::prelude::{IntoParallelIterator, ParallelIterator};
+///
+/// let mut bumps: PerThreadBump = PerThreadBump::new();
+///
+/// let strings: Vec<&str> = (0..1000)
+///     .into_par_iter()
+///     .map_init(
+///         || bumps.get(),
+///         |bump, i| {
+///             // do some expensive work
+///             bump.alloc_fmt(format_args!("{i}")).into_ref()
+///         },
+///     )
+///     .collect();
+///
+/// dbg!(&strings);
+///
+/// bumps.reset();
+///
+/// // memory of the strings is freed, trying to access `strings` will result in a lifetime error
+/// // dbg!(&strings);
+/// # */
+/// ```
+///
+/// Using `PerThreadBump` with [`std::thread::scope`]:
+/// ```
+/// use bump_scope::PerThreadBump;
+///
+/// let bumps: PerThreadBump = PerThreadBump::new();
+/// let (sender, receiver) = std::sync::mpsc::sync_channel(10);
+///
+/// std::thread::scope(|s| {
+///     s.spawn(|| {
+///         let bump = bumps.get();
+///         let string = bump.alloc_str("Hello").into_ref();
+///         sender.send(string).unwrap();
+///         drop(sender);
+///     });
+///
+///     s.spawn(|| {
+///         for string in receiver {
+///             assert_eq!(string, "Hello");
+///         }
+///     });
+/// });
+/// ```
+///
+#[doc(alias = "Herd")]
+#[derive(Default)]
+pub struct PerThreadBump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + Send = Global> {
+    storage: ThreadLocal<Bump<'static, C, A>>,
+    allocator: A,
+}
+
+impl<const C: BumpConfig, A: Allocator + Send + fmt::Debug> fmt::Debug for PerThreadBump<C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PerThreadBump")
+            .field("allocator", &self.allocator)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator + Send> PerThreadBump<C, A> {
+    cfg_select! {
+        feature = "nightly" => {
+            doc::doc_per_thread_bump_new! {
+                #[must_use]
+                pub const fn new() -> Self
+                where
+                    A: [const] Default,
+                {
+                    PerThreadBump::new_in(A::default())
+                }
+            }
+        }
+        _ => {
+            doc::doc_per_thread_bump_new! {
+                #[must_use]
+                pub fn new() -> Self
+                where
+                    A: Default,
+                {
+                    PerThreadBump::new_in(A::default())
+                }
+            }
+        }
+    }
+
+    /// Constructs a new `PerThreadBump` with the provided allocator.
+    #[inline]
+    #[must_use]
+    pub const fn new_in(allocator: A) -> Self {
+        Self {
+            storage: ThreadLocal::new(),
+            allocator,
+        }
+    }
+
+    /// Returns the `Bump` for this thread.
+    #[inline]
+    #[must_use]
+    #[cfg_attr(not(feature = "nightly"), expect(private_bounds))]
+    pub fn get(&self) -> &Bump<'_, C, A>
+    where
+        A: AllocatorClone,
+    {
+        self.storage.get_or(|| Bump::new_in(self.allocator.clone()))
+    }
+
+    /// Calls [`reset`](Bump::reset) on all `Bump`s.
+    pub fn reset(&mut self) {
+        for bump in self.iter_mut() {
+            bump.reset();
+        }
+    }
+
+    /// Calls [`reset_to_start`](Bump::reset_to_start) on all `Bump`s.
+    pub fn reset_to_start(&mut self) {
+        for bump in self.iter_mut() {
+            bump.reset_to_start();
+        }
+    }
+
+    /// Drops all `Bump`s.
+    pub fn clear(&mut self) {
+        self.storage.clear();
+    }
+
+    /// Returns an iterator over the `Bump`s.
+    pub fn iter(&mut self) -> impl Iterator<Item = &Bump<'static, C, A>> {
+        self.storage.iter_mut().map(|b| &*b)
+    }
+
+    /// Returns an iterator over the `Bump`s.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Bump<'static, C, A>> {
+        self.storage.iter_mut()
+    }
+
+    /// Returns the sum of [`allocated`].
+    ///
+    /// [`allocated`]: Bump::allocated
+    pub fn allocated(&mut self) -> usize {
+        self.iter().map(Bump::allocated).sum()
+    }
+}
+
+cfg_select! {
+    feature = "nightly" => {
+        use core::alloc::AllocatorClone;
+    }
+    _ => {
+        use std::alloc::System;
+
+        trait AllocatorClone: Allocator + Clone {}
+        impl AllocatorClone for Global {}
+        impl AllocatorClone for System {}
+    }
+}

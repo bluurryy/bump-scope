@@ -53,6 +53,7 @@ name = "bump-scope"
 version = "3.0.0-dev"
 dependencies = [
  "bytemuck",
+ "thread_local",
  "zerocopy",
 ]
 
@@ -482,6 +483,15 @@ version = "0.0.0"
 dependencies = [
  "bump-scope",
  "trybuild",
+]
+
+[[package]]
+name = "thread_local"
+version = "1.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
+dependencies = [
+ "cfg-if",
 ]
 
 [[package]]

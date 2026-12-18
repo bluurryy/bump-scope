@@ -46,8 +46,8 @@ pre-release-replacements = [
 [features]
 default = ["std", "panic-on-alloc"]
 
-## Adds `BumpPool` and implementations of `std::io` traits.
-std = ["alloc"]
+## Adds [`PerThreadBump`] and implementations of `std::io` traits.
+std = ["alloc", "dep:thread_local"]
 
 ## Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 alloc = []
@@ -73,8 +73,9 @@ zerocopy-08 = ["dep:zerocopy-08"]
 ## - Adds `BumpAllocator::alloc_clone`
 ## - Promises symbolic alignment to miri for bump allocations
 ## - Reduces the size of `Bump(Scope)` when the base allocator is `AllocatorClone + TriviallyClone`
-nightly = []
+nightly = ["thread_local?/nightly"]
 
 [dependencies]
 bytemuck = { version = "1.23.0", default-features = false, optional = true }
+thread_local = { version = "1.1.10", default-features = false, optional = true }
 zerocopy-08 = { package = "zerocopy", version = "0.8.14", default-features = false, optional = true }
