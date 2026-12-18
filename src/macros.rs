@@ -48,10 +48,10 @@ macro_rules! __vec {
         $crate::private::alloc::vec::Vec::new_in($bump)
     };
     [in $bump:expr; $($values:expr),* $(,)?] => {
-        <[_]>::into_vec($crate::private::alloc::boxed::Box::new_in([$($values),*], $bump))
+        $crate::__vec_panicking![in $bump; $($values),*]
     };
     [in $bump:expr; $value:expr; $count:expr] => {
-        $crate::private::vec_from_elem_in($value, $count, $bump)
+        $crate::__vec_panicking![in $bump; $value; $count]
     };
     [try in $bump:expr] => {
         Ok::<_, $crate::private::core::alloc::AllocError>($crate::private::alloc::vec::Vec::new_in($bump))
@@ -64,5 +64,29 @@ macro_rules! __vec {
     };
     [$($tt:tt)*] => {
         $crate::private::alloc::vec![$($tt)*]
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+#[cfg(feature = "panic-on-alloc")]
+macro_rules! __vec_panicking {
+    [in $bump:expr; $($values:expr),* $(,)?] => {
+        <[_]>::into_vec($crate::private::alloc::boxed::Box::new_in([$($values),*], $bump))
+    };
+    [in $bump:expr; $value:expr; $count:expr] => {
+        $crate::private::vec_from_elem_in($value, $count, $bump)
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+#[cfg(not(feature = "panic-on-alloc"))]
+macro_rules! __vec_panicking {
+    [in $bump:expr; $($values:expr),* $(,)?] => {
+        compile_error!("`bump_scope::extra::vec![in $bump; ...]` requires the \"panic-on-alloc\" feature")
+    };
+    [in $bump:expr; $value:expr; $count:expr] => {
+        compile_error!("`bump_scope::extra::vec![in $bump; ...]` requires the \"panic-on-alloc\" feature")
     };
 }
