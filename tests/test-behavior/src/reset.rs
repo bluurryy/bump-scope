@@ -4,46 +4,46 @@ up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
-    fn test_unclaim_via_reset() {
+    fn test_unborrow_via_reset() {
         let mut bump = Bump::<C>::new();
         forget(bump.begin_scope());
-        assert!(bump.is_claimed());
+        assert!(bump.is_borrowed_by_child());
         bump.reset();
-        assert!(!bump.is_claimed());
+        assert!(!bump.is_borrowed_by_child());
     }
 
     #[test]
-    fn test_unclaim_via_reset_to_start() {
+    fn test_unborrow_via_reset_to_start() {
         let mut bump = Bump::<C>::new();
         forget(bump.begin_scope());
-        assert!(bump.is_claimed());
+        assert!(bump.is_borrowed_by_child());
         bump.reset_to_start();
-        assert!(!bump.is_claimed());
+        assert!(!bump.is_borrowed_by_child());
     }
 
     #[test]
-    fn test_scope_unclaim_via_reset() {
+    fn test_scope_unborrow_via_reset() {
         let bump = Bump::<C>::new();
 
         {
             let mut bump = bump.begin_scope();
             forget(bump.begin_scope());
-            assert!(bump.is_claimed());
+            assert!(bump.is_borrowed_by_child());
             bump.reset();
-            assert!(!bump.is_claimed());
+            assert!(!bump.is_borrowed_by_child());
         }
     }
 
     #[test]
-    fn test_scope_unclaim_via_reset_to_start() {
+    fn test_scope_unborrow_via_reset_to_start() {
         let bump = Bump::<C>::new();
 
         {
             let mut bump = bump.begin_scope();
             forget(bump.begin_scope());
-            assert!(bump.is_claimed());
+            assert!(bump.is_borrowed_by_child());
             bump.reset_to_start();
-            assert!(!bump.is_claimed());
+            assert!(!bump.is_borrowed_by_child());
         }
     }
 
@@ -166,7 +166,7 @@ up_and_down! {
 
     #[test]
     fn test_dummy_chunk_isnt_written_to() {
-        // Resetting a claimed `Bump` mustn't write
+        // Resetting a borrowed `Bump` mustn't write
         // to the dummy chunk.
         //
         // This would be caught by miri here as it would trigger
@@ -176,7 +176,7 @@ up_and_down! {
             let bump = Bump::<C>::new();
             let mut scope = bump.begin_scope();
             forget(scope.begin_scope());
-            assert!(scope.is_claimed());
+            assert!(scope.is_borrowed_by_child());
             scope.reset();
         }
 

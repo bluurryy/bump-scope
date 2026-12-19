@@ -35,7 +35,7 @@ impl ErasedChunk {
     #[inline(always)]
     pub(crate) fn is_dummy<const C: BumpConfig>(self) -> bool {
         // FIXME(perf): make this a single comparison
-        self.is_const_constructed::<C>() | self.is_claimed::<C>()
+        self.is_const_constructed::<C>() | self.is_borrowed_by_child::<C>()
     }
 
     #[inline(always)]
@@ -44,8 +44,8 @@ impl ErasedChunk {
     }
 
     #[inline(always)]
-    pub(crate) fn is_claimed<const C: BumpConfig>(self) -> bool {
-        self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
+    pub(crate) fn is_borrowed_by_child<const C: BumpConfig>(self) -> bool {
+        self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
     }
 
     #[inline(always)]

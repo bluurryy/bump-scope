@@ -21,7 +21,7 @@ pub(crate) trait ErrorMode: Sized {
     const FALLIBLE: bool;
     fn capacity_overflow() -> Self;
     fn allocation(layout: Layout) -> Self;
-    fn claimed() -> Self;
+    fn borrowed() -> Self;
     #[cfg(feature = "alloc")]
     fn format_trait_error() -> Self;
     #[cfg(feature = "alloc")]
@@ -45,7 +45,7 @@ impl ErrorMode for AllocError {
     }
 
     #[inline(always)]
-    fn claimed() -> Self {
+    fn borrowed() -> Self {
         Self
     }
 
@@ -84,8 +84,8 @@ impl ErrorMode for ! {
     }
 
     #[inline(always)]
-    fn claimed() -> Self {
-        panic::claimed()
+    fn borrowed() -> Self {
+        panic::borrowed()
     }
 
     #[inline(always)]
@@ -137,8 +137,8 @@ pub(crate) mod panic {
     #[cold]
     #[cfg(feature = "panic-on-alloc")]
     #[cfg_attr(not(panic = "immediate-abort"), inline(never))]
-    pub(crate) fn claimed() -> ! {
-        panic!("bump allocator is claimed");
+    pub(crate) fn borrowed() -> ! {
+        panic!("bump allocator is borrowed");
     }
 
     #[cold]

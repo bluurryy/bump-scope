@@ -20,7 +20,7 @@ pub(crate) struct Chunk<const C: BumpConfig> {
 }
 
 impl<const C: BumpConfig> Chunk<C> {
-    pub(crate) const CLAIMED: Self = Self::from_dummy(DummyChunk::CLAIMED);
+    pub(crate) const BORROWED: Self = Self::from_dummy(DummyChunk::BORROWED);
     pub(crate) const CONST_CONSTRUCTED: Self = Self::from_dummy(DummyChunk::CONST_CONSTRUCTED);
 
     #[inline(always)]
@@ -54,8 +54,8 @@ impl<const C: BumpConfig> Chunk<C> {
     }
 
     #[inline(always)]
-    pub(crate) fn is_claimed(self) -> bool {
-        self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
+    pub(crate) fn is_borrowed_by_child(self) -> bool {
+        self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
     }
 
     #[inline(always)]
@@ -63,8 +63,8 @@ impl<const C: BumpConfig> Chunk<C> {
         unsafe {
             if self.is_const_constructed() {
                 ChunkKind::ConstConstructed
-            } else if self.is_claimed() {
-                ChunkKind::Claimed
+            } else if self.is_borrowed_by_child() {
+                ChunkKind::Borrowed
             } else {
                 ChunkKind::Allocated(transmute::<Chunk<C>, AllocatedChunk<C>>(self))
             }
@@ -74,7 +74,7 @@ impl<const C: BumpConfig> Chunk<C> {
     #[inline(always)]
     pub(crate) fn as_allocated(self) -> Option<AllocatedChunk<C>> {
         match self.kind() {
-            ChunkKind::Claimed | ChunkKind::ConstConstructed => None,
+            ChunkKind::Borrowed | ChunkKind::ConstConstructed => None,
             ChunkKind::Allocated(chunk) => Some(chunk),
         }
     }
@@ -158,7 +158,7 @@ impl<const C: BumpConfig> Chunk<C> {
 }
 
 pub(crate) enum ChunkKind<const C: BumpConfig> {
-    Claimed,
+    Borrowed,
     ConstConstructed,
     Allocated(AllocatedChunk<C>),
 }
