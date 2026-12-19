@@ -3,7 +3,9 @@ name = "benches-lib"
 edition = "2024"
 
 [dependencies]
-blink-alloc = { version = "0.4.0", features = ["nightly"] }
+blink-alloc = "0.4.0"
 bump-scope = { path = "../.." }
-bumpalo = { version = "3.20.4", features = ["allocator_api"] }
+bumpalo = { version = "3.20.4", features = ["allocator-api2"] }
 pastey = "0.2.3"
+allocator-api2-for-bumpalo = { package = "allocator-api2", version = "0.2.8" }
+allocator-api2-for-blink-alloc = { package = "allocator-api2", version = "0.4.0" }

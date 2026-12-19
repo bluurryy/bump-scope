@@ -10,7 +10,7 @@ The benchmarks results in the tables below are shown in the format "instructions
 
 <!-- spellchecker:off because the commit hash may get flagged -->
 
-These are the results of a benchmark run with <!-- version start -->`rustc 1.102.0-nightly (3ef0c22cd 2026-11-11)` on `x86_64-unknown-linux-musl` using `LLVM version 23.1.5`<!-- version end -->.
+These are the results of a benchmark run with <!-- version start -->`rustc 1.100.1 (20ddd0171 2026-11-25)` on `x86_64-unknown-linux-musl` using `LLVM version 23.1.5`<!-- version end -->.
 
 We compare the following bump allocator crates:
 - **bump-scope** <!-- bump-scope-version start -->3.0.0-dev<!-- bump-scope-version end -->
@@ -104,7 +104,7 @@ If the layout is not statically known then the compiler can not do as many optim
 |-------------------------------------|-----------------|-------------------|-----------|-------------|
 | black_box_allocate                  | 15 \| 1         | 12 \| 1           | 29 \| 5   | 19 \| 3     |
 | black_box_grow_same_align           | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
-| black_box_grow_smaller_align        | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
+| black_box_grow_smaller_align        | 25 \| 2         | 58 \| 10          | 88 \| 15  | 31 \| 6     |
 | black_box_grow_larger_align         | 25 \| 2         | 58 \| 10          | 66 \| 13  | 60 \| 11    |
 | black_box_shrink_same_align [^2]    | 13 \| 2         | 56 \| 10          | 52 \| 10  | 23 \| 3     |
 | black_box_shrink_smaller_align [^2] | 13 \| 2         | 50 \| 8           | 46 \| 8   | 23 \| 3     |
@@ -123,7 +123,7 @@ If the layout is not statically known then the compiler can not do as many optim
 
 | name    | bump-scope (up) | bump-scope (down) | bumpalo    | blink-alloc |
 |---------|-----------------|-------------------|------------|-------------|
-| warm_up | 541 \| 67       | 538 \| 68         | 678 \| 77  | 600 \| 68   |
+| warm_up | 541 \| 67       | 538 \| 68         | 678 \| 77  | 601 \| 68   |
 | reset   | 28 \| 5         | 27 \| 5           | 23 \| 2    | 26 \| 3     |
 
 <!-- misc table end -->

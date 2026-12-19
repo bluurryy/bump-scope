@@ -1,25 +1,366 @@
 use std::{
-    alloc::{AllocError, Allocator, Layout},
+    alloc::{AllocError, Layout},
     ptr::NonNull,
 };
 
+pub unsafe trait Allocator2 {
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout);
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError>;
+
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
+}
+
+unsafe impl<const C: bump_scope::config::BumpConfig> Allocator2 for bump_scope::Bump<'_, C> {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        core::alloc::Allocator::allocate(self, layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { core::alloc::Allocator::deallocate(self, ptr, layout) }
+    }
+
+    #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        core::alloc::Allocator::allocate_zeroed(self, layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { core::alloc::Allocator::grow(self, ptr, old_layout, new_layout).map_err(|_| AllocError) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { core::alloc::Allocator::grow_zeroed(self, ptr, old_layout, new_layout).map_err(|_| AllocError) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { core::alloc::Allocator::shrink(self, ptr, old_layout, new_layout).map_err(|_| AllocError) }
+    }
+}
+
+unsafe impl<const MIN_ALIGN: usize> Allocator2 for bumpalo::Bump<MIN_ALIGN> {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        allocator_api2_for_bumpalo::alloc::Allocator::allocate(&self, layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { allocator_api2_for_bumpalo::alloc::Allocator::deallocate(&self, ptr, layout) }
+    }
+
+    #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        allocator_api2_for_bumpalo::alloc::Allocator::allocate_zeroed(&self, layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_bumpalo::alloc::Allocator::grow(&self, ptr, old_layout, new_layout).map_err(|_| AllocError)
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_bumpalo::alloc::Allocator::grow_zeroed(&self, ptr, old_layout, new_layout)
+                .map_err(|_| AllocError)
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_bumpalo::alloc::Allocator::shrink(&self, ptr, old_layout, new_layout).map_err(|_| AllocError)
+        }
+    }
+}
+
+unsafe impl Allocator2 for blink_alloc::Blink {
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        allocator_api2_for_blink_alloc::alloc::Allocator::allocate(self.allocator(), layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { allocator_api2_for_blink_alloc::alloc::Allocator::deallocate(self.allocator(), ptr, layout) }
+    }
+
+    #[inline(always)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        allocator_api2_for_blink_alloc::alloc::Allocator::allocate_zeroed(self.allocator(), layout).map_err(|_| AllocError)
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_blink_alloc::alloc::Allocator::grow(self.allocator(), ptr, old_layout, new_layout)
+                .map_err(|_| AllocError)
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_blink_alloc::alloc::Allocator::grow_zeroed(self.allocator(), ptr, old_layout, new_layout)
+                .map_err(|_| AllocError)
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe {
+            allocator_api2_for_blink_alloc::alloc::Allocator::shrink(self.allocator(), ptr, old_layout, new_layout)
+                .map_err(|_| AllocError)
+        }
+    }
+}
+
 #[expect(clippy::mut_from_ref)]
-trait BumpAllocator {
+pub trait BumpAllocator2: Allocator2 {
     fn new() -> Self;
     fn with_capacity(capacity: usize) -> Self;
     fn alloc<T>(&self, value: T) -> &mut T;
     fn try_alloc<T>(&self, value: T) -> Option<&mut T>;
     fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T];
     fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]>;
-    fn as_allocator(&self) -> impl Allocator;
     fn reset(&mut self);
+}
+
+impl<const C: bump_scope::config::BumpConfig> BumpAllocator2 for bump_scope::Bump<'_, C> {
+    #[inline(always)]
+    fn new() -> Self {
+        ::bump_scope::Bump::new()
+    }
+
+    #[inline(always)]
+    fn with_capacity(capacity: usize) -> Self {
+        let bump = ::bump_scope::Bump::new();
+        bump.reserve(capacity);
+        bump
+    }
+
+    #[inline(always)]
+    fn alloc<T>(&self, value: T) -> &mut T {
+        self.alloc(value).leak()
+    }
+
+    #[inline(always)]
+    fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
+        match self.try_alloc(value) {
+            Ok(value) => Some(value.leak()),
+            Err(_) => None,
+        }
+    }
+
+    #[inline(always)]
+    fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
+        self.alloc_slice_copy(value).into_mut()
+    }
+
+    #[inline(always)]
+    fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
+        match self.try_alloc_slice_copy(value) {
+            Ok(value) => Some(value.into_mut()),
+            Err(_) => None,
+        }
+    }
+
+    #[inline(always)]
+    fn reset(&mut self) {
+        self.reset();
+    }
+}
+
+impl<const MIN_ALIGN: usize> BumpAllocator2 for bumpalo::Bump<MIN_ALIGN> {
+    #[inline(always)]
+    fn new() -> Self {
+        // NOTE: `with_min_align` is faster than `new`
+        bumpalo::Bump::with_min_align()
+    }
+
+    #[inline(always)]
+    fn with_capacity(capacity: usize) -> Self {
+        bumpalo::Bump::with_min_align_and_capacity(capacity)
+    }
+
+    #[inline(always)]
+    fn alloc<T>(&self, value: T) -> &mut T {
+        self.alloc(value)
+    }
+
+    #[inline(always)]
+    fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
+        self.try_alloc(value).ok()
+    }
+
+    #[inline(always)]
+    fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
+        self.alloc_slice_copy(value)
+    }
+
+    #[inline(always)]
+    fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
+        self.try_alloc_slice_copy(value).ok()
+    }
+
+    #[inline(always)]
+    fn reset(&mut self) {
+        self.reset();
+    }
+}
+
+impl BumpAllocator2 for blink_alloc::Blink {
+    #[inline(always)]
+    fn new() -> Self {
+        blink_alloc::Blink::new()
+    }
+
+    #[inline(always)]
+    fn with_capacity(capacity: usize) -> Self {
+        let this = blink_alloc::Blink::with_chunk_size(capacity);
+        // Blink does not allocate a chunk on creation.
+        // We allocate here to make sure a chunk is allocated to make it fair.
+        _ = this.allocator().allocate(Layout::new::<[u64; 2]>()).ok();
+        this
+    }
+
+    #[inline(always)]
+    fn alloc<T>(&self, value: T) -> &mut T {
+        self.put_no_drop(value)
+    }
+
+    #[inline(always)]
+    fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
+        self.emplace_no_drop().try_value(value).ok()
+    }
+
+    #[inline(always)]
+    fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
+        self.copy_slice(value)
+    }
+
+    #[inline(always)]
+    fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
+        self.try_copy_slice(value)
+    }
+
+    #[inline(always)]
+    fn reset(&mut self) {
+        self.reset();
+    }
+}
+
+/// For wrapping the bump allocator implementations, so we can call the trait methods
+/// easily without getting overwritten by inherent methods or leading to disambiguities.
+pub struct Newtype<B: BumpAllocator2>(B);
+
+impl<B: BumpAllocator2> Newtype<B> {
+    #[inline(always)]
+    fn new() -> Self {
+        Newtype(B::new())
+    }
+
+    #[inline(always)]
+    fn with_capacity(capacity: usize) -> Self {
+        Newtype(B::with_capacity(capacity))
+    }
+
+    #[inline(always)]
+    fn alloc<T>(&self, value: T) -> &mut T {
+        B::alloc(&self.0, value)
+    }
+
+    #[inline(always)]
+    fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
+        B::try_alloc(&self.0, value)
+    }
+
+    #[inline(always)]
+    fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
+        B::alloc_slice_copy(&self.0, value)
+    }
+
+    #[inline(always)]
+    fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
+        B::try_alloc_slice_copy(&self.0, value)
+    }
+
+    #[inline(always)]
+    fn reset(&mut self) {
+        B::reset(&mut self.0);
+    }
+
+    #[inline(always)]
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        B::allocate(&self.0, layout)
+    }
+
+    #[inline(always)]
+    #[expect(dead_code)]
+    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        B::allocate_zeroed(&self.0, layout)
+    }
+
+    #[inline(always)]
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        unsafe { B::deallocate(&self.0, ptr, layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn grow(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { B::grow(&self.0, ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    #[expect(dead_code)]
+    unsafe fn grow_zeroed(
+        &self,
+        ptr: NonNull<u8>,
+        old_layout: Layout,
+        new_layout: Layout,
+    ) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { B::grow_zeroed(&self.0, ptr, old_layout, new_layout) }
+    }
+
+    #[inline(always)]
+    unsafe fn shrink(&self, ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { B::shrink(&self.0, ptr, old_layout, new_layout) }
+    }
 }
 
 mod create_bump_by_library {
     macro_rules! bump_scope {
         ($min_align:literal, $upwards:literal) => {
-            use ::std::{alloc::Layout, ptr::NonNull};
-
             use ::bump_scope::config::{BumpConfig, BumpConfigBuilder};
 
             const C: BumpConfig = BumpConfigBuilder::new()
@@ -27,103 +368,7 @@ mod create_bump_by_library {
                 .min_align($min_align)
                 .build();
 
-            #[repr(transparent)]
-            pub struct Bump(bump_scope::Bump<'static, C>);
-
-            unsafe impl Allocator for Bump {
-                fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-                    self.0.allocate(layout).map_err(|_| AllocError)
-                }
-
-                unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-                    unsafe { self.0.deallocate(ptr, layout) };
-                }
-
-                fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-                    self.0.allocate_zeroed(layout).map_err(|_| AllocError)
-                }
-
-                unsafe fn grow(
-                    &self,
-                    ptr: NonNull<u8>,
-                    old_layout: Layout,
-                    new_layout: Layout,
-                ) -> Result<NonNull<[u8]>, AllocError> {
-                    unsafe { self.0.grow(ptr, old_layout, new_layout).map_err(|_| AllocError) }
-                }
-
-                unsafe fn grow_zeroed(
-                    &self,
-                    ptr: NonNull<u8>,
-                    old_layout: Layout,
-                    new_layout: Layout,
-                ) -> Result<NonNull<[u8]>, AllocError> {
-                    unsafe {
-                        self.0
-                            .grow_zeroed(ptr, old_layout, new_layout)
-                            .map_err(|_| AllocError)
-                    }
-                }
-
-                unsafe fn shrink(
-                    &self,
-                    ptr: NonNull<u8>,
-                    old_layout: Layout,
-                    new_layout: Layout,
-                ) -> Result<NonNull<[u8]>, AllocError> {
-                    unsafe { self.0.shrink(ptr, old_layout, new_layout).map_err(|_| AllocError) }
-                }
-            }
-
-            impl crate::BumpAllocator for Bump {
-                #[inline(always)]
-                fn new() -> Self {
-                    Self(::bump_scope::Bump::new())
-                }
-
-                #[inline(always)]
-                fn with_capacity(capacity: usize) -> Self {
-                    let bump = ::bump_scope::Bump::new();
-                    bump.reserve(capacity);
-                    Self(bump)
-                }
-
-                #[inline(always)]
-                fn alloc<T>(&self, value: T) -> &mut T {
-                    self.0.alloc(value).leak()
-                }
-
-                #[inline(always)]
-                fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
-                    match self.0.try_alloc(value) {
-                        Ok(value) => Some(value.leak()),
-                        Err(_) => None,
-                    }
-                }
-
-                #[inline(always)]
-                fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
-                    self.0.alloc_slice_copy(value).into_mut()
-                }
-
-                #[inline(always)]
-                fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
-                    match self.0.try_alloc_slice_copy(value) {
-                        Ok(value) => Some(value.into_mut()),
-                        Err(_) => None,
-                    }
-                }
-
-                #[inline(always)]
-                fn as_allocator(&self) -> impl Allocator {
-                    self
-                }
-
-                #[inline(always)]
-                fn reset(&mut self) {
-                    self.0.reset();
-                }
-            }
+            pub type Bump = Newtype<bump_scope::Bump<'static, C>>;
         };
     }
 
@@ -141,108 +386,13 @@ mod create_bump_by_library {
 
     macro_rules! bumpalo {
         ($min_align:literal) => {
-            use ::std::alloc::Allocator;
-
-            #[repr(transparent)]
-            pub struct Bump(bumpalo::Bump<$min_align>);
-
-            impl crate::BumpAllocator for Bump {
-                #[inline(always)]
-                fn new() -> Self {
-                    // NOTE: `with_min_align` is faster than `new`
-                    Self(::bumpalo::Bump::with_min_align())
-                }
-
-                #[inline(always)]
-                fn with_capacity(capacity: usize) -> Self {
-                    Self(::bumpalo::Bump::with_min_align_and_capacity(capacity))
-                }
-
-                #[inline(always)]
-                fn alloc<T>(&self, value: T) -> &mut T {
-                    self.0.alloc(value)
-                }
-
-                #[inline(always)]
-                fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
-                    self.0.try_alloc(value).ok()
-                }
-
-                #[inline(always)]
-                fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
-                    self.0.alloc_slice_copy(value)
-                }
-
-                #[inline(always)]
-                fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
-                    self.0.try_alloc_slice_copy(value).ok()
-                }
-
-                #[inline(always)]
-                fn as_allocator(&self) -> impl Allocator {
-                    &self.0
-                }
-
-                #[inline(always)]
-                fn reset(&mut self) {
-                    self.0.reset();
-                }
-            }
+            pub type Bump = Newtype<bumpalo::Bump<$min_align>>;
         };
     }
 
     macro_rules! blink_alloc {
         ($min_align:literal) => {
-            use ::std::alloc::{Allocator, Layout};
-
-            #[repr(transparent)]
-            pub struct Bump(blink_alloc::Blink);
-
-            impl crate::BumpAllocator for Bump {
-                #[inline(always)]
-                fn new() -> Self {
-                    Self(::blink_alloc::Blink::new())
-                }
-
-                #[inline(always)]
-                fn with_capacity(capacity: usize) -> Self {
-                    let this = blink_alloc::Blink::with_chunk_size(capacity);
-                    // Blink does not allocate a chunk on creation.
-                    // We allocate here to make sure a chunk is allocated to make it fair.
-                    _ = this.allocator().allocate(Layout::new::<[u64; 2]>()).ok();
-                    Self(this)
-                }
-
-                #[inline(always)]
-                fn alloc<T>(&self, value: T) -> &mut T {
-                    self.0.put_no_drop(value)
-                }
-
-                #[inline(always)]
-                fn try_alloc<T>(&self, value: T) -> Option<&mut T> {
-                    self.0.emplace_no_drop().try_value(value).ok()
-                }
-
-                #[inline(always)]
-                fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T] {
-                    self.0.copy_slice(value)
-                }
-
-                #[inline(always)]
-                fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
-                    self.0.try_copy_slice(value)
-                }
-
-                #[inline(always)]
-                fn as_allocator(&self) -> impl Allocator {
-                    self.0.allocator()
-                }
-
-                #[inline(always)]
-                fn reset(&mut self) {
-                    self.0.reset();
-                }
-            }
+            pub type Bump = Newtype<blink_alloc::Blink>;
         };
     }
 
@@ -636,7 +786,7 @@ benches! {
             run(&bump);
         }
         run(bump: &Bump) -> Result<NonNull<[u8]>, AllocError> {
-            bump.as_allocator().allocate(Layout::new::<u32>())
+            bump.allocate(Layout::new::<u32>())
         }
     }
 
@@ -644,11 +794,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, Layout::new::<u32>(), Layout::new::<[u32; 2]>()) }
+            unsafe { bump.grow(ptr, Layout::new::<u32>(), Layout::new::<[u32; 2]>()) }
         }
     }
 
@@ -656,11 +806,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, Layout::new::<u32>(), Layout::new::<[u16; 4]>()) }
+            unsafe { bump.grow(ptr, Layout::new::<u32>(), Layout::new::<[u16; 4]>()) }
         }
     }
 
@@ -668,11 +818,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, Layout::new::<u32>(), Layout::new::<u64>()) }
+            unsafe { bump.grow(ptr, Layout::new::<u32>(), Layout::new::<u64>()) }
         }
     }
 
@@ -680,11 +830,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<[u32; 2]>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<[u32; 2]>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, Layout::new::<[u32; 2]>(), Layout::new::<u32>()) }
+            unsafe { bump.shrink(ptr, Layout::new::<[u32; 2]>(), Layout::new::<u32>()) }
         }
     }
 
@@ -692,11 +842,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, Layout::new::<u32>(), Layout::new::<u16>()) }
+            unsafe { bump.shrink(ptr, Layout::new::<u32>(), Layout::new::<u16>()) }
         }
     }
 
@@ -704,11 +854,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<[u16; 4]>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<[u16; 4]>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, Layout::new::<[u16; 4]>(), Layout::new::<u32>()) }
+            unsafe { bump.shrink(ptr, Layout::new::<[u16; 4]>(), Layout::new::<u32>()) }
         }
     }
 
@@ -716,11 +866,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) {
-            unsafe { bump.as_allocator().deallocate(ptr, Layout::new::<u32>()) }
+            unsafe { bump.deallocate(ptr, Layout::new::<u32>()) }
         }
     }
 
@@ -728,12 +878,12 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
-            bump.as_allocator().allocate(Layout::new::<u32>()).unwrap();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            bump.allocate(Layout::new::<u32>()).unwrap();
             run(&bump, ptr);
         }
         run(bump: &Bump, ptr: NonNull<u8>) {
-            unsafe { bump.as_allocator().deallocate(ptr, Layout::new::<u32>()) }
+            unsafe { bump.deallocate(ptr, Layout::new::<u32>()) }
         }
     }
 
@@ -744,7 +894,7 @@ benches! {
             run(&bump, Layout::new::<u32>());
         }
         run(bump: &Bump, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-            bump.as_allocator().allocate(layout)
+            bump.allocate(layout)
         }
     }
 
@@ -752,11 +902,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<u32>(), Layout::new::<[u32; 2]>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, old, new) }
+            unsafe { bump.grow(ptr, old, new) }
         }
     }
 
@@ -764,11 +914,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<u32>(), Layout::new::<[u16; 4]>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, old, new) }
+            unsafe { bump.grow(ptr, old, new) }
         }
     }
 
@@ -776,11 +926,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<u32>(), Layout::new::<u64>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().grow(ptr, old, new) }
+            unsafe { bump.grow(ptr, old, new) }
         }
     }
 
@@ -788,11 +938,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<[u32; 2]>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<[u32; 2]>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<[u32; 2]>(), Layout::new::<u32>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, old, new) }
+            unsafe { bump.shrink(ptr, old, new) }
         }
     }
 
@@ -800,11 +950,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<u32>(), Layout::new::<u16>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, old, new) }
+            unsafe { bump.shrink(ptr, old, new) }
         }
     }
 
@@ -812,11 +962,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<[u16; 4]>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<[u16; 4]>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<[u16; 4]>(), Layout::new::<u32>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, old: Layout, new: Layout) ->  Result<NonNull<[u8]>, AllocError> {
-            unsafe { bump.as_allocator().shrink(ptr, old, new) }
+            unsafe { bump.shrink(ptr, old, new) }
         }
     }
 
@@ -824,11 +974,11 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
             run(&bump, ptr, Layout::new::<u32>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, layout: Layout) {
-            unsafe { bump.as_allocator().deallocate(ptr, layout) }
+            unsafe { bump.deallocate(ptr, layout) }
         }
     }
 
@@ -836,12 +986,12 @@ benches! {
         min_align(1)
         wrap(run) {
             let bump = Bump::with_capacity(1024);
-            let ptr = bump.as_allocator().allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
-            bump.as_allocator().allocate(Layout::new::<u32>()).unwrap();
+            let ptr = bump.allocate(Layout::new::<u32>()).unwrap().cast::<u8>();
+            bump.allocate(Layout::new::<u32>()).unwrap();
             run(&bump, ptr, Layout::new::<u32>());
         }
         run(bump: &Bump, ptr: NonNull<u8>, layout: Layout) {
-            unsafe { bump.as_allocator().deallocate(ptr, layout) }
+            unsafe { bump.deallocate(ptr, layout) }
         }
     }
 
@@ -861,7 +1011,7 @@ benches! {
         min_align(1)
         wrap(run) {
             let mut bump = Bump::with_capacity(1024);
-            bump.as_allocator().allocate(Layout::new::<u32>()).unwrap();
+            bump.allocate(Layout::new::<u32>()).unwrap();
             run(&mut bump);
         }
         run(bump: &mut Bump) {
