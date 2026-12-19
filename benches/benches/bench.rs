@@ -110,6 +110,8 @@ benches! {
     black_box_deallocate
     black_box_deallocate_non_last
 
+    checkpoint
+    reset_to
     warm_up
     reset
 }

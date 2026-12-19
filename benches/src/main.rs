@@ -125,6 +125,8 @@ const GROUP_NAMES: &[&str] = &[
     "black_box_deallocate",
     "black_box_deallocate_non_last",
     //
+    "checkpoint",
+    "reset_to",
     "warm_up",
     "reset",
 ];
@@ -134,6 +136,11 @@ const LIBRARY_NAMES: &[&str] = &["bump_scope_up", "bump_scope_down", "bumpalo", 
 const INVALID: &[&str] = &[
     // `blink-alloc` does not support setting a minimum alignment.
     "*aligned/blink_alloc",
+    // they don't support checkpoints
+    "checkpoint/bumpalo",
+    "checkpoint/blink_alloc",
+    "reset_to/bumpalo",
+    "reset_to/blink_alloc",
 ];
 
 const FOOTNOTES_FOR_GROUP: &[(&str, usize)] = &[("*shrink*", 2)];
@@ -152,7 +159,7 @@ const TABLE_SECTIONS: &[(&str, &[&str])] = &[
             "black_box_deallocate*",
         ],
     ),
-    ("misc", &["warm_up", "reset"]),
+    ("misc", &["checkpoint", "reset_to", "warm_up", "reset"]),
 ];
 
 fn replace_section(readme: &str, section_name: &str, new_content: &str) -> String {

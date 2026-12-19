@@ -147,6 +147,8 @@ unsafe impl Allocator2 for blink_alloc::Blink {
 
 #[expect(clippy::mut_from_ref)]
 pub trait BumpAllocator2: Allocator2 {
+    type Checkpoint;
+
     fn new() -> Self;
     fn with_capacity(capacity: usize) -> Self;
     fn alloc<T>(&self, value: T) -> &mut T;
@@ -154,9 +156,14 @@ pub trait BumpAllocator2: Allocator2 {
     fn alloc_slice_copy<T: Copy>(&self, value: &[T]) -> &mut [T];
     fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]>;
     fn reset(&mut self);
+
+    fn checkpoint(&self) -> Self::Checkpoint;
+    unsafe fn reset_to(&self, checkpoint: Self::Checkpoint);
 }
 
 impl<const C: bump_scope::config::BumpConfig> BumpAllocator2 for bump_scope::Bump<'_, C> {
+    type Checkpoint = bump_scope::Checkpoint;
+
     #[inline(always)]
     fn new() -> Self {
         ::bump_scope::Bump::new()
@@ -199,9 +206,21 @@ impl<const C: bump_scope::config::BumpConfig> BumpAllocator2 for bump_scope::Bum
     fn reset(&mut self) {
         self.reset();
     }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Self::Checkpoint {
+        self.checkpoint()
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
+        unsafe { self.reset_to(checkpoint) }
+    }
 }
 
 impl<const MIN_ALIGN: usize> BumpAllocator2 for bumpalo::Bump<MIN_ALIGN> {
+    type Checkpoint = ();
+
     #[inline(always)]
     fn new() -> Self {
         // NOTE: `with_min_align` is faster than `new`
@@ -237,9 +256,21 @@ impl<const MIN_ALIGN: usize> BumpAllocator2 for bumpalo::Bump<MIN_ALIGN> {
     fn reset(&mut self) {
         self.reset();
     }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Self::Checkpoint {
+        ()
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
+        _ = checkpoint;
+    }
 }
 
 impl BumpAllocator2 for blink_alloc::Blink {
+    type Checkpoint = ();
+
     #[inline(always)]
     fn new() -> Self {
         blink_alloc::Blink::new()
@@ -277,6 +308,16 @@ impl BumpAllocator2 for blink_alloc::Blink {
     #[inline(always)]
     fn reset(&mut self) {
         self.reset();
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> Self::Checkpoint {
+        ()
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
+        _ = checkpoint;
     }
 }
 
@@ -318,6 +359,16 @@ impl<B: BumpAllocator2> Newtype<B> {
     #[inline(always)]
     fn reset(&mut self) {
         B::reset(&mut self.0);
+    }
+
+    #[inline(always)]
+    fn checkpoint(&self) -> B::Checkpoint {
+        B::checkpoint(&self.0)
+    }
+
+    #[inline(always)]
+    unsafe fn reset_to(&self, checkpoint: B::Checkpoint) {
+        unsafe { B::reset_to(&self.0, checkpoint) };
     }
 
     #[inline(always)]
@@ -369,6 +420,9 @@ mod create_bump_by_library {
                 .build();
 
             pub type Bump = Newtype<bump_scope::Bump<'static, C>>;
+
+            #[allow(dead_code)]
+            pub type Checkpoint = bump_scope::Checkpoint;
         };
     }
 
@@ -387,12 +441,18 @@ mod create_bump_by_library {
     macro_rules! bumpalo {
         ($min_align:literal) => {
             pub type Bump = Newtype<bumpalo::Bump<$min_align>>;
+
+            #[allow(dead_code)]
+            pub type Checkpoint = ();
         };
     }
 
     macro_rules! blink_alloc {
         ($min_align:literal) => {
             pub type Bump = Newtype<blink_alloc::Blink>;
+
+            #[allow(dead_code)]
+            pub type Checkpoint = ();
         };
     }
 
@@ -1016,6 +1076,29 @@ benches! {
         }
         run(bump: &mut Bump) {
             bump.reset();
+        }
+    }
+
+    checkpoint {
+        min_align(1)
+        wrap(run) {
+            let bump = Bump::with_capacity(1024);
+            run(&bump);
+        }
+        run(bump: &Bump) -> Checkpoint {
+            bump.checkpoint()
+        }
+    }
+
+    reset_to {
+        min_align(1)
+        wrap(run) {
+            let bump = Bump::with_capacity(1024);
+            let checkpoint = bump.checkpoint();
+            run(&bump, checkpoint);
+        }
+        run(bump: &Bump, checkpoint: Checkpoint) {
+            unsafe { bump.reset_to(checkpoint) }
         }
     }
 }

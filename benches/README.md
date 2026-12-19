@@ -114,17 +114,19 @@ If the layout is not statically known then the compiler can not do as many optim
 
 <!-- black_box_allocator_api table end -->
 
-### Miscellaneous
+### Scopes, Checkpoints, Reset
 
 - **`warm_up`** —  constructs a bump allocator and allocates a `u32`
 - **`reset`** —  resets the bump allocator after allocating a `u32`
 
 <!-- misc table start -->
 
-| name    | bump-scope (up) | bump-scope (down) | bumpalo    | blink-alloc |
-|---------|-----------------|-------------------|------------|-------------|
-| warm_up | 541 \| 67       | 538 \| 68         | 678 \| 77  | 601 \| 68   |
-| reset   | 28 \| 5         | 27 \| 5           | 23 \| 2    | 26 \| 3     |
+| name       | bump-scope (up) | bump-scope (down) | bumpalo    | blink-alloc |
+|------------|-----------------|-------------------|------------|-------------|
+| checkpoint | 3 \| 0          | 3 \| 0            | —          | —           |
+| reset_to   | 7 \| 2          | 7 \| 2            | —          | —           |
+| warm_up    | 541 \| 67       | 538 \| 68         | 678 \| 77  | 601 \| 68   |
+| reset      | 28 \| 5         | 27 \| 5           | 23 \| 2    | 26 \| 3     |
 
 <!-- misc table end -->
 
