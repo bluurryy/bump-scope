@@ -3,6 +3,8 @@ use std::{
     ptr::NonNull,
 };
 
+pub struct Unimplemented;
+
 pub unsafe trait Allocator2 {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
     fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
@@ -148,6 +150,9 @@ unsafe impl Allocator2 for blink_alloc::Blink {
 #[expect(clippy::mut_from_ref)]
 pub trait BumpAllocator2: Allocator2 {
     type Checkpoint;
+    type BeginScope<'a>
+    where
+        Self: 'a;
 
     fn new() -> Self;
     fn with_capacity(capacity: usize) -> Self;
@@ -159,10 +164,16 @@ pub trait BumpAllocator2: Allocator2 {
 
     fn checkpoint(&self) -> Self::Checkpoint;
     unsafe fn reset_to(&self, checkpoint: Self::Checkpoint);
+
+    fn begin_scope(&self) -> Self::BeginScope<'_>;
 }
 
 impl<const C: bump_scope::config::BumpConfig> BumpAllocator2 for bump_scope::Bump<'_, C> {
     type Checkpoint = bump_scope::Checkpoint;
+    type BeginScope<'a>
+        = bump_scope::Bump<'a, C>
+    where
+        Self: 'a;
 
     #[inline(always)]
     fn new() -> Self {
@@ -216,10 +227,19 @@ impl<const C: bump_scope::config::BumpConfig> BumpAllocator2 for bump_scope::Bum
     unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
         unsafe { self.reset_to(checkpoint) }
     }
+
+    #[inline(always)]
+    fn begin_scope(&self) -> Self::BeginScope<'_> {
+        self.begin_scope()
+    }
 }
 
 impl<const MIN_ALIGN: usize> BumpAllocator2 for bumpalo::Bump<MIN_ALIGN> {
-    type Checkpoint = ();
+    type Checkpoint = Unimplemented;
+    type BeginScope<'a>
+        = Unimplemented
+    where
+        Self: 'a;
 
     #[inline(always)]
     fn new() -> Self {
@@ -259,17 +279,26 @@ impl<const MIN_ALIGN: usize> BumpAllocator2 for bumpalo::Bump<MIN_ALIGN> {
 
     #[inline(always)]
     fn checkpoint(&self) -> Self::Checkpoint {
-        ()
+        Unimplemented
     }
 
     #[inline(always)]
     unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
         _ = checkpoint;
     }
+
+    #[inline(always)]
+    fn begin_scope(&self) -> Self::BeginScope<'_> {
+        Unimplemented
+    }
 }
 
 impl BumpAllocator2 for blink_alloc::Blink {
-    type Checkpoint = ();
+    type Checkpoint = Unimplemented;
+    type BeginScope<'a>
+        = Unimplemented
+    where
+        Self: 'a;
 
     #[inline(always)]
     fn new() -> Self {
@@ -312,12 +341,17 @@ impl BumpAllocator2 for blink_alloc::Blink {
 
     #[inline(always)]
     fn checkpoint(&self) -> Self::Checkpoint {
-        ()
+        Unimplemented
     }
 
     #[inline(always)]
     unsafe fn reset_to(&self, checkpoint: Self::Checkpoint) {
         _ = checkpoint;
+    }
+
+    #[inline(always)]
+    fn begin_scope(&self) -> Self::BeginScope<'_> {
+        Unimplemented
     }
 }
 
@@ -355,6 +389,11 @@ impl<B: BumpAllocator2> Newtype<B> {
     #[inline(always)]
     fn try_alloc_slice_copy<T: Copy>(&self, value: &[T]) -> Option<&mut [T]> {
         B::try_alloc_slice_copy(&self.0, value)
+    }
+
+    #[inline(always)]
+    fn begin_scope(&self) -> B::BeginScope<'_> {
+        B::begin_scope(&self.0)
     }
 
     #[inline(always)]
@@ -424,6 +463,9 @@ mod create_bump_by_library {
 
             #[allow(dead_code)]
             pub type Checkpoint = bump_scope::Checkpoint;
+
+            #[allow(dead_code)]
+            pub type BeginScope<'a> = bump_scope::Bump<'a, C>;
         };
     }
 
@@ -444,7 +486,10 @@ mod create_bump_by_library {
             pub type Bump = Newtype<bumpalo::Bump<$min_align>>;
 
             #[allow(dead_code)]
-            pub type Checkpoint = ();
+            pub type Checkpoint = Unimplemented;
+
+            #[allow(dead_code)]
+            pub type BeginScope = Unimplemented;
         };
     }
 
@@ -453,7 +498,10 @@ mod create_bump_by_library {
             pub type Bump = Newtype<blink_alloc::Blink>;
 
             #[allow(dead_code)]
-            pub type Checkpoint = ();
+            pub type Checkpoint = Unimplemented;
+
+            #[allow(dead_code)]
+            pub type BeginScope = Unimplemented;
         };
     }
 
@@ -479,6 +527,7 @@ macro_rules! benches_library {
         }
     ) => {
         pastey::paste! {
+            #[allow(mismatched_lifetime_syntaxes)]
             mod [<$name _ $library _impl>] {
                 crate::create_bump_by_library::$library!($min_align);
 
@@ -1065,6 +1114,29 @@ benches! {
         }
         run(bump: &mut Bump) {
             bump.reset();
+        }
+    }
+
+    create_scope {
+        min_align(1)
+        wrap(run) {
+            let bump = Bump::with_capacity(1024);
+            run(&bump);
+        }
+        run(bump: &Bump) -> BeginScope {
+            bump.begin_scope()
+        }
+    }
+
+    drop_scope {
+        min_align(1)
+        wrap(run) {
+            let bump = Bump::with_capacity(1024);
+            let scope = bump.begin_scope();
+            run(scope);
+        }
+        run(scope: BeginScope) {
+            drop(scope)
         }
     }
 

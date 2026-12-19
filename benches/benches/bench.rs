@@ -110,6 +110,8 @@ benches! {
     black_box_deallocate
     black_box_deallocate_non_last
 
+    create_scope
+    drop_scope
     checkpoint
     reset_to
     reset

@@ -116,17 +116,21 @@ If the layout is not statically known then the compiler can not do as many optim
 
 ### Scopes, Checkpoints, Reset
 
+- **`create_scope`** —  constructs a scope (`bump-scope`'s `begin_scope()`)
+- **`drop_scope`** —  drops a scope (dropping a `Bump` created by `bump-scope`'s `begin_scope()`)
 - **`checkpoint`** —  constructs a checkpoint
 - **`reset_to`** —  resets to a given checkpoint
 - **`reset`** —  resets the bump allocator after allocating a `u32`
 
 <!-- scopes table start -->
 
-| name       | bump-scope (up) | bump-scope (down) | bumpalo  | blink-alloc |
-|------------|-----------------|-------------------|----------|-------------|
-| checkpoint | 3 \| 0          | 3 \| 0            | —        | —           |
-| reset_to   | 7 \| 2          | 7 \| 2            | —        | —           |
-| reset      | 28 \| 5         | 27 \| 5           | 23 \| 2  | 26 \| 3     |
+| name         | bump-scope (up) | bump-scope (down) | bumpalo  | blink-alloc |
+|--------------|-----------------|-------------------|----------|-------------|
+| create_scope | 14 \| 0         | 14 \| 0           | —        | —           |
+| drop_scope   | 12 \| 3         | 12 \| 3           | —        | —           |
+| checkpoint   | 3 \| 0          | 3 \| 0            | —        | —           |
+| reset_to     | 7 \| 2          | 7 \| 2            | —        | —           |
+| reset        | 28 \| 5         | 27 \| 5           | 23 \| 2  | 26 \| 3     |
 
 <!-- scopes table end -->
 
