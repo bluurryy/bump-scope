@@ -240,7 +240,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
             kind: BumpKind::scope(self),
         };
 
-        self.chunk.set(Chunk::CLAIMED);
+        self.chunk.set(Chunk::BORROWED);
 
         scope
     }
@@ -1045,10 +1045,10 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
-    doc::doc_is_claimed! {
+    doc::doc_is_borrowed_by_child! {
         #[inline(always)]
-        pub fn is_claimed(&self) -> bool {
-            self.chunk.get().is_claimed()
+        pub fn is_borrowed_by_child(&self) -> bool {
+            self.chunk.get().is_borrowed_by_child()
         }
     }
 
@@ -1115,7 +1115,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         // The dummy chunks have a negative capacity, so not even zero bytes would be satisfied.
         // Hence, we branch on chunk kind right away instead of checking remaining space.
         match self.chunk.get().kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::Borrowed => Err(E::borrowed()),
             ChunkKind::ConstConstructed => {
                 let Ok(layout) = Layout::from_size_align(additional, 1) else {
                     return Err(E::capacity_overflow());
@@ -1164,7 +1164,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         // The dummy chunks have a negative capacity, so no layout would be satisfied.
         // Hence, we branch on chunk kind right away instead of checking `chunk.can_fit`.
         match self.chunk.get().kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::Borrowed => Err(E::borrowed()),
             ChunkKind::ConstConstructed => {
                 let allocator = self.allocator();
                 let size = ChunkSizeCapacity(layout);
@@ -1198,7 +1198,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         // The dummy chunks have a negative capacity, so no layout would be satisfied.
         // Hence, we branch on chunk kind right away instead of checking `chunk.can_fit`.
         match self.chunk.get().kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::Borrowed => Err(E::borrowed()),
             ChunkKind::ConstConstructed => {
                 let allocator = self.allocator();
                 let size = ChunkSize(size);
@@ -1250,15 +1250,15 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     unsafe fn drop_slow(&mut self) {
         match self.kind {
             BumpKind::Scope(ref scope) => {
-                if unlikely(scope.checkpoint().chunk.is_claimed::<C>()) {
-                    // This scope was created when the parent was claimed.
-                    debug_assert!(self.chunk.get().is_claimed());
+                if unlikely(scope.checkpoint().chunk.is_borrowed_by_child::<C>()) {
+                    // This scope was created when the parent was borrowed.
+                    debug_assert!(self.chunk.get().is_borrowed_by_child());
 
                     // There's nothing for us to do.
                     return;
                 }
 
-                // We handled the "claimed" case and our callee, `drop`, handled the
+                // We handled the "borrowed" case and our callee, `drop`, handled the
                 // case for an allocated chunk, so only the const constructed chunk case is left.
                 debug_assert!(scope.checkpoint().chunk.is_const_constructed::<C>());
 
@@ -1337,7 +1337,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         A: Allocator,
     {
         let new_chunk: AllocatedChunk<C> = match self.chunk.get().kind() {
-            ChunkKind::Claimed => Err(E::claimed()),
+            ChunkKind::Borrowed => Err(E::borrowed()),
             ChunkKind::ConstConstructed => {
                 let allocator = self.allocator();
                 let size = ChunkSizeCapacity(*layout);
@@ -1381,7 +1381,7 @@ impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
         if let BumpKind::Scope(ref scope) = self.kind
             && !scope.checkpoint().chunk.is_dummy::<C>()
         {
-            debug_assert!(scope.parent().is_claimed());
+            debug_assert!(scope.parent().is_borrowed_by_child());
 
             // SAFETY: we checked above that the checkpoint is not a dummy
             unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
@@ -1617,7 +1617,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         debug_assert!(!checkpoint.chunk.is_dummy::<C>());
 
         #[cfg(debug_assertions)]
-        if !self.is_claimed() {
+        if !self.is_borrowed_by_child() {
             let belongs = self
                 .chunks()
                 .small_to_big()
@@ -1643,15 +1643,15 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     unsafe fn reset_to_dummy_checkpoint(&self, checkpoint: Checkpoint) {
         debug_assert!(checkpoint.chunk.is_dummy::<C>());
 
-        if unlikely(checkpoint.chunk.is_claimed::<C>()) {
-            // This checkpoint was created when we were claimed.
-            debug_assert!(self.chunk.get().is_claimed());
+        if unlikely(checkpoint.chunk.is_borrowed_by_child::<C>()) {
+            // This checkpoint was created when we were borrowed.
+            debug_assert!(self.chunk.get().is_borrowed_by_child());
 
             // There's nothing for us to do.
             return;
         }
 
-        // We handled the "claimed" case and our callee, `reset_to`, handled the
+        // We handled the "borrowed" case and our callee, `reset_to`, handled the
         // case for an allocated chunk, so only the const constructed chunk case is left.
         debug_assert!(checkpoint.chunk.is_const_constructed::<C>());
 
@@ -1693,7 +1693,7 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
-    /// [is_claimed]: Bump::is_claimed
+    /// [is_borrowed_by_child]: Bump::is_borrowed_by_child
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> Bump<'parent, NEW_C, A> {
         const_assert_matches_upwards::<C, NEW_C>();

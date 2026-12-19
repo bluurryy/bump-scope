@@ -28,7 +28,7 @@ up_and_down! {
             match catch(AssertUnwindSafe(f)) {
                 Ok(_) => panic!("expected panic"),
                 Err(err) => {
-                    assert!(err == "bump allocator is claimed" || err == "bump allocator is already claimed", "wrong panic message: {err}");
+                    assert!(err == "bump allocator is borrowed" || err == "bump allocator is already borrowed", "wrong panic message: {err}");
                 }
             }
         }

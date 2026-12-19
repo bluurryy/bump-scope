@@ -1,5 +1,5 @@
-//! NB: we mustn't compare the `CLAIMED` or `CONST_CONSTRUCTED` directly, since there might be multiple instances of the `Header` because
-//! a `const` can be evaluated multiple times. We must compare the `pos` to `CLAIMED_POS` etc. to find out whether it's a claimed chunk.
+//! NB: we mustn't compare the `BORROWED` or `CONST_CONSTRUCTED` directly, since there might be multiple instances of the `Header` because
+//! a `const` can be evaluated multiple times. We must compare the `pos` to `BORROWED_POS` etc. to find out whether it's a borrowed chunk.
 
 use core::ptr::NonNull;
 
@@ -27,8 +27,8 @@ const DUMMY_DOWNWARDS: Header = Header {
     end: DUMMY_POS_PLUS_16,
 };
 
-static CLAIMED_UPWARDS: Header = DUMMY_UPWARDS;
-static CLAIMED_DOWNWARDS: Header = DUMMY_DOWNWARDS;
+static BORROWED_UPWARDS: Header = DUMMY_UPWARDS;
+static BORROWED_DOWNWARDS: Header = DUMMY_DOWNWARDS;
 static CONST_CONSTRUCTED_UPWARDS: Header = DUMMY_UPWARDS;
 static CONST_CONSTRUCTED_DOWNWARDS: Header = DUMMY_DOWNWARDS;
 
@@ -39,11 +39,11 @@ pub(crate) struct DummyChunk<const C: BumpConfig> {
 }
 
 impl<const C: BumpConfig> DummyChunk<C> {
-    pub(crate) const CLAIMED: Self = Self {
+    pub(crate) const BORROWED: Self = Self {
         header: NonNull::from_ref(if config!(upwards) {
-            &CLAIMED_UPWARDS
+            &BORROWED_UPWARDS
         } else {
-            &CLAIMED_DOWNWARDS
+            &BORROWED_DOWNWARDS
         }),
     };
 
