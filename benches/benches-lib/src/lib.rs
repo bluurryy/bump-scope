@@ -5,6 +5,11 @@ use std::{
 
 pub struct Unimplemented;
 
+impl Drop for Unimplemented {
+    fn drop(&mut self) {}
+}
+
+#[expect(clippy::missing_safety_doc)]
 pub unsafe trait Allocator2 {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
     fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError>;
@@ -163,6 +168,7 @@ pub trait BumpAllocator2: Allocator2 {
     fn reset(&mut self);
 
     fn checkpoint(&self) -> Self::Checkpoint;
+    #[expect(clippy::missing_safety_doc)]
     unsafe fn reset_to(&self, checkpoint: Self::Checkpoint);
 
     fn begin_scope(&self) -> Self::BeginScope<'_>;
