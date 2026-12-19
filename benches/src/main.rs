@@ -159,7 +159,7 @@ const TABLE_SECTIONS: &[(&str, &[&str])] = &[
             "black_box_deallocate*",
         ],
     ),
-    ("misc", &["checkpoint", "reset_to", "warm_up", "reset"]),
+    ("scopes", &["checkpoint", "reset_to", "reset"]),
 ];
 
 fn replace_section(readme: &str, section_name: &str, new_content: &str) -> String {

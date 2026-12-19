@@ -116,19 +116,19 @@ If the layout is not statically known then the compiler can not do as many optim
 
 ### Scopes, Checkpoints, Reset
 
-- **`warm_up`** —  constructs a bump allocator and allocates a `u32`
+- **`checkpoint`** —  constructs a checkpoint
+- **`reset_to`** —  resets to a given checkpoint
 - **`reset`** —  resets the bump allocator after allocating a `u32`
 
-<!-- misc table start -->
+<!-- scopes table start -->
 
-| name       | bump-scope (up) | bump-scope (down) | bumpalo    | blink-alloc |
-|------------|-----------------|-------------------|------------|-------------|
-| checkpoint | 3 \| 0          | 3 \| 0            | —          | —           |
-| reset_to   | 7 \| 2          | 7 \| 2            | —          | —           |
-| warm_up    | 541 \| 67       | 538 \| 68         | 678 \| 77  | 601 \| 68   |
-| reset      | 28 \| 5         | 27 \| 5           | 23 \| 2    | 26 \| 3     |
+| name       | bump-scope (up) | bump-scope (down) | bumpalo  | blink-alloc |
+|------------|-----------------|-------------------|----------|-------------|
+| checkpoint | 3 \| 0          | 3 \| 0            | —        | —           |
+| reset_to   | 7 \| 2          | 7 \| 2            | —        | —           |
+| reset      | 28 \| 5         | 27 \| 5           | 23 \| 2  | 26 \| 3     |
 
-<!-- misc table end -->
+<!-- scopes table end -->
 
 [^1]: `blink-alloc` does not support setting a minimum alignment
 [^2]: the shrink implementations differ a lot, `bump-scope` always tries to shrink the allocation, `bumpalo` only shrinks if it can do so with a `copy_nonoverlapping` and `blink-alloc` does not shrink allocations unless required due to alignment

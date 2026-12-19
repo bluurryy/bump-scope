@@ -112,6 +112,5 @@ benches! {
 
     checkpoint
     reset_to
-    warm_up
     reset
 }

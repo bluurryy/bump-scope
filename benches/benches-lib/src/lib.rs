@@ -327,6 +327,7 @@ pub struct Newtype<B: BumpAllocator2>(B);
 
 impl<B: BumpAllocator2> Newtype<B> {
     #[inline(always)]
+    #[expect(dead_code)]
     fn new() -> Self {
         Newtype(B::new())
     }
@@ -1052,18 +1053,6 @@ benches! {
         }
         run(bump: &Bump, ptr: NonNull<u8>, layout: Layout) {
             unsafe { bump.deallocate(ptr, layout) }
-        }
-    }
-
-    warm_up {
-        min_align(1)
-        wrap(run) {
-            run();
-        }
-        run() -> Bump {
-            let bump = Bump::new();
-            bump.alloc(0u32);
-            bump
         }
     }
 
