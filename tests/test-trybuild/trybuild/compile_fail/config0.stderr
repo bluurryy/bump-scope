@@ -278,7 +278,7 @@ error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::dummy_chunk::DummyChunk::<0>::CLAIMED::{constant#0}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::chunk_types::dummy_chunk::DummyChunk::<0>::BORROWED::{constant#0}` failed inside this call
   |
  ::: $WORKSPACE/src/chunk_types/dummy_chunk.rs
   |
@@ -325,14 +325,14 @@ note: erroneous constant encountered
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/chunk.rs
   |
-  |         self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
-  |                          ^^^^^^^^^^^^^^^^^^^^^^^^
+  |         self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<0>::is_claimed`
+note: the above error was encountered while instantiating `fn bump_scope::chunk_types::chunk::Chunk::<0>::is_borrowed`
  --> $WORKSPACE/src/chunk_types/chunk.rs
   |
-  |             } else if self.is_claimed() {
-  |                       ^^^^^^^^^^^^^^^^^
+  |             } else if self.is_borrowed() {
+  |                       ^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
@@ -1269,8 +1269,8 @@ note: erroneous constant encountered
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/erased_chunk.rs
   |
-  |         self.as_ptr() == DummyChunk::<C>::CLAIMED.as_ptr()
-  |                          ^^^^^^^^^^^^^^^^^^^^^^^^
+  |         self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: erroneous constant encountered
  --> $WORKSPACE/src/bump.rs
