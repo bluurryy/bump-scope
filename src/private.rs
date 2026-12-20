@@ -42,7 +42,7 @@ where
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
-pub fn vec_from_elem_in<T, A>(value: T, count: usize, alloc: A) -> Vec<T, A>
+pub fn vec_repeat_in<T, A>(value: T, count: usize, alloc: A) -> Vec<T, A>
 where
     T: Clone,
     A: Allocator,
@@ -59,7 +59,7 @@ where
 }
 
 #[cfg(feature = "alloc")]
-pub fn vec_try_from_elem_in<T, A>(value: T, count: usize, alloc: A) -> Result<Vec<T, A>, AllocError>
+pub fn vec_try_repeat_in<T, A>(value: T, count: usize, alloc: A) -> Result<Vec<T, A>, AllocError>
 where
     T: Clone,
     A: Allocator,

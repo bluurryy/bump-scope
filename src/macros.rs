@@ -60,7 +60,7 @@ macro_rules! __vec {
         $crate::private::box_try_new_in([$($values),*], $bump).map(|b| <[_]>::into_vec(b))
     };
     [try in $bump:expr; $value:expr; $count:expr] => {
-        $crate::private::vec_try_from_elem_in($value, $count, $bump)
+        $crate::private::vec_try_repeat_in($value, $count, $bump)
     };
     [$($tt:tt)*] => {
         $crate::private::alloc::vec![$($tt)*]
@@ -75,7 +75,7 @@ macro_rules! __vec_panicking {
         <[_]>::into_vec($crate::private::alloc::boxed::Box::new_in([$($values),*], $bump))
     };
     [in $bump:expr; $value:expr; $count:expr] => {
-        $crate::private::vec_from_elem_in($value, $count, $bump)
+        $crate::private::vec_repeat_in($value, $count, $bump)
     };
 }
 

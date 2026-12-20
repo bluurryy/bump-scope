@@ -38,7 +38,7 @@ zst_or_not! {
 
     init_fill_with
 
-    vec_from_elem_in
+    vec_repeat_in
 }
 
 fn init_clone<T: Testable>() {
@@ -67,7 +67,7 @@ fn init_fill_with<T: Testable>() {
     });
 }
 
-fn vec_from_elem_in<T: Testable>() {
+fn vec_repeat_in<T: Testable>() {
     expected_drops(4).panic_on_clone(3).run(|| {
         let bump: Bump = Bump::new();
         let _vec = extra::vec![in &bump; T::default(); 5];
