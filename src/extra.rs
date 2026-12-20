@@ -45,6 +45,7 @@ use crate::{
     NoDrop, Unmanaged, VecU,
     containers::BoxedSliceInitializer,
     error_mode::ErrorMode,
+    polyfill::non_null::as_non_null_ptr,
     traits::{BumpAllocatorOrUnmanaged, BumpAllocatorScopeOrUnmanaged},
     util::SizedTypeProperties,
 };
@@ -467,7 +468,7 @@ where
 /// ```
 #[inline]
 #[cfg(feature = "panic-on-alloc")]
-pub fn vec_append<T, A>(vec: &mut Vec<T, A>, slice: impl OwnedSlice)
+pub fn vec_append<T, A>(vec: &mut Vec<T, A>, slice: impl OwnedSlice<Item = T>)
 where
     A: Allocator,
 {
@@ -477,7 +478,7 @@ where
         let slice = NonNull::from(owned_slice.owned_slice_ref());
         vec.reserve(slice.len());
 
-        let src = slice.cast::<T>().as_ptr();
+        let src = as_non_null_ptr(slice).as_ptr();
         let dst = vec.as_mut_ptr().add(vec.len());
         ptr::copy_nonoverlapping(src, dst, slice.len());
 
@@ -513,7 +514,7 @@ where
 /// # Ok::<(), core::alloc::AllocError>(())
 /// ```
 #[inline]
-pub fn vec_try_append<T, A>(vec: &mut Vec<T, A>, slice: impl OwnedSlice) -> Result<(), AllocError>
+pub fn vec_try_append<T, A>(vec: &mut Vec<T, A>, slice: impl OwnedSlice<Item = T>) -> Result<(), AllocError>
 where
     A: Allocator,
 {
@@ -523,7 +524,7 @@ where
         let slice = NonNull::from(owned_slice.owned_slice_ref());
         vec.try_reserve(slice.len()).map_err(|_| AllocError)?;
 
-        let src = slice.cast::<T>().as_ptr();
+        let src = as_non_null_ptr(slice).as_ptr();
         let dst = vec.as_mut_ptr().add(vec.len());
         ptr::copy_nonoverlapping(src, dst, slice.len());
 
