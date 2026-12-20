@@ -1,6 +1,9 @@
 [workspace]
 members = ["fuzz", "fuzz/fuzz_lib", "tests/*"]
 
+[workspace.metadata.release]
+consolidate-commits = false
+
 [package]
 name = "bump-scope"
 version = "3.0.1"
