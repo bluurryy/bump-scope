@@ -183,4 +183,24 @@ up_and_down! {
         std::thread::spawn(inner);
         std::thread::spawn(inner);
     }
+
+    #[test]
+    fn test_misalignment_due_to_reset() {
+        const ALIGNED: BumpConfig = BumpConfigBuilder(C).min_align(16).build();
+
+        let bump = Bump::<C>::new();
+        bump.alloc(0u8).leak();
+
+        {
+            let scope = bump.begin_scope();
+            assert_eq!(scope.allocated(), 1);
+
+            let mut scope_aligned = scope.change_config::<ALIGNED>();
+            assert_eq!(scope_aligned.allocated(), 16);
+
+            // this mustn't move the bump pointer!
+            scope_aligned.reset();
+            assert_eq!(scope_aligned.allocated(), 16);
+        }
+    }
 }

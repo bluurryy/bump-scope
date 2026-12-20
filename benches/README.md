@@ -13,7 +13,7 @@ The benchmarks results in the tables below are shown in the format "instructions
 These are the results of a benchmark run with <!-- version start -->`rustc 1.100.1 (20ddd0171 2026-11-25)` on `x86_64-unknown-linux-musl` using `LLVM version 23.1.5`<!-- version end -->.
 
 We compare the following bump allocator crates:
-- **bump-scope** <!-- bump-scope-version start -->3.0.0-dev<!-- bump-scope-version end -->
+- **bump-scope** <!-- bump-scope-version start -->3.0.2<!-- bump-scope-version end -->
 - **bumpalo** <!-- bumpalo-version start -->3.20.4<!-- bumpalo-version end -->
 - **blink-alloc** <!-- blink-alloc-version start -->0.4.0<!-- blink-alloc-version end -->
 

@@ -2,6 +2,7 @@ use core::{
     alloc::{AllocError, Allocator, Layout},
     cell::Cell,
     fmt,
+    num::NonZero,
     panic::{RefUnwindSafe, UnwindSafe},
     ptr::NonNull,
 };
@@ -1716,9 +1717,18 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
         unsafe {
             // Reset the chunk position of the checkpoint chunk.
-            let ptr = checkpoint.chunk.as_ptr().with_addr(checkpoint.address).cast();
-            AllocatedChunk::<C>::from_ptr(checkpoint.chunk.as_ptr()).set_pos(ptr);
-            self.chunk.set(Chunk::from_ptr(checkpoint.chunk.as_ptr()));
+            let unaligned_addr = checkpoint.address.get();
+            let addr = align_pos(config!(upwards), config!(min_align), unaligned_addr);
+
+            // SAFETY: the logical allocation end is always aligned to `min_align`, so
+            // `align_pos` cannot result in 0
+            let addr = NonZero::new_unchecked(addr);
+            let pos = checkpoint.chunk.as_ptr().with_addr(addr).cast();
+
+            let chunk = AllocatedChunk::<C>::from_ptr(checkpoint.chunk.as_ptr());
+            chunk.set_pos(pos);
+
+            self.chunk.set(Chunk::from_allocated(chunk));
         }
     }
 

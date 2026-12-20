@@ -1260,6 +1260,108 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
   |             chunk.set_pos_addr_and_align(ptr.addr().get());
   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<'_, 0>::reset_to_non_dummy_checkpoint::{constant#0}` failed inside this call
+  |
+ ::: $WORKSPACE/src/bump.rs
+  |
+  |             let addr = align_pos(config!(upwards), config!(min_align), unaligned_addr);
+  |                                  ---------------- in this macro invocation
+  |
+note: inside `upwards`
+ --> $WORKSPACE/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/src/bump.rs
+  |
+  |             let addr = align_pos(config!(upwards), config!(min_align), unaligned_addr);
+  |                                  ---------------- in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0080]: evaluation panicked: invalid bump config
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::Bump::<'_, 0>::reset_to_non_dummy_checkpoint::{constant#1}` failed inside this call
+  |
+ ::: $WORKSPACE/src/bump.rs
+  |
+  |             let addr = align_pos(config!(upwards), config!(min_align), unaligned_addr);
+  |                                                    ------------------ in this macro invocation
+  |
+note: inside `min_align`
+ --> $WORKSPACE/src/config.rs
+  |
+  |                       assert_valid_config(config);
+  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / bit_fields! {
+  | |     mod fields;
+  | |
+  | |     /// Read configuration parameters.
+... |
+  | | }
+  | |_- in this macro invocation
+note: inside `config::assert_valid_config`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: $WORKSPACE/src/config.rs
+  |
+  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
+  |     -------------------------------------------------------------- in this macro invocation
+
+note: erroneous constant encountered
+ --> $WORKSPACE/src/config.rs
+  |
+  |         const { $crate::config::read::$name(C) }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+ ::: $WORKSPACE/src/bump.rs
+  |
+  |             let addr = align_pos(config!(upwards), config!(min_align), unaligned_addr);
+  |                                                    ------------------ in this macro invocation
+  |
+  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: the above error was encountered while instantiating `fn Bump::<'_, 0>::reset_to_non_dummy_checkpoint`
+ --> $WORKSPACE/src/bump.rs
+  |
+  |             unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/erased_chunk.rs
   |
