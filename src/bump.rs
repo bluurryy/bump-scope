@@ -148,7 +148,7 @@ impl<'parent, const C: BumpConfig, A: Allocator> BumpKind<'parent, C, A> {
 //     on one thread and later deallocate it on another.
 unsafe impl<const C: BumpConfig, A> Send for Bump<'static, C, A> where A: Send + Allocator {}
 
-impl<const C: BumpConfig, A: Allocator + UnwindSafe> UnwindSafe for Bump<'_, C, A> {}
+impl<const C: BumpConfig, A: Allocator + UnwindSafe + RefUnwindSafe> UnwindSafe for Bump<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'_, C, A> {}
 
 impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
