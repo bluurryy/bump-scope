@@ -172,7 +172,7 @@ impl<T, A: Allocator> BumpAllocation<[T], A> {
         self.into_box().into_vec()
     }
 
-    /// Returns this bump allocation as a <code>[VecU]\<T, A\></code>.
+    /// Returns this bump allocation as a <code>[VecU]\<T\></code>.
     ///
     /// The returned `Vec` has a zero-sized dummy allocator which doesn't support
     /// allocations. As such `Vec` apis that allocate or grow, like
