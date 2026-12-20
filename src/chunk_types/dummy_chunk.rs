@@ -6,7 +6,7 @@ use core::ptr::{self, NonNull};
 use crate::{
     chunk_types::dummy_memory_region::{DUMMY_POS, DUMMY_POS_MINUS_16, DUMMY_POS_PLUS_16},
     config::{BumpConfig, config},
-    util::down_align_usize,
+    util::{const_assert, down_align_usize},
 };
 
 #[repr(C, align(16))]
@@ -46,6 +46,8 @@ static DUMMIES: Dummies = Dummies {
 };
 
 pub(crate) fn is_dummy_chunk(ptr: NonNull<()>) -> bool {
+    // required for the downwards alignment to result in the same address as DUMMIES
+    const_assert!(size_of::<Dummies>() <= DUMMY_ALIGNMENT);
     let addr = ptr.addr().get();
     down_align_usize(addr, DUMMY_ALIGNMENT) == ptr::from_ref(&DUMMIES).addr()
 }
