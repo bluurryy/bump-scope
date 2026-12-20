@@ -7,10 +7,6 @@
 [![License](https://img.shields.io/crates/l/bump_scope)](#license)
 [![handmade](https://img.shields.io/badge/handmade-4b0)](#)
 
-> [!WARNING]  
-> This is the **in-development version 3.0.0**, which contains breaking changes and is not yet released. 
-> For the latest release see [the `v2` branch](https://github.com/bluurryy/bump-scope/tree/v2).
-
 <!-- crate documentation intro start -->
 A fast bump allocator that supports allocation scopes / checkpoints. Aka an arena for values of arbitrary types.
 <!-- crate documentation intro end -->
