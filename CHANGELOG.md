@@ -7,58 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*This release contains a big rewrite of the library with many API changes. 
+I recommend reacquainting yourself with `bump-scope` by reading the crate docs.*
+
 ### Added
 
-- Use the now stable `core::alloc::Allocator` api
-- Any `Allocator` can now be used as the base allocator (including for const construction)
-- Add `const_new` and `const_new_in` to const construct `Bump`s
-- Add `.allocated()` to `BumpAllocator` as a shorthand for `.stats().allocated()`
-- Add `default_initial_chunk_size` configuration parameter
+- Any `Allocator` can now be used as the base allocator
+- Add `.allocated()` as a shorthand for `.chunks().allocated()`
+- Add `min_chunk_size` configuration parameter
 - Implement `TakeOwnedSlice` for `BoxedArrayIntoIter`
-- Add `BumpPool::allocated()`
-- Add `Bump::reserve_layout`
+- Add `Bump::{reserve_layout, reserve_chunk}`
+- **Breaking:** The slice provided to `alloc_uninit_slice_for` no longer has to have the same element type as the allocated slice
+- **Breaking:** Change `Box`'s `OwnedSlice` implementation to use `BoxedArrayIntoIter` as its `Take` type
 
 ### Changed
 
+- **Breaking:** Use the stable `Allocator` api and no other
+- **Breaking:** `Bump` can now only be constructed with `new(_in)`, you can reserve capacity using `reserve`, `reserve_chunk` and `reserve_layout`
+- **Breaking:** The only way to create child scope is now using `.begin_scope()`
 - **Breaking:** Replaced `BumpPool` with `PerThreadBump`
-- **Breaking:** Rename `.scope_guard()` to `.begin_scope()`
-- **Breaking:** Change `.scope()` to always return `BumpScope`s by value
-- **Breaking:** Change `alloc_*` methods to now return a `BumpAllocation<T, &Self>` type instead of `BumpBox<'_, T>`
-- **Breaking:** Replace `BumpSettings` type with `BumpConfig` const generic
-- **Breaking:** Replace `scoped_aligned` with `begin_scope().with_config()`
-- **Breaking:** Rename `with_settings` to `change_config`, `borrow_with_settings` to `ref_change_config` and `borrow_mut_with_settings` to `mut_change_config`
-- **Breaking:** Redesigned bump allocator traits, no more `Core` and `Typed` variants
-- **Breaking:** Rename `guaranteed_allocated` setting to  not-`const_constructible`
-- **Breaking:** Change default config value of `const_constructible` to `true`
-- **Breaking:** Rename `Bump::unallocated()` to `Bump::const_new()`
-- **Breaking:** Swap base allocator and bump config generic parameters
-- **Breaking:** The slice provided to `alloc_uninit_slice_for` no longer has to have the same element type as the allocated slice
-- **Breaking:** Change `Box`'s `OwnedSlice` implementation to use `BoxedArrayIntoIter` as its `Take` type
-- **Breaking:** Rename `alloc_*_mut` to `mut_alloc_*`
-- **Breaking:** Rename `BumpScopeGuard`'s `.scope()` to `.scope_by_value()`
-- **Breaking:** Rename `stats` to `chunks` and `Stats` to `Chunks`
-- **Breaking:** Replace `scoped_with_config` with `begin_scope().with_config()`
-- <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators don't benefit from that, and it leads to wasted space.</details>
+- **Breaking:** Change `alloc_*` methods to now return a `BumpAllocation<T, &Self>`
+- **Breaking:** Replace `BumpSettings` with a `BumpConfig` const generic and swap parameter position with base allocator
+- **Breaking:** Only very basic `BumpAllocator` traits
+- **Breaking:** Rename `stats` to `chunks`
+- <details><summary> Change chunk size calculation so that a `[usize; 2]` is no longer subtracted from the layout size. </summary> This was originally intended for more friendly allocation sizes for glibc's malloc, leaving space for its metadata. However other allocators don't necessarily benefit from that, where it can also lead to wasted space.</details>
 
 ### Removed
 
-- **Breaking:** Remove `BumpBox`, `BumpVec`, `BumpString`, `MutBumpVec`, `MutBumpString`, `MutBumpVecRev` and associated types
-- **Breaking:** Remove `WithoutDealloc` and `WithoutShrink`
-- **Breaking:** Remove `as_scope` and `as_mut_scope`
-- **Breaking:** Remove allocator api polyfill at `bump_scope::alloc`
+
 - **Breaking:** Remove `allocator-api2-02`, `*-03` and `*-04` features and the corresponding compatibility
+- **Breaking:** Remove our own allocator api polyfill at `bump_scope::alloc`
+- **Breaking:** Remove custom boxes, vectors, strings and their associated types
+- **Breaking:** Remove `WithoutDealloc` and `WithoutShrink`
 - **Breaking:** Remove individual `nightly-*` features, there is now only the all-encompassing `nightly` feature
-- **Breaking:** Remove `BaseAllocator` trait, any `Allocator` can be used now
+- **Breaking:** Remove `BaseAllocator` trait
 - **Breaking:** Remove bump allocator trait guarantee about allowing dealloc with a dangling pointer
-- **Breaking:** Remove `as_(mut_)scope`, use `as_(mut_)bump_scope` instead
-- **Breaking:** Remove `BumpScope`'s `From<&Bump>` and `From<&mut Bump>` implementations
 - **Breaking:** Remove `.any_stats()`, `AnyStats` and associated types
-- **Breaking:** Remove `Bump::unallocated()`, use `const_new` or `const_new_in`
-- **Breaking:** Remove `MINIMUM_CHUNK_SIZE`, replaced by `default_initial_chunk_size`
 - **Breaking:** Remove `into_raw` and `from_raw`, replaced by `into_raw_parts` and `from_raw_parts`
-- **Breaking:** Remove `with_config`
-- **Breaking:** Remove `scoped`
-- **Breaking:** Remove `Default for Bump` when the `"panic-on-alloc"` feature isn't enabled
 
 ### Fixed
 
@@ -68,7 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Improve performance of sized allocations where `align < min_align`
 - Improve performance of `alloc_try_with`, though it no longer tries to free memory for the `Err` variant in the `Ok` branch
-- Improve performance of `alloc_try_with_mut`, removes unnecessary checkpoint and `reset_to`
 
 ## [2.4.0] - 2026-10-06
 
