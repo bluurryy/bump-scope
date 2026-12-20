@@ -1,7 +1,5 @@
-//! Minimal string implementation for internal usage.
-//! Would be replaced by `alloc::String` if that becomes generic over its allocator.
-//!
-//! For now we add a `ErrorMode` generic, just because it makes for simpler code.
+//! `Vec` wrapper for performance improvements and to make it easier
+//! to work with `ErrorMode`.
 
 use core::{
     marker::PhantomData,
@@ -70,6 +68,9 @@ where
 
     #[inline]
     pub(crate) fn shrink_to_fit(&mut self) {
+        // We implement `shrink_to_fit` ourselves, since our `raw_shrink_slice` can do it
+        // more efficiently.
+        //
         // SAFETY: Nothing in this block can panic.
         // We mess with the vectors memory by destructuring it and reconstructing
         // when we're done.
