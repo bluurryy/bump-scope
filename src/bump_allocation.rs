@@ -175,8 +175,8 @@ impl<T, A: Allocator> BumpAllocation<[T], A> {
     /// Returns this bump allocation as a <code>[VecU]\<T, A\></code>.
     ///
     /// The returned `Vec` has a zero-sized dummy allocator which doesn't support
-    /// allocations. As such `Box` apis that allocate or grow, like
-    /// `.clone()` and `.map(...)` will fail.
+    /// allocations. As such `Vec` apis that allocate or grow, like
+    /// `push` and `extend` will fail.
     ///
     /// # Examples
     ///
