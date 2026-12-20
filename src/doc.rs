@@ -203,9 +203,6 @@ macro_rules! doc_reset_to {
         ///
         /// [`reset`]: crate::Bump::reset
         ///
-        /// # Panics
-        /// With `debug_assertions` on, this panics when the checkpoint does not belong to this bump allocator.
-        ///
         /// # Examples
         /// ```
         /// use bump_scope::Bump;

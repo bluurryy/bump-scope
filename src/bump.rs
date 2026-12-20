@@ -158,12 +158,7 @@ impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A
     }
 }
 
-/// <br />
-///
 /// # Constructors
-///
-/// <br />
-/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     cfg_select! {
         feature = "nightly" => {
@@ -211,12 +206,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     }
 }
 
-/// <br />
-///
 /// # Begin child scope
-///
-/// <br />
-/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// Creates a child scope.
     ///
@@ -288,12 +278,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     }
 }
 
-/// <br />
-///
 /// # Alloc methods
-///
-/// <br />
-/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     doc::doc_alloc! {
         panics_on_alloc
@@ -1057,12 +1042,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     }
 }
 
-/// <br />
-///
 /// # Misc
-///
-/// <br />
-/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     doc::doc_chunks! {
         #[inline]
@@ -1439,12 +1419,7 @@ impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<'_, C, A> {
     }
 }
 
-/// <br />
-///
 /// # Reset
-///
-/// <br />
-/// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     doc::doc_checkpoint! {
         #[must_use]
@@ -1714,12 +1689,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     }
 }
 
-/// <br />
-///
 /// # Change `C: BumpConfig` param
-///
-/// <br />
-/// <br />
 impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// Changes this `Bump`'s `C: BumpConfig` parameter.
     ///
@@ -1799,12 +1769,7 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     }
 }
 
-/// <br />
-///
-/// # Low level APIs
-///
-/// <br />
-/// <br />
+/// # Raw parts
 impl<const C: BumpConfig, A: Allocator> Bump<'static, C, A> {
     /// Converts this `Bump` into a raw pointer.
     ///
