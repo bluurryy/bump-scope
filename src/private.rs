@@ -50,14 +50,7 @@ where
     cfg_select! {
         feature = "nightly" => Vec::repeat_in(value, count, alloc),
         _ => {
-            let Ok(layout) = Layout::array::<T>(count) else {
-                capacity_overflow()
-            };
-            let Ok(slice) = alloc.allocate(layout) else {
-                alloc::alloc::handle_alloc_error(layout)
-            };
-            let ptr = slice.cast::<T>().as_ptr();
-            let mut vec = unsafe { Vec::from_raw_parts_in(ptr, 0, count, alloc) };
+            let mut vec = Vec::new_in(alloc);
             vec.extend(core::iter::repeat_n(value, count));
             vec
         }
@@ -70,10 +63,8 @@ where
     T: Clone,
     A: Allocator,
 {
-    let layout = Layout::array::<T>(count).map_err(|_| AllocError)?;
-    let slice = alloc.allocate(layout)?;
-    let ptr = slice.cast::<T>().as_ptr();
-    let mut vec = unsafe { Vec::from_raw_parts_in(ptr, 0, count, alloc) };
+    let mut vec = Vec::new_in(alloc);
+    vec.try_reserve_exact(count).map_err(|_| AllocError)?;
     vec.extend(core::iter::repeat_n(value, count));
     Ok(vec)
 }
