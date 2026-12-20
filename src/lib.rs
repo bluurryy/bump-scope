@@ -157,7 +157,7 @@
 //! - **`nightly`** — Enables nightly features. ***This feature is exempt from semver.***
 //!   - Implements `AllocatorNightly` for `Bump`
 //!   - Adds `Bump::alloc_clone`
-//!   - Uses std's `vec::from_elem_in` instead of our polyfill for the `vec!` macro
+//!   - Uses std's `Vec::repeat_in` instead of our polyfill for the `vec!` macro
 //!   - Promises symbolic alignment to miri for bump allocations
 //!   - Adds `(Take)OwnedSlice` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
 //! <!-- feature documentation end -->
