@@ -60,6 +60,7 @@ use crate::doc::panics_on_alloc;
 /// The bump allocator.
 ///
 /// # Generic parameters
+/// - **`'parent`** — the lifetime of the parent `Bump` if there is one, otherwise `'static`
 /// - **`C`** — the bump allocator config, see [`config`]
 /// - **`A`** — the base allocator, defaults to `Global`
 ///
@@ -103,6 +104,34 @@ use crate::doc::panics_on_alloc;
 ///
 /// # Change configuration values...
 /// - [`change_config`], [`change_config_ref`]
+///
+/// # Tips
+/// When passing a `Bump` around, the `'parent` lifetime generic doesn't matter, so you can write:
+///
+/// ```
+/// # use bump_scope::Bump;
+/// # #[expect(dead_code)]
+/// # trait A {
+/// fn f<'a>(bump: &'a Bump<'_>) -> &'a str; // or
+/// fn g<'a>(bump: &'a Bump<'a>) -> &'a str;
+/// # }
+/// ```
+///
+/// However it might be nicer to create a type alias, so you're only dealing with one
+/// lifetime which you don't even have to name in simple signatures:
+///
+/// ```
+/// # use bump_scope::Bump;
+/// type BumpRef<'a> = &'a Bump<'a>;
+///
+/// # #[expect(dead_code)]
+/// # trait A {
+/// fn h<'a>(bump: BumpRef<'a>) -> &'a str;
+/// fn i(bump: BumpRef<'_>) -> &str;
+/// # }
+/// ```
+///
+/// Similarly `Bump<'static>` could be aliased as `BumpOwner`.
 ///
 /// [new]: Bump::new
 /// [new_in]: Bump::new_in
