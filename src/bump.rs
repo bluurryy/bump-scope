@@ -117,6 +117,7 @@ use crate::doc::panics_on_alloc;
 /// [`change_config_ref`]: Bump::change_config_ref
 /// [`min_chunk_size`]: crate::config::BumpConfigBuilder::min_chunk_size
 /// [`BumpAllocator`]: crate::traits::BumpAllocator
+#[repr(C)]
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
 pub struct Bump<'parent, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator = Global> {
     pub(crate) chunk: Cell<Chunk<C>>,
