@@ -1854,14 +1854,16 @@ impl<const C: BumpConfig, A: Allocator> Bump<'static, C, A> {
     #[inline]
     #[must_use]
     pub fn into_raw_parts(self) -> (NonNull<()>, A) {
+        // Panic before the destructure, so drop runs.
+        if !matches!(self.kind, BumpKind::Owner(_)) {
+            panic_expected_owner();
+        }
+
         destructure!(let Self { chunk, kind } = self);
 
-        let BumpKind::Owner(allocator) = kind else {
-            panic_expected_owner();
-        };
-
+        // We checked above that it's an owner.
+        let BumpKind::Owner(allocator) = kind else { unreachable!() };
         let ptr = chunk.into_inner().as_ptr();
-
         (ptr, allocator)
     }
 
