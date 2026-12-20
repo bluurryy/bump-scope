@@ -74,7 +74,7 @@ impl<T> SizedTypeProperties for T {}
 
 /// Aligns a bump address to the `min_align`.
 ///
-/// This is a noop when `min_align` is `0`.
+/// This is a noop when `min_align` is `1`.
 #[must_use]
 #[inline(always)]
 pub(crate) fn align_pos(up: bool, min_align: usize, pos: usize) -> usize {
