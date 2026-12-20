@@ -1132,7 +1132,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
-    // TODO: add more tests
     doc::doc_reserve_layout! {
         panics_on_alloc
 
