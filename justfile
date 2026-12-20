@@ -153,8 +153,6 @@ fuzz seconds:
     just fuzz-target {{ seconds }} alloc_static_layout
     just fuzz-target {{ seconds }} allocator_api
     just fuzz-target {{ seconds }} bump_down
-    just fuzz-target {{ seconds }} bump_prepare_down
-    just fuzz-target {{ seconds }} bump_prepare_up
     just fuzz-target {{ seconds }} bump_up
     just fuzz-target {{ seconds }} bump_vec
     just fuzz-target {{ seconds }} chunk_size
