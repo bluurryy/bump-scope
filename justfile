@@ -82,6 +82,8 @@ check-clippy-stable:
 check-clippy-nightly:
     cargo +nightly clippy --tests --no-default-features -- -Dwarnings
     cargo +nightly clippy --tests --no-default-features -F alloc -- -Dwarnings
+    cargo +nightly clippy --tests --no-default-features -F std -- -Dwarnings
+    cargo +nightly clippy --tests --no-default-features -F nightly -- -Dwarnings
     cargo +nightly clippy --tests --features bytemuck,zerocopy-08 -- -Dwarnings
     cargo +nightly clippy --tests --all-features -- -Dwarnings
     cd benches && cargo +nightly clippy --tests --benches --workspace -- -Dwarnings
