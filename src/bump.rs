@@ -903,7 +903,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 
     #[inline(always)]
     #[cfg(feature = "alloc")]
-    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<T, &Self>, E> {
+    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<MaybeUninit<T>, &Self>, E> {
         if T::IS_ZST {
             return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
         }
