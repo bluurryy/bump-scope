@@ -7,18 +7,18 @@ up_and_down! {
     fn test_unborrow_via_reset() {
         let mut bump = Bump::<C>::new();
         forget(bump.begin_scope());
-        assert!(bump.is_borrowed_by_child());
+        assert!(bump.is_borrowed());
         bump.reset();
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
     }
 
     #[test]
     fn test_unborrow_via_reset_to_start() {
         let mut bump = Bump::<C>::new();
         forget(bump.begin_scope());
-        assert!(bump.is_borrowed_by_child());
+        assert!(bump.is_borrowed());
         bump.reset_to_start();
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
     }
 
     #[test]
@@ -28,9 +28,9 @@ up_and_down! {
         {
             let mut bump = bump.begin_scope();
             forget(bump.begin_scope());
-            assert!(bump.is_borrowed_by_child());
+            assert!(bump.is_borrowed());
             bump.reset();
-            assert!(!bump.is_borrowed_by_child());
+            assert!(!bump.is_borrowed());
         }
     }
 
@@ -41,9 +41,9 @@ up_and_down! {
         {
             let mut bump = bump.begin_scope();
             forget(bump.begin_scope());
-            assert!(bump.is_borrowed_by_child());
+            assert!(bump.is_borrowed());
             bump.reset_to_start();
-            assert!(!bump.is_borrowed_by_child());
+            assert!(!bump.is_borrowed());
         }
     }
 
@@ -176,7 +176,7 @@ up_and_down! {
             let bump = Bump::<C>::new();
             let mut scope = bump.begin_scope();
             forget(scope.begin_scope());
-            assert!(scope.is_borrowed_by_child());
+            assert!(scope.is_borrowed());
             scope.reset();
         }
 

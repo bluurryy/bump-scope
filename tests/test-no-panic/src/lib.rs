@@ -266,8 +266,8 @@ up_and_down! {
     }
 
     #[inline(never)]
-    pub fn bump_is_borrowed_by_child(bump: &Bump<DEFAULT>) -> bool {
-        bump.is_borrowed_by_child()
+    pub fn bump_is_borrowed(bump: &Bump<DEFAULT>) -> bool {
+        bump.is_borrowed()
     }
 
     #[inline(never)]

@@ -54,7 +54,7 @@ impl<const C: BumpConfig> Chunk<C> {
     }
 
     #[inline(always)]
-    pub(crate) fn is_borrowed_by_child(self) -> bool {
+    pub(crate) fn is_borrowed(self) -> bool {
         self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
     }
 
@@ -63,7 +63,7 @@ impl<const C: BumpConfig> Chunk<C> {
         unsafe {
             if self.is_const_constructed() {
                 ChunkKind::ConstConstructed
-            } else if self.is_borrowed_by_child() {
+            } else if self.is_borrowed() {
                 ChunkKind::Borrowed
             } else {
                 ChunkKind::Allocated(transmute::<Chunk<C>, AllocatedChunk<C>>(self))

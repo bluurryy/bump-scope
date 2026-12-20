@@ -49,41 +49,41 @@ up_and_down! {
     #[test]
     fn test_begin_scope_claimed() {
         let bump = Bump::<C>::new();
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
 
         let child1 = bump.begin_scope();
-        assert!(!child1.is_borrowed_by_child());
+        assert!(!child1.is_borrowed());
 
-        assert!(bump.is_borrowed_by_child());
+        assert!(bump.is_borrowed());
 
         // this is ok, but not useful
         let child2 = bump.begin_scope();
-        assert!(child2.is_borrowed_by_child());
+        assert!(child2.is_borrowed());
 
         drop(child2);
         drop(child1);
 
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
     }
 
     #[test]
     fn test_begin_scope_claimed_reverse_drop_order() {
         let bump = Bump::<C>::new();
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
 
         let child1 = bump.begin_scope();
-        assert!(!child1.is_borrowed_by_child());
+        assert!(!child1.is_borrowed());
 
-        assert!(bump.is_borrowed_by_child());
+        assert!(bump.is_borrowed());
 
         // this is ok, but not useful
         let child2 = bump.begin_scope();
-        assert!(child2.is_borrowed_by_child());
+        assert!(child2.is_borrowed());
 
         drop(child1);
         drop(child2);
 
-        assert!(!bump.is_borrowed_by_child());
+        assert!(!bump.is_borrowed());
     }
 
     #[test]

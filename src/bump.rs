@@ -229,7 +229,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// free space. Shrink will return `Ok` if the alignment doesn't increase but also won't be able to free space.
     /// `chunks()` will return no chunks and `allocated()` will return 0.
     ///
-    /// You can check whether a `Bump` is *borrowed* using [`is_borrowed_by_child`].
+    /// You can check whether a `Bump` is *borrowed* using [`is_borrowed`].
     ///
     /// # Examples
     ///
@@ -255,11 +255,11 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// let bump: Bump = Bump::new();
     /// let mut vec = Vec::<u8, _>::new_in(&bump);
     ///
-    /// assert!(!bump.is_borrowed_by_child());
+    /// assert!(!bump.is_borrowed());
     ///
     /// {
     ///     let scope = bump.begin_scope();
-    ///     assert!(bump.is_borrowed_by_child());
+    ///     assert!(bump.is_borrowed());
     ///     
     ///     // allocating on the scope works
     ///     let mut vec_in_scope = Vec::<u8, _>::new_in(&scope);
@@ -269,13 +269,13 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     ///     assert!(vec.try_reserve(456).is_err());
     /// }
     ///
-    /// assert!(!bump.is_borrowed_by_child());
+    /// assert!(!bump.is_borrowed());
     ///
     /// // now allocating on `bump` works again
     /// vec.reserve(456);
     /// ```
     ///
-    /// [`is_borrowed_by_child`]: Bump::is_borrowed_by_child
+    /// [`is_borrowed`]: Bump::is_borrowed
     pub fn begin_scope(&self) -> Bump<'_, C, A> {
         let scope = Bump {
             chunk: self.chunk.clone(),
@@ -1087,10 +1087,10 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         }
     }
 
-    doc::doc_is_borrowed_by_child! {
+    doc::doc_is_borrowed! {
         #[inline(always)]
-        pub fn is_borrowed_by_child(&self) -> bool {
-            self.chunk.get().is_borrowed_by_child()
+        pub fn is_borrowed(&self) -> bool {
+            self.chunk.get().is_borrowed()
         }
     }
 
@@ -1292,9 +1292,9 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     unsafe fn drop_slow(&mut self) {
         match self.kind {
             BumpKind::Scope(ref scope) => {
-                if unlikely(scope.checkpoint().chunk.is_borrowed_by_child::<C>()) {
+                if unlikely(scope.checkpoint().chunk.is_borrowed::<C>()) {
                     // This scope was created when the parent was borrowed.
-                    debug_assert!(self.chunk.get().is_borrowed_by_child());
+                    debug_assert!(self.chunk.get().is_borrowed());
 
                     // There's nothing for us to do.
                     return;
@@ -1423,7 +1423,7 @@ impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
         if let BumpKind::Scope(ref scope) = self.kind
             && !scope.checkpoint().chunk.is_dummy::<C>()
         {
-            debug_assert!(scope.parent().is_borrowed_by_child());
+            debug_assert!(scope.parent().is_borrowed());
 
             // SAFETY: we checked above that the checkpoint is not a dummy
             unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
@@ -1659,7 +1659,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         debug_assert!(!checkpoint.chunk.is_dummy::<C>());
 
         #[cfg(debug_assertions)]
-        if !self.is_borrowed_by_child() {
+        if !self.is_borrowed() {
             let belongs = self
                 .chunks()
                 .small_to_big()
@@ -1685,9 +1685,9 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     unsafe fn reset_to_dummy_checkpoint(&self, checkpoint: Checkpoint) {
         debug_assert!(checkpoint.chunk.is_dummy::<C>());
 
-        if unlikely(checkpoint.chunk.is_borrowed_by_child::<C>()) {
+        if unlikely(checkpoint.chunk.is_borrowed::<C>()) {
             // This checkpoint was created when we were borrowed.
-            debug_assert!(self.chunk.get().is_borrowed_by_child());
+            debug_assert!(self.chunk.get().is_borrowed());
 
             // There's nothing for us to do.
             return;
@@ -1735,7 +1735,7 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
-    /// [is_borrowed_by_child]: Bump::is_borrowed_by_child
+    /// [is_borrowed]: Bump::is_borrowed
     #[inline]
     pub fn change_config<const NEW_C: BumpConfig>(self) -> Bump<'parent, NEW_C, A> {
         const_assert_matches_upwards::<C, NEW_C>();

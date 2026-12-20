@@ -78,7 +78,7 @@ macro_rules! doc_chunks {
     };
 }
 
-macro_rules! doc_is_borrowed_by_child {
+macro_rules! doc_is_borrowed {
     ($item:item) => {
         /// Returns whether the `Bump` is *borrowed* by a child scope.
         ///
@@ -837,7 +837,7 @@ pub(crate) use doc_allocated;
 pub(crate) use doc_allocator;
 pub(crate) use doc_checkpoint;
 pub(crate) use doc_chunks;
-pub(crate) use doc_is_borrowed_by_child;
+pub(crate) use doc_is_borrowed;
 pub(crate) use doc_new;
 pub(crate) use doc_reserve;
 pub(crate) use doc_reserve_chunk;
