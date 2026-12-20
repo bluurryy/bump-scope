@@ -39,7 +39,7 @@ use crate::traits::BumpAllocatorScopeOrUnmanaged;
 /// [`extra::box_replace_allocator`]: crate::extra::box_replace_allocator
 /// [`extra::vec_replace_allocator`]: crate::extra::vec_replace_allocator
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy)]
+#[derive(Default, Debug, Clone, Copy)]
 pub struct Unmanaged<'a>(PhantomData<&'a ()>);
 
 impl Unmanaged<'_> {
