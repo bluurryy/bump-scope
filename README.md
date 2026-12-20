@@ -30,7 +30,7 @@ When an allocation is made that pointer gets aligned and bumped towards the othe
 When its chunk is full, this allocator allocates another chunk with twice the size.
 
 This makes allocations very fast. The drawback is that you can't reclaim memory like you do with a more general allocator.
-Memory for the most recent allocation *can* be reclaimed. You can also use [scopes, checkpoints](#scopes-and-checkpoints) and `reset` to reclaim memory.
+Memory for the most recent allocation *can* be reclaimed. You can also use [scopes, checkpoints](#scopes-and-checkpoints) and [`reset`](https://docs.rs/bump-scope/3.0.0/bump_scope/struct.Bump.html#method.reset) to reclaim memory.
 
 A bump allocator is great for *phase-oriented allocations* where you allocate objects in a loop and free them at the end of every iteration.
 ```rust
@@ -42,7 +42,7 @@ loop {
     bump.reset();
 }
 ```
-The fact that the bump allocator allocates ever larger chunks and `reset` only keeps around the largest one means that after a few iterations, every bump allocation
+The fact that the bump allocator allocates ever larger chunks and [`reset`](https://docs.rs/bump-scope/3.0.0/bump_scope/struct.Bump.html#method.reset) only keeps around the largest one means that after a few iterations, every bump allocation
 will be done on the same chunk and no more chunks need to be allocated.
 
 The introduction of scopes makes this bump allocator also great for temporary allocations and stack-like usage.
@@ -51,10 +51,10 @@ The introduction of scopes makes this bump allocator also great for temporary al
 
 - Implements `core`'s `Allocator` and takes an `Allocator`.
 - Supports [scopes and checkpoints](#scopes-and-checkpoints).
-- Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, see `Bump`.
+- Has helper methods for safely allocating values, slices, strings, collecting iterators, formatting, see [`Bump`].
 - Very fast, see [benches].
 - Provides configuration options to let you optimize the bump allocator for your application.
-- Supports parallel bump allocation with `PerThreadBump`.
+- Supports parallel bump allocation with [`PerThreadBump`].
 - All methods that allocate have a `try_`-prefixed variant that returns a `Result` instead of panicking
 
 ## Scopes and Checkpoints
@@ -108,16 +108,16 @@ assert_eq!(bump.allocated(), 0);
 
 ## Feature Flags
 <!-- feature documentation start -->
-- **`std`** *(enabled by default)* — Adds `PerThreadBump` and implementations of `std::io` traits.
+- **`std`** *(enabled by default)* — Adds [`PerThreadBump`] and implementations of `std::io` traits.
 - **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
   Turn this feature off to avoid allocation errors causing panics.
 - **`bytemuck`** — Adds `bytemuck` module with
-  <code>BumpAllocatorExt::alloc_zeroed(_slice)</code>
-  and <code>box_zero_init(_slice)</code>.
+  <code>[BumpAllocatorExt](https://docs.rs/bump-scope/3.0.0/bump_scope/bytemuck/trait.BumpAllocatorExt.html)::[alloc_zeroed](https://docs.rs/bump-scope/3.0.0/bump_scope/bytemuck/trait.BumpAllocatorExt.html#method.alloc_zeroed)([_slice](https://docs.rs/bump-scope/3.0.0/bump_scope/bytemuck/trait.BumpAllocatorExt.html#method.alloc_zeroed_slice))</code>
+  and <code>[box_zero_init](https://docs.rs/bump-scope/3.0.0/bump_scope/bytemuck/fn.box_zero_init.html)([_slice](https://docs.rs/bump-scope/3.0.0/bump_scope/bytemuck/fn.box_zero_init_slice.html))</code>.
 - **`zerocopy-08`** — Adds `zerocopy_08` module with
-  <code>BumpAllocatorExt::alloc_zeroed(_slice)</code>
-  and <code>box_zero_init(_slice)</code>.
+  <code>[BumpAllocatorExt](https://docs.rs/bump-scope/3.0.0/bump_scope/zerocopy_08/trait.BumpAllocatorExt.html)::[alloc_zeroed](https://docs.rs/bump-scope/3.0.0/bump_scope/zerocopy_08/trait.BumpAllocatorExt.html#method.alloc_zeroed)([_slice](https://docs.rs/bump-scope/3.0.0/bump_scope/zerocopy_08/trait.BumpAllocatorExt.html#method.alloc_zeroed_slice))</code>
+  and <code>[box_zero_init](https://docs.rs/bump-scope/3.0.0/bump_scope/zerocopy_08/fn.box_zero_init.html)([_slice](https://docs.rs/bump-scope/3.0.0/bump_scope/zerocopy_08/fn.box_zero_init_slice.html))</code>.
 - **`nightly`** — Enables nightly features. ***This feature is exempt from semver.***
   - Implements `AllocatorNightly` for `Bump`
   - Adds `Bump::alloc_clone`
@@ -137,8 +137,13 @@ Check out the [Arenas] post by jdonszelmann.
 
 [benches]: https://github.com/bluurryy/bump-scope/tree/main/benches
 [`Allocator`]: https://doc.rust-lang.org/core/alloc/trait.Allocator.html
+[`checkpoint`]: https://docs.rs/bump-scope/3.0.0/bump_scope/struct.Bump.html#method.checkpoint
+[`begin_scope`]: https://docs.rs/bump-scope/3.0.0/bump_scope/struct.Bump.html#method.begin_scope
 [Arenas]: https://donsz.nl/blog/arenas
 [bump-scope]: https://docs.rs/bump-scope
+[CHANGELOG]: https://docs.rs/bump-scope/3.0.0/bump_scope/CHANGELOG/index.html
+[`Bump`]: https://docs.rs/bump-scope/3.0.0/bump_scope/struct.Bump.html
+[`PerThreadBump`]: https://docs.rs/bump-scope/3.0.0/bump_scope/struct.PerThreadBump.html
 [`alloc::alloc::handle_alloc_error`]: https://doc.rust-lang.org/alloc/alloc/fn.handle_alloc_error.html
 <!-- crate documentation rest end -->
 
