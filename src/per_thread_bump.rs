@@ -70,12 +70,12 @@ use crate::{
 ///
 #[doc(alias = "Herd")]
 #[derive(Default)]
-pub struct PerThreadBump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + Send = Global> {
+pub struct PerThreadBump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + Send + Sync = Global> {
     storage: ThreadLocal<Bump<'static, C, A>>,
     allocator: A,
 }
 
-impl<const C: BumpConfig, A: Allocator + Send + fmt::Debug> fmt::Debug for PerThreadBump<C, A> {
+impl<const C: BumpConfig, A: Allocator + Send + Sync + fmt::Debug> fmt::Debug for PerThreadBump<C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PerThreadBump")
             .field("allocator", &self.allocator)
@@ -83,7 +83,7 @@ impl<const C: BumpConfig, A: Allocator + Send + fmt::Debug> fmt::Debug for PerTh
     }
 }
 
-impl<const C: BumpConfig, A: Allocator + Send> PerThreadBump<C, A> {
+impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
     cfg_select! {
         feature = "nightly" => {
             doc::doc_per_thread_bump_new! {

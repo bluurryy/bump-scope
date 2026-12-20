@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix some documentation mistakes
 - Fix our `vec![in $bump; $elem; $count]` impl to not reserve more capacity than necessary
+- Fix `impl Send for Bump` bounds, additionally requiring `A: Sync` but relaxing the lifetime from `'static` to `'_`; `PerThreadBump` now also requires `A: Sync`
 
 ## [3.0.1] - 2026-12-20
 
