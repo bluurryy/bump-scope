@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-*This release contains a big rewrite of the library with many API changes. 
-I recommend reacquainting yourself with `bump-scope` by reading the crate docs.*
+*This release is a major rewrite of `bump-scope` with extensive breaking API changes. I recommend reading the crate docs again to familiarize yourself with version 3.*
+
+*If something you relied on no longer works, or the new API is awkward for your use case, please open an issue. Feedback is very welcome.*
 
 ### Added
 
