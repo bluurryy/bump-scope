@@ -15,7 +15,7 @@ use crate::{
 
 #[cfg(feature = "alloc")]
 #[cfg(feature = "panic-on-alloc")]
-use crate::error_mode;
+use crate::error_mode::panic_on_err;
 
 pub extern crate core;
 
@@ -86,10 +86,7 @@ where
         let len = owned_slice_ref.len();
         let src = owned_slice_ref.as_ptr();
         let layout = Layout::for_value(owned_slice_ref);
-        let dst = match alloc.allocate(layout) {
-            Ok(ok) => ok.as_ptr().cast(),
-            Err(_) => error_mode::panic::allocation(layout),
-        };
+        let dst = panic_on_err(alloc.raw_alloc::<!>(layout)).as_ptr().cast();
         ptr::copy_nonoverlapping(src, dst, len);
 
         owned_slice.take_owned_slice();
