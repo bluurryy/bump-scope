@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix misidentifying dummy chunks leading to UB on non 64-bit targets
 - Fix `extra::vec_map` fallback implementation potentially leading to UB via use after free due to drop order
 - Fix `boxed_str_split_off` to panic on char boundary as documented when `start == end` instead of returning an empty string
+- Remove `T: Clone` bound for `boxed_slice_init_move`
 
 ## [3.0.0] - 2026-12-20
 

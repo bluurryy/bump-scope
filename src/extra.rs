@@ -128,7 +128,6 @@ pub fn boxed_slice_init_move<T, A>(
     owned_slice: impl OwnedSlice<Item = T>,
 ) -> Box<[T], A>
 where
-    T: Clone,
     A: Allocator,
 {
     let mut owned_slice = owned_slice.into_take_owned_slice();
