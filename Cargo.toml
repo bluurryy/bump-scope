@@ -71,7 +71,7 @@ zerocopy-08 = ["dep:zerocopy-08"]
 ## - Adds `Bump::alloc_clone`
 ## - Uses std's `vec::from_elem_in` instead of our polyfill for the `vec!` macro
 ## - Promises symbolic alignment to miri for bump allocations
-## - Adds `Take(OwnedSlice)` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
+## - Adds `(Take)OwnedSlice` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
 nightly = ["thread_local?/nightly"]
 
 [dependencies]

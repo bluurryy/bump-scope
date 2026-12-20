@@ -119,7 +119,7 @@ assert_eq!(bump.allocated(), 0);
   - Adds `Bump::alloc_clone`
   - Uses std's `vec::from_elem_in` instead of our polyfill for the `vec!` macro
   - Promises symbolic alignment to miri for bump allocations
-  - Adds `Take(OwnedSlice)` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
+  - Adds `(Take)OwnedSlice` implementations for `vec::IntoIter` and `vec::Drain` of any allocator.
 <!-- feature documentation end -->
 
 ## MSRV policy
