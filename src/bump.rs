@@ -65,8 +65,16 @@ use crate::doc::panics_on_alloc;
 /// - **`A`** — the base allocator, defaults to `Global`
 ///
 /// # Construct a `Bump`...
-/// - <code>[new]\([_in][new_in])</code>
-/// - [`default`]
+/// - without allocating: <code>[new]\([_in][new_in])</code> or [`default`]
+///
+/// # Optionally reserve capacity...
+/// - reserve an amount of bytes: [`reserve`]
+/// - reserve a chunk of a certain size: [`reserve_chunk`]
+/// - reserve capacity to allocate a given layout: [`reserve_layout`]
+///
+/// [`reserve`]: Bump::reserve
+/// [`reserve_chunk`]: Bump::reserve_chunk
+/// [`reserve_layout`]: Bump::reserve_layout
 ///
 /// # Allocate ...
 /// - sized values: [`alloc`], [`alloc_with`], [`alloc_default`], [`alloc_zeroed`]

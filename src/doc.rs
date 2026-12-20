@@ -128,7 +128,8 @@ macro_rules! doc_reserve {
 macro_rules! doc_reserve_layout {
     ($error_mode:ident $item:item) => {
         /// Reserves capacity for an object of `layout` to be bump allocated.
-        /// After a successful `reserve_layout`, an allocation with the same layout is guaranteed to succeed.
+        /// After a successful `reserve_layout`, an allocation with the same layout is guaranteed to succeed
+        /// without allocating a new chunk.
         ///
         #[doc = $error_mode!()]
         ///
@@ -158,7 +159,7 @@ macro_rules! doc_reserve_chunk {
     ($error_mode:ident $item:item) => {
         /// Reserves a chunk of at least the given size.
         ///
-        /// The final chunk layout size may be larger due to rounding upwards and due to a minimum required size.
+        /// The final chunk layout size may be larger due to [`min_chunk_size`], rounding upwards and due to a minimum required size.
         ///
         #[doc = $error_mode!()]
         ///
@@ -174,6 +175,8 @@ macro_rules! doc_reserve_chunk {
         /// assert_eq!(bump.chunks().count(), 1);
         /// assert_eq!(bump.chunks().size(), 1024 * 1024);
         /// ```
+        ///
+        /// [`min_chunk_size`]: crate::config::BumpConfigBuilder::min_chunk_size
         $item
     };
 }
