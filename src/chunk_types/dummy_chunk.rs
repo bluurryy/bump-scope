@@ -1,6 +1,3 @@
-//! NB: we mustn't compare the `BORROWED` or `CONST_CONSTRUCTED` directly, since there might be multiple instances of the `Header` because
-//! a `const` can be evaluated multiple times. We must compare the `pos` to `BORROWED_POS` etc. to find out whether it's a borrowed chunk.
-
 use core::ptr::{self, NonNull};
 
 use crate::{
