@@ -118,7 +118,7 @@ fn test_vec_macro(alloc: impl Allocator) -> Result<(), AllocError> {
 
     let three: Vec<String, _> = extra::vec![in &alloc; 1.to_string(); 3];
     assert_eq!(three.len(), 3);
-    assert_eq!(three.capacity(), 3);
+    assert_eq!(three.capacity(), if cfg!(feature = "nightly") { 3 } else { 4 });
 
     let empty: Vec<String, _> = extra::vec![try in &alloc]?;
     assert_eq!(empty.len(), 0);
