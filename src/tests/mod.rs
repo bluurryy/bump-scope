@@ -1,6 +1,6 @@
 #![cfg(all(feature = "std", feature = "panic-on-alloc"))]
 
-mod claim;
+mod borrow;
 
 macro_rules! up_and_down {
     ($($tt:tt)*) => {

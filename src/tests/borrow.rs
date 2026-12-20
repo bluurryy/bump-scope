@@ -5,17 +5,13 @@ use std::{
     string::String,
 };
 
-use alloc::alloc::Global;
-
-use bump_scope::Bump as CoreBump;
-
-use crate::{Bump, tests::up_and_down, traits::BumpAllocator};
+use crate::{Bump, tests::up_and_down, traits::RawBumpAllocator};
 
 up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
-    fn api_fails_on_claimed_bump() {
+    fn api_fails_on_borrowed_bump() {
         trait Whatever {}
         impl<T: ?Sized> Whatever for T {}
 
@@ -28,7 +24,7 @@ up_and_down! {
             match catch(AssertUnwindSafe(f)) {
                 Ok(_) => panic!("expected panic"),
                 Err(err) => {
-                    assert!(err == "bump allocator is borrowed" || err == "bump allocator is already borrowed", "wrong panic message: {err}");
+                    assert!(err == "bump allocator is borrowed", "wrong panic message: {err}");
                 }
             }
         }
@@ -40,7 +36,7 @@ up_and_down! {
         let original_allocated = 2;
         assert_eq!(bump.allocated(), original_allocated);
 
-        let guard = bump.claim();
+        let guard = bump.begin_scope();
 
         // Allocator
         {
@@ -71,46 +67,38 @@ up_and_down! {
             assert_eq!(guard.allocated(), original_allocated);
         }
 
-        // core
+        // raw
         {
-            let core: &CoreBump<C, Global> = bump.as_ref();
-
             // allocate_layout
-            expect_panic(|| core.raw_alloc::<!>(Layout::new::<()>()));
-            expect_panic(|| core.raw_alloc::<!>(Layout::new::<u8>()));
-            expect_err(core.raw_alloc::<AllocError>(Layout::new::<()>()));
-            expect_err(core.raw_alloc::<AllocError>(Layout::new::<u8>()));
+            expect_panic(|| bump.raw_alloc::<!>(Layout::new::<()>()));
+            expect_panic(|| bump.raw_alloc::<!>(Layout::new::<u8>()));
+            expect_err(bump.raw_alloc::<AllocError>(Layout::new::<()>()));
+            expect_err(bump.raw_alloc::<AllocError>(Layout::new::<u8>()));
 
             // allocate sized
-            expect_panic(|| core.raw_alloc_sized::<!, ()>());
-            expect_panic(|| core.raw_alloc_sized::<!, u8>());
-            expect_err(core.raw_alloc_sized::<AllocError, ()>());
-            expect_err(core.raw_alloc_sized::<AllocError, u8>());
+            expect_panic(|| bump.raw_alloc_sized::<!, ()>());
+            expect_panic(|| bump.raw_alloc_sized::<!, u8>());
+            expect_err(bump.raw_alloc_sized::<AllocError, ()>());
+            expect_err(bump.raw_alloc_sized::<AllocError, u8>());
 
             // allocate slice
-            expect_panic(|| core.raw_alloc_slice::<!, ()>(123));
-            expect_panic(|| core.raw_alloc_slice::<!, u8>(0));
-            expect_panic(|| core.raw_alloc_slice::<!, u8>(1));
-            expect_err(core.raw_alloc_slice::<AllocError, ()>(123));
-            expect_err(core.raw_alloc_slice::<AllocError, u8>(0));
-            expect_err(core.raw_alloc_slice::<AllocError, u8>(1));
+            expect_panic(|| bump.raw_alloc_slice::<!, ()>(123));
+            expect_panic(|| bump.raw_alloc_slice::<!, u8>(0));
+            expect_panic(|| bump.raw_alloc_slice::<!, u8>(1));
+            expect_err(bump.raw_alloc_slice::<AllocError, ()>(123));
+            expect_err(bump.raw_alloc_slice::<AllocError, u8>(0));
+            expect_err(bump.raw_alloc_slice::<AllocError, u8>(1));
 
             // allocate slice for
-            expect_panic(|| core.raw_alloc_slice_for::<!, ()>(&[(), (), ()]));
-            expect_panic(|| core.raw_alloc_slice_for::<!, u8>(&[]));
-            expect_panic(|| core.raw_alloc_slice_for::<!, u8>(&[1]));
-            expect_err(core.raw_alloc_slice_for::<AllocError, ()>(&[(), (), ()]));
-            expect_err(core.raw_alloc_slice_for::<AllocError, u8>(&[]));
-            expect_err(core.raw_alloc_slice_for::<AllocError, u8>(&[1]));
+            expect_panic(|| bump.raw_alloc_slice_for::<!, ()>(&[(), (), ()]));
+            expect_panic(|| bump.raw_alloc_slice_for::<!, u8>(&[]));
+            expect_panic(|| bump.raw_alloc_slice_for::<!, u8>(&[1]));
+            expect_err(bump.raw_alloc_slice_for::<AllocError, ()>(&[(), (), ()]));
+            expect_err(bump.raw_alloc_slice_for::<AllocError, u8>(&[]));
+            expect_err(bump.raw_alloc_slice_for::<AllocError, u8>(&[1]));
 
             // shrink slice
-            assert!(unsafe { core.raw_shrink_slice(ptr, 2, 1) }.is_none());
-
-            // prepare slice allocation
-            expect_panic(|| core.raw_prepare_slice::<!, ()>(123));
-            expect_panic(|| core.raw_prepare_slice::<!, u8>(123));
-            expect_err(core.raw_prepare_slice::<AllocError, ()>(123));
-            expect_err(core.raw_prepare_slice::<AllocError, u8>(123));
+            assert!(unsafe { bump.raw_shrink_slice(ptr, 2, 1) }.is_none());
 
             // dealloc
             drop(extra::box_replace_allocator(boxed, &bump));
@@ -119,19 +107,6 @@ up_and_down! {
             // reserve
             expect_panic(|| bump.reserve(123));
             expect_err(bump.try_reserve(123));
-        }
-
-        // BumpAllocatorScope
-        {
-            // api is entirely implemented on top of BumpAllocator
-            // so no need to test it here
-        }
-
-        // Bump(Scope)
-        {
-            // scope api is not available because it takes
-            // `&mut self` and `claim` borrows the allocator
-            expect_panic(|| bump.claim());
         }
 
         drop(guard);

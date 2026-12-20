@@ -203,6 +203,9 @@ mod polyfill;
 mod unmanaged;
 mod util;
 
+#[cfg(test)]
+mod tests;
+
 #[cfg(feature = "alloc")]
 mod bump_allocation;
 
