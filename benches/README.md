@@ -104,7 +104,7 @@ If the layout is not statically known then the compiler can not do as many optim
 |-------------------------------------|-----------------|-------------------|-----------|-------------|
 | black_box_allocate                  | 15 \| 1         | 12 \| 1           | 29 \| 5   | 19 \| 3     |
 | black_box_grow_same_align           | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
-| black_box_grow_smaller_align        | 25 \| 2         | 58 \| 10          | 88 \| 15  | 31 \| 6     |
+| black_box_grow_smaller_align        | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
 | black_box_grow_larger_align         | 25 \| 2         | 58 \| 10          | 66 \| 13  | 60 \| 11    |
 | black_box_shrink_same_align [^2]    | 13 \| 2         | 56 \| 10          | 52 \| 10  | 23 \| 3     |
 | black_box_shrink_smaller_align [^2] | 13 \| 2         | 50 \| 8           | 46 \| 8   | 23 \| 3     |
@@ -126,11 +126,11 @@ If the layout is not statically known then the compiler can not do as many optim
 
 | name         | bump-scope (up) | bump-scope (down) | bumpalo  | blink-alloc |
 |--------------|-----------------|-------------------|----------|-------------|
-| create_scope | 14 \| 0         | 14 \| 0           | —        | —           |
-| drop_scope   | 12 \| 3         | 12 \| 3           | —        | —           |
+| create_scope | 15 \| 0         | 16 \| 0           | —        | —           |
+| drop_scope   | 12 \| 2         | 12 \| 2           | —        | —           |
 | checkpoint   | 3 \| 0          | 3 \| 0            | —        | —           |
-| reset_to     | 7 \| 2          | 7 \| 2            | —        | —           |
-| reset        | 28 \| 5         | 27 \| 5           | 23 \| 2  | 26 \| 3     |
+| reset_to     | 7 \| 1          | 7 \| 1            | —        | —           |
+| reset        | 30 \| 5         | 30 \| 5           | 23 \| 2  | 26 \| 3     |
 
 <!-- scopes table end -->
 
