@@ -1084,7 +1084,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
         I: ExactSizeIterator<Item = T>,
     {
         let iter = iter.into_iter();
-        let (len, _) = iter.size_hint();
+        let len = iter.len();
         let uninit = self.alloc_box_uninit_slice(len)?;
         let mut vec = vec_from_uninit_boxed_slice(uninit);
         // This can't fail due to allocation since `.take(len)` ensures the vec doesn't grow.
