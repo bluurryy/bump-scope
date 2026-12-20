@@ -218,9 +218,22 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
 /// <br />
 /// <br />
 impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
-    /// Creates a new child scope.
+    /// Creates a child scope.
+    ///
+    /// The memory taken up by allocations in the child scope are freed once the child `Bump` drops.
+    ///
+    /// # Borrowing
+    ///
+    /// This *borrows* the parent scope until the child scope is dropped. Such a *borrowed* parent scope
+    /// will error on `allocate*` and `grow*`. `deallocate` is fine to call, but won't be able to
+    /// free space. Shrink will return `Ok` if the alignment doesn't increase but also won't be able to free space.
+    /// `chunks()` will return no chunks and `allocated()` will return 0.
+    ///
+    /// You can check whether a `Bump` is *borrowed* using [`is_borrowed_by_child`].
     ///
     /// # Examples
+    ///
+    /// Basic usage:
     /// ```
     /// use bump_scope::Bump;
     ///
@@ -234,6 +247,35 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     ///
     /// assert_eq!(bump.allocated(), 0);
     /// ```
+    ///
+    /// Showcasing the borrowing behavior:
+    /// ```
+    /// use bump_scope::Bump;
+    ///
+    /// let bump: Bump = Bump::new();
+    /// let mut vec = Vec::<u8, _>::new_in(&bump);
+    ///
+    /// assert!(!bump.is_borrowed_by_child());
+    ///
+    /// {
+    ///     let scope = bump.begin_scope();
+    ///     assert!(bump.is_borrowed_by_child());
+    ///     
+    ///     // allocating on the scope works
+    ///     let mut vec_in_scope = Vec::<u8, _>::new_in(&scope);
+    ///     vec_in_scope.reserve(123);
+    ///
+    ///     // allocating on the parent `bump` will fail
+    ///     assert!(vec.try_reserve(456).is_err());
+    /// }
+    ///
+    /// assert!(!bump.is_borrowed_by_child());
+    ///
+    /// // now allocating on `bump` works again
+    /// vec.reserve(456);
+    /// ```
+    ///
+    /// [`is_borrowed_by_child`]: Bump::is_borrowed_by_child
     pub fn begin_scope(&self) -> Bump<'_, C, A> {
         let scope = Bump {
             chunk: self.chunk.clone(),

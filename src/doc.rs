@@ -80,7 +80,11 @@ macro_rules! doc_chunks {
 
 macro_rules! doc_is_borrowed_by_child {
     ($item:item) => {
-        /// TODO
+        /// Returns whether the `Bump` is *borrowed* by a child scope.
+        ///
+        /// For more info, see [`begin_scope`].
+        ///
+        /// [`begin_scope`]: Bump::begin_scope
         #[must_use]
         $item
     };

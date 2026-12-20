@@ -122,6 +122,8 @@
 //!
 //! assert_eq!(bump.allocated(), 0);
 //! ```
+//! ***NOTE:** While the child scope is live, you won't be able to make allocations on its parent. See [`begin_scope`].*
+//!
 //! You can also use the unsafe [`checkpoint`] api
 //! to reset the bump pointer to a previous position.
 //! ```
