@@ -1,4 +1,4 @@
-//! TODO: traits
+//! Bump allocator traits.
 
 mod bump_allocator_or_unmanaged;
 mod bump_allocator_scope_or_unmanaged;
