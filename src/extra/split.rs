@@ -341,12 +341,12 @@ where
         }
     }
 
+    assert_char_boundary(boxed, start);
+    assert_char_boundary(boxed, end);
+
     if start == end {
         return box_empty_str_in(alloc);
     }
-
-    assert_char_boundary(boxed, start);
-    assert_char_boundary(boxed, end);
 
     let head_len = start;
     let tail_len = len - end;
