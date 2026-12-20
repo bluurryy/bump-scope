@@ -105,7 +105,7 @@ assert_eq!(bump.allocated(), 0);
 ## Feature Flags
 <!-- feature documentation start -->
 - **`std`** *(enabled by default)* — Adds [`PerThreadBump`] and implementations of `std::io` traits.
-- **`alloc`** — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
+- **`alloc`** *(enabled by default)* — Makes use of [`alloc::alloc::handle_alloc_error`] when appropriate.
 - **`panic-on-alloc`** *(enabled by default)* — Adds api that will panic when allocations fail.
   Turn this feature off to avoid allocation errors causing panics.
 - **`bytemuck`** — Adds `bytemuck` module with

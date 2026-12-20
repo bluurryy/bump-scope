@@ -44,7 +44,7 @@ pre-release-replacements = [
 ]
 
 [features]
-default = ["std", "panic-on-alloc"]
+default = ["std", "alloc", "panic-on-alloc"]
 
 ## Adds [`PerThreadBump`] and implementations of `std::io` traits.
 std = ["alloc", "dep:thread_local"]
