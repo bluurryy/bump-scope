@@ -96,7 +96,7 @@ mod safe_cast {
         ($name:ident: $from:ident -> $to:ident) => {
             pub(super) const fn $name(v: $from) -> $to {
                 if const { $to::BITS < $from::BITS } {
-                    assert!(v < ($to::MAX as $from));
+                    assert!(v <= ($to::MAX as $from));
                 }
 
                 v as $to
