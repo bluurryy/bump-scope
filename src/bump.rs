@@ -1292,16 +1292,20 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 Ok(())
             }
             ChunkKind::Allocated(mut chunk) => {
-                loop {
+                if Chunk::from_allocated(chunk).can_fit(layout) {
+                    return Ok(());
+                }
+
+                while let Some(next_chunk) = chunk.next() {
+                    chunk = next_chunk;
+
+                    // Move the bump pointer back to the start, so we can
+                    // determine `can_fit`.
+                    chunk.reset();
+
                     if Chunk::from_allocated(chunk).can_fit(layout) {
                         return Ok(());
                     }
-
-                    let Some(next_chunk) = chunk.next() else {
-                        break;
-                    };
-
-                    chunk = next_chunk;
                 }
 
                 // We have no space for `layout`, so need to allocate a new chunk.

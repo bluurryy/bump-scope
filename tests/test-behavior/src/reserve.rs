@@ -5,6 +5,8 @@ use bump_scope::{
     config::{BumpConfig, BumpConfigBuilder},
 };
 
+use crate::common::up_and_down;
+
 #[test]
 fn test_reserve() {
     // Create a bump allocator with two chunks.
@@ -54,4 +56,53 @@ fn test_reserve() {
     // reserving `remaining + 1` bytes should allocate another chunk
     bump.reserve(remaining + 1);
     assert_eq!(bump.chunks().count(), 3);
+}
+
+up_and_down! {
+    const C: BumpConfig = DEFAULT_C;
+    const NO_MIN_SIZE: BumpConfig = BumpConfigBuilder(C).min_chunk_size(1).build();
+
+    #[test]
+    fn test_reserve_layout_init() {
+        let bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_layout(Layout::new::<[u8; 1000]>());
+        assert_eq!(bump.chunks().count(), 1);
+        assert!(bump.chunks().capacity() > 1000);
+    }
+
+    #[test]
+    fn test_reserve_layout_satisfied() {
+        let bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(2048);
+        assert_eq!(bump.chunks().count(), 1);
+        bump.reserve_layout(Layout::new::<[u8; 1000]>());
+        assert_eq!(bump.chunks().count(), 1);
+    }
+
+    #[test]
+    fn test_reserve_layout_satisfied_in_next_chunk() {
+        let bump = Bump::<NO_MIN_SIZE>::new();
+        bump.reserve_chunk(512);
+        assert_eq!(bump.chunks().count(), 1);
+        assert!(bump.chunks().capacity() < 1000);
+        bump.reserve_chunk(2048);
+        assert_eq!(bump.chunks().count(), 2);
+        assert!(bump.chunks().capacity() > 1000);
+
+        {
+            // Move the bump pointer in the second chunk, so there is no space for 1000 bytes
+            // but once the scope ends the bump pointer is back in the first chunk and
+            // the position of next chunks mustn't matter.
+            let scope = bump.begin_scope();
+            scope.allocate(Layout::new::<[u8; 1536]>()).unwrap();
+            assert!(bump.chunks().remaining() < 1000);
+        }
+
+        // we are back at the first chunk
+        assert!(bump.chunks().current().unwrap().prev().is_none());
+
+        // this should be satisfied by the second chunk
+        bump.reserve_layout(Layout::new::<[u8; 1000]>());
+        assert_eq!(bump.chunks().count(), 2);
+    }
 }
