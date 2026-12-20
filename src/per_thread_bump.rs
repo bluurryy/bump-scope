@@ -172,8 +172,16 @@ cfg_select! {
         use core::alloc::AllocatorClone;
     }
     _ => {
+        // This module is only enabled with the `std` feature,
+        // so we don't need to feature gate for `Global` and `System`.
+
         use std::alloc::System;
 
+        #[diagnostic::on_unimplemented(
+            message = "`PerThreadBump::get` can only be called when the base allocator is `Global` or `System`",
+            label = "custom base allocator type not supported on stable",
+            note = "You can make this work by enabling the \"nightly\" feature and implementing `AllocatorClone` for the base allocator"
+        )]
         trait AllocatorClone: Allocator + Clone {}
         impl AllocatorClone for Global {}
         impl AllocatorClone for System {}
