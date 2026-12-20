@@ -209,7 +209,7 @@ up_and_down! {
 
             assert_eq!(
                 bump.allocated(),
-                if panic_on == elements.len() { size_of::<Box<str>>() * elements.len() } else { 0 },
+                size_of::<Box<str>>() * elements.len(),
                 "panic_on={panic_on}"
             );
         }

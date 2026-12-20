@@ -1,15 +1,15 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
-    mem::ManuallyDrop,
     ptr::{self, NonNull},
 };
 
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
+    Unmanaged,
     destructure::destructure,
     error_mode::ErrorMode,
-    extra::{imp_vec_extend, vec_remove_allocator_unchecked},
+    extra::{imp_vec_extend, vec_remove_allocator_unchecked, vec_replace_allocator_unchecked},
     traits::BumpAllocatorOrUnmanaged,
     util::SizedTypeProperties,
 };
@@ -369,58 +369,16 @@ where
 fn vec_map_fallback<E, T, U, A>(vec: Vec<T, A>, f: impl FnMut(T) -> U) -> Result<Vec<U, A>, E>
 where
     E: ErrorMode,
-    A: Allocator,
+    A: BumpAllocatorOrUnmanaged,
 {
-    struct DropGuard<T, U, A: Allocator> {
-        new: ManuallyDrop<Vec<U, A>>,
-        old_ptr: *mut T,
-        old_cap: usize,
-    }
-
-    impl<T, U, A: Allocator> DropGuard<T, U, A> {
-        #[inline(always)]
-        fn finish(self) -> Vec<U, A> {
-            unsafe { self.deallocate_old() };
-            destructure!(let Self { new } = self);
-            ManuallyDrop::into_inner(new)
-        }
-
-        #[inline(always)]
-        unsafe fn deallocate_new(&mut self) {
-            unsafe { ManuallyDrop::drop(&mut self.new) };
-        }
-
-        #[inline(always)]
-        unsafe fn deallocate_old(&self) {
-            unsafe {
-                let old_ptr = NonNull::new_unchecked(self.old_ptr).cast();
-                let old_layout = Layout::from_size_align_unchecked(T::SIZE * self.old_cap, T::ALIGN);
-                self.new.allocator().deallocate(old_ptr, old_layout);
-            }
-        }
-    }
-
-    impl<T, U, A: Allocator> Drop for DropGuard<T, U, A> {
-        fn drop(&mut self) {
-            // When a panic occurs we clean up as much as we can.
-            unsafe { self.deallocate_new() };
-            unsafe { self.deallocate_old() };
-        }
-    }
-
     // We avoid a `Clone` bound by taking the allocator from the old vec.
-    // That means that it won't get automatically deallocated though, so we do it ourselves.
-    //
-    // NB: Deallocating the old vector only frees memory if the length is 0 or U is a ZST,
-    //     otherwise the old vector is not the last allocation. So usually it doesn't do anything.
-    let (mut old, alloc) = unsafe { vec_remove_allocator_unchecked(vec) };
+    let (old, alloc) = unsafe { vec_remove_allocator_unchecked(vec) };
+    let old: Vec<T, &A> = unsafe { vec_replace_allocator_unchecked(old, &alloc).0 };
+    let mut new: Vec<U, &A> = Vec::new_in(&alloc);
 
-    let mut drop_guard = DropGuard {
-        new: ManuallyDrop::new(Vec::new_in(alloc)),
-        old_ptr: old.as_mut_ptr(),
-        old_cap: old.capacity(),
-    };
+    imp_vec_extend::<E, U, &A, _>(&mut new, old.into_iter().map(f))?;
 
-    imp_vec_extend::<E, U, A, _>(&mut drop_guard.new, old.into_iter().map(f))?;
-    Ok(drop_guard.finish())
+    let new: Vec<U, Unmanaged> = unsafe { vec_remove_allocator_unchecked(new).0 };
+    let new: Vec<U, A> = unsafe { vec_replace_allocator_unchecked(new, alloc).0 };
+    Ok(new)
 }
