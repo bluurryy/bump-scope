@@ -32,7 +32,7 @@ use crate::{
     error_mode::ErrorMode,
     global::Global,
     layout::{CustomLayout, LayoutProps},
-    polyfill::hint::{likely, unlikely},
+    polyfill::hint::unlikely,
     traits::{BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator},
     util::{align_pos, const_assert, const_assert_matches_upwards, transmute_ref, transmute_value},
 };
@@ -153,7 +153,7 @@ impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'
 impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
     fn drop(&mut self) {
         if let BumpKind::Scope(ref scope) = self.kind
-            && !scope.checkpoint().chunk.is_dummy::<C>()
+            && !scope.checkpoint().chunk.is_dummy()
         {
             debug_assert!(scope.parent().is_borrowed());
 
@@ -1431,11 +1431,11 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     doc::doc_reset_to! {
         #[inline]
         pub unsafe fn reset_to(&self, checkpoint: Checkpoint) {
-            if likely(!checkpoint.chunk.is_dummy::<C>()) {
-                return unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) };
+            if unlikely(checkpoint.chunk.is_dummy()) {
+                unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
+            } else {
+                unsafe { self.reset_to_non_dummy_checkpoint(checkpoint) }
             }
-
-            unsafe { self.reset_to_dummy_checkpoint(checkpoint) }
         }
     }
 
@@ -1630,7 +1630,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     /// - `checkpoint.chunk.is_dummy()` must be false
     #[inline(always)]
     pub(crate) unsafe fn reset_to_non_dummy_checkpoint(&self, checkpoint: Checkpoint) {
-        debug_assert!(!checkpoint.chunk.is_dummy::<C>());
+        debug_assert!(!checkpoint.chunk.is_dummy());
 
         #[cfg(debug_assertions)]
         if !self.is_borrowed() {
@@ -1657,7 +1657,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     #[cold]
     #[inline(never)]
     unsafe fn reset_to_dummy_checkpoint(&self, checkpoint: Checkpoint) {
-        debug_assert!(checkpoint.chunk.is_dummy::<C>());
+        debug_assert!(checkpoint.chunk.is_dummy());
 
         if unlikely(checkpoint.chunk.is_borrowed::<C>()) {
             // This checkpoint was created when we were borrowed.

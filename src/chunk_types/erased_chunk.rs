@@ -1,7 +1,7 @@
 use core::{cell::Cell, fmt, mem::transmute, ptr::NonNull};
 
 use crate::{
-    chunk_types::{Chunk, DummyChunk},
+    chunk_types::{Chunk, DummyChunk, dummy_chunk::is_dummy_chunk},
     config::BumpConfig,
 };
 
@@ -33,9 +33,8 @@ impl ErasedChunk {
     }
 
     #[inline(always)]
-    pub(crate) fn is_dummy<const C: BumpConfig>(self) -> bool {
-        // FIXME(perf): make this a single comparison
-        self.is_const_constructed::<C>() | self.is_borrowed::<C>()
+    pub(crate) fn is_dummy(self) -> bool {
+        is_dummy_chunk(self.as_ptr())
     }
 
     #[inline(always)]

@@ -1263,14 +1263,14 @@ note: the above error was encountered while instantiating `fn bump_scope::chunk_
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/erased_chunk.rs
   |
-  |         self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
-  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |         self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: erroneous constant encountered
  --> $WORKSPACE/src/chunk_types/erased_chunk.rs
   |
-  |         self.as_ptr() == DummyChunk::<C>::BORROWED.as_ptr()
-  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |         self.as_ptr() == DummyChunk::<C>::CONST_CONSTRUCTED.as_ptr()
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 note: erroneous constant encountered
  --> $WORKSPACE/src/bump.rs
