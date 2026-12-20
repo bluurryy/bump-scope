@@ -322,6 +322,6 @@ impl<const C: BumpConfig> FusedIterator for ChunkNextIter<'_, C> {}
 
 impl<const C: BumpConfig> fmt::Debug for ChunkNextIter<'_, C> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_list().entries(self.map(Chunk::size)).finish()
+        f.debug_list().entries(*self).finish()
     }
 }
