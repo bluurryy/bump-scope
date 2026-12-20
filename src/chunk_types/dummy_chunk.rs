@@ -18,38 +18,10 @@ struct Header {
 /// SAFETY: we don't modify the dummy chunk headers
 unsafe impl Sync for Header {}
 
-const _: () = {};
-
-// Align the dummy headers enough so we can check if we're dealing
-// with a dummy by simply downwards aligning its pointer.
-cfg_select! {
-    target_pointer_width = "16" => {
-        #[repr(align(16))]
-        struct Aligner;
-    }
-    target_pointer_width = "32" => {
-        #[repr(align(32))]
-        struct Aligner;
-    }
-    target_pointer_width = "64" => {
-        #[repr(align(64))]
-        struct Aligner;
-    }
-    _ => {
-        compile_error!("unsupported pointer width");
-    }
-}
-
-const DUMMY_ALIGNMENT: usize = cfg_select! {
-    target_pointer_width = "16" => 16,
-    target_pointer_width = "32" => 32,
-    target_pointer_width = "64" => 64,
-    _ => compile_error!("unsupported pointer width"),
-};
+const DUMMY_ALIGNMENT: usize = 64;
 
 #[repr(C, align(64))]
 struct Dummies {
-    aligner: [Aligner; 0],
     borrowed_upwards: Header,
     borrowed_downwards: Header,
     const_constructed_upwards: Header,
@@ -67,7 +39,6 @@ const DUMMY_DOWNWARDS: Header = Header {
 };
 
 static DUMMIES: Dummies = Dummies {
-    aligner: [],
     borrowed_upwards: DUMMY_UPWARDS,
     borrowed_downwards: DUMMY_DOWNWARDS,
     const_constructed_upwards: DUMMY_UPWARDS,

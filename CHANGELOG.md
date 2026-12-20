@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fix wrong signature of `(try_)vec_append` potentially leading to out of bounds read
+- Fix wrong signature of `(try_)vec_append` potentially leading to UB via out of bounds read
+- Fix misidentifying dummy chunks leading to UB on non 64-bit targets
 
 ## [3.0.0] - 2026-12-20
 
