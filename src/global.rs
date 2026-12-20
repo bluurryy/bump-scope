@@ -16,7 +16,7 @@ cfg_select! {
         unsafe impl Allocator for GlobalStub {
             fn allocate(&self, _: Layout) -> Result<NonNull<[u8]>, core::alloc::AllocError> {
                 unimplemented!(
-                    "this `Global` type is just a placeholder since the \"alloc\" feature of `bump-scope-core` is not active"
+                    "this `Global` type is just a placeholder since the \"alloc\" feature of `bump-scope` is not active"
                 )
             }
 
@@ -29,7 +29,7 @@ cfg_select! {
         #[inline(never)]
         fn alloc_feature_not_active() -> ! {
             unimplemented!(
-                "this `Global` type is just a placeholder since the \"alloc\" feature of `bump-scope-core` is not active"
+                "this `Global` type is just a placeholder since the \"alloc\" feature of `bump-scope` is not active"
             )
         }
     }
