@@ -151,6 +151,27 @@ unsafe impl<const C: BumpConfig, A> Send for Bump<'static, C, A> where A: Send +
 impl<const C: BumpConfig, A: Allocator + UnwindSafe> UnwindSafe for Bump<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'_, C, A> {}
 
+impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
+    fn drop(&mut self) {
+        if let BumpKind::Scope(ref scope) = self.kind
+            && !scope.checkpoint().chunk.is_dummy::<C>()
+        {
+            debug_assert!(scope.parent().is_borrowed());
+
+            // SAFETY: we checked above that the checkpoint is not a dummy
+            unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
+        } else {
+            unsafe { self.drop_slow() };
+        }
+    }
+}
+
+impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<'_, C, A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.chunks().debug_format("Bump", f)
+    }
+}
+
 impl<const C: BumpConfig, A: Allocator + Default> Default for Bump<'static, C, A> {
     #[inline]
     fn default() -> Self {
@@ -1395,27 +1416,6 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                 unsafe { core::hint::unreachable_unchecked() }
             }
         }
-    }
-}
-
-impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
-    fn drop(&mut self) {
-        if let BumpKind::Scope(ref scope) = self.kind
-            && !scope.checkpoint().chunk.is_dummy::<C>()
-        {
-            debug_assert!(scope.parent().is_borrowed());
-
-            // SAFETY: we checked above that the checkpoint is not a dummy
-            unsafe { scope.parent().reset_to_non_dummy_checkpoint(scope.checkpoint()) };
-        } else {
-            unsafe { self.drop_slow() };
-        }
-    }
-}
-
-impl<const C: BumpConfig, A: Allocator> fmt::Debug for Bump<'_, C, A> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.chunks().debug_format("Bump", f)
     }
 }
 
