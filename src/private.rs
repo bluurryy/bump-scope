@@ -51,6 +51,7 @@ where
         feature = "nightly" => Vec::repeat_in(value, count, alloc),
         _ => {
             let mut vec = Vec::new_in(alloc);
+            vec.reserve_exact(count);
             vec.extend(core::iter::repeat_n(value, count));
             vec
         }
