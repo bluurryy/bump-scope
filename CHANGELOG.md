@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix wrong alignment causing UB when calling `reset*` on a scope that got its `min_align` increased
 - Fix unsound cast/transmute in `change_config(_ref)` due to `repr(Rust)` struct
 - Fix `reserve_layout` unnecessarily allocating when the layout would fit
+- Fix to not allocate in `alloc_uninit_slice_for` when `T` is zero-sized
 
 ## [3.0.2] - 2026-12-20
 

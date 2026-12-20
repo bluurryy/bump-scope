@@ -7,6 +7,7 @@ up_and_down! {
 
     #[test]
     fn zst() {
+        const ZST_U8: [u8; 0] = [0u8; 0];
         const ZST: [u64; 0] = [0u64; 0];
 
         let bump: Bump<C> = Bump::new();
@@ -15,8 +16,14 @@ up_and_down! {
         bump.alloc_slice_clone(&[ZST; 10]).into_boxu();
         bump.alloc_slice_fill(10, ZST).into_boxu();
         bump.alloc_slice_fill_with(10, || ZST).into_boxu();
+        bump.alloc_uninit_slice::<[u64; 0]>(10).into_boxu();
+        bump.alloc_uninit_slice_for::<[u64; 0], _>(&[ZST_U8; 10]).into_boxu();
 
         assert_eq!(bump.allocated(), 0);
+
+        // those functions don't even call `allocate`, so no chunk
+        // is allocated
+        assert_eq!(bump.chunks().count(), 0);
     }
 
     #[test]

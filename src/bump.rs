@@ -987,7 +987,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     #[inline(always)]
     #[cfg(feature = "alloc")]
     fn alloc_box_uninit_slice_for<E: ErrorMode, T, U>(&self, slice: &[U]) -> Result<Box<[MaybeUninit<T>], &Self>, E> {
-        if U::LAYOUT != T::LAYOUT {
+        if U::LAYOUT != T::LAYOUT || T::IS_ZST {
             return self.alloc_box_uninit_slice(slice.len());
         }
 
