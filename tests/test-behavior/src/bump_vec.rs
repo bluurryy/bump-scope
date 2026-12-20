@@ -34,7 +34,7 @@ up_and_down! {
         drop(vec);
 
         // shouldn't shrink
-        let mut vec = extra::vec![in bump.ref_change_config::<C_NO_SHRINK>(); 1, 2, 3, 4];
+        let mut vec = extra::vec![in bump.change_config_ref::<C_NO_SHRINK>(); 1, 2, 3, 4];
         assert_eq!(bump.allocated(), 4 * 4);
         vec.shrink_to_fit();
         assert_eq!(bump.allocated(), 4 * 4);
@@ -72,7 +72,7 @@ up_and_down! {
         assert_eq!(bump.allocated(), 0);
 
         // shouldn't deallocate
-        let vec = extra::vec![in bump.ref_change_config::<C_NO_DEALLOC>(); 1, 2, 3];
+        let vec = extra::vec![in bump.change_config_ref::<C_NO_DEALLOC>(); 1, 2, 3];
         assert_eq!(bump.allocated(), 3 * 4);
         drop(vec);
         assert_eq!(bump.allocated(), 3 * 4);

@@ -123,8 +123,8 @@ up_and_down! {
     // REF CHANGE CONFIG
 
     #[inline(never)]
-    pub fn bump_ref_change_config_identity<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> &'a Bump<'p, DEFAULT> {
-        bump.ref_change_config()
+    pub fn bump_change_config_ref_identity<'a, 'p>(bump: &'a Bump<'p, DEFAULT>) -> &'a Bump<'p, DEFAULT> {
+        bump.change_config_ref()
     }
 
     // DROP

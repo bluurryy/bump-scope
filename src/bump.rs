@@ -102,7 +102,7 @@ use crate::doc::panics_on_alloc;
 /// - full reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
-/// - [`change_config`], [`ref_change_config`]
+/// - [`change_config`], [`change_config_ref`]
 ///
 /// [new]: Bump::new
 /// [new_in]: Bump::new_in
@@ -114,7 +114,7 @@ use crate::doc::panics_on_alloc;
 /// [`reset`]: Bump::reset
 /// [`reset_to_start`]: Bump::reset_to_start
 /// [`change_config`]: Bump::change_config
-/// [`ref_change_config`]: Bump::ref_change_config
+/// [`change_config_ref`]: Bump::change_config_ref
 /// [`min_chunk_size`]: crate::config::BumpConfigBuilder::min_chunk_size
 /// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
@@ -1727,12 +1727,12 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
     /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
     /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
     #[inline]
-    pub fn ref_change_config<const NEW_C: BumpConfig>(&self) -> &Bump<'parent, NEW_C, A> {
+    pub fn change_config_ref<const NEW_C: BumpConfig>(&self) -> &Bump<'parent, NEW_C, A> {
         const_assert_matches_upwards::<C, NEW_C>();
 
         const_assert!(
             config!(NEW_C, min_align) == config!(min_align),
-            "can't change `min_align` using `ref_change_config`"
+            "can't change `min_align` using `change_config_ref`"
         );
 
         unsafe { transmute_ref(self) }
