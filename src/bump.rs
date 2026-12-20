@@ -162,6 +162,11 @@ pub struct Bump<'parent, const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator
     kind: BumpKind<'parent, C, A>,
 }
 
+// FIXME: remove this repr, so we get niche optimization
+// this would require removing the const generics, since a
+// repr(Rust) makes no layout guarantee, making our uses of
+// `transmute` unsound in `change_config(_ref)`
+#[repr(C)]
 enum BumpKind<'parent, const C: BumpConfig, A: Allocator> {
     Owner(A),
     Scope(BumpKindScope<'parent, C, A>),
