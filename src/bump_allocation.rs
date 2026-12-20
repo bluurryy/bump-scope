@@ -2,7 +2,7 @@ use alloc::{alloc::Allocator, boxed::Box, fmt, vec::Vec};
 
 use crate::{
     NoDrop, Unmanaged,
-    extra::{box_leak, box_replace_allocator},
+    extra::{box_leak, box_replace_allocator, vec_replace_allocator},
     traits::BumpAllocatorScope,
 };
 
@@ -74,6 +74,17 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
     }
 
     /// Returns this bump allocation as a <code>[Box]\<T, A\></code>.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use bump_scope::Bump;
+    ///
+    /// let bump: Bump = Bump::new();
+    /// let boxed: Box<i32, &Bump> = bump.alloc(123).into_box();
+    ///
+    /// assert_eq!(*boxed, 123);
+    /// ```
     #[must_use]
     pub fn into_box(self) -> Box<T, A> {
         self.0
@@ -86,6 +97,17 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
     /// `.clone()` and `.map(...)` will fail.
     ///
     /// The advantage is that this dummy allocator does not take up space in the `Box`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use bump_scope::{Bump, BoxU};
+    ///
+    /// let bump: Bump = Bump::new();
+    /// let boxed: BoxU<i32> = bump.alloc(123).into_boxu();
+    ///
+    /// assert_eq!(*boxed, 123);
+    /// ```    
     pub fn into_boxu<'a>(self) -> BoxU<'a, T>
     where
         A: BumpAllocatorScope<'a>,
@@ -130,6 +152,47 @@ impl<T: ?Sized, A: Allocator> BumpAllocation<T, A> {
         A: BumpAllocatorScope<'a>,
     {
         box_leak(self.0)
+    }
+}
+
+impl<T, A: Allocator> BumpAllocation<[T], A> {
+    /// Returns this bump allocation as a <code>[Vec]\<T, A\></code>.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use bump_scope::Bump;
+    ///
+    /// let bump: Bump = Bump::new();
+    /// let vec: Vec<i32, &Bump> = bump.alloc_slice_move([1, 2, 3]).into_vec();
+    ///
+    /// assert_eq!(&vec, &[1, 2, 3]);
+    /// ```
+    pub fn into_vec(self) -> Vec<T, A> {
+        self.into_box().into_vec()
+    }
+
+    /// Returns this bump allocation as a <code>[VecU]\<T, A\></code>.
+    ///
+    /// The returned `Vec` has a zero-sized dummy allocator which doesn't support
+    /// allocations. As such `Box` apis that allocate or grow, like
+    /// `.clone()` and `.map(...)` will fail.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use bump_scope::{Bump, VecU};
+    ///
+    /// let bump: Bump = Bump::new();
+    /// let vec: VecU<i32> = bump.alloc_slice_move([1, 2, 3]).into_vecu();
+    ///
+    /// assert_eq!(&vec, &[1, 2, 3]);
+    /// ```
+    pub fn into_vecu<'a>(self) -> VecU<'a, T>
+    where
+        A: BumpAllocatorScope<'a>,
+    {
+        vec_replace_allocator(self.into_vec(), Unmanaged::VALUE).0
     }
 }
 
