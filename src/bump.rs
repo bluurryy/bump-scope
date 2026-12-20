@@ -34,7 +34,7 @@ use crate::{
     layout::{CustomLayout, LayoutProps},
     polyfill::hint::{likely, unlikely},
     traits::{BumpAllocator, BumpAllocatorScope, BumpAllocatorScopeOrUnmanaged, RawBumpAllocator},
-    util::{align_pos, const_assert, const_assert_matches_upwards, transmute_mut, transmute_ref, transmute_value},
+    util::{align_pos, const_assert, const_assert_matches_upwards, transmute_ref, transmute_value},
 };
 
 #[cfg(feature = "alloc")]
@@ -102,7 +102,7 @@ use crate::doc::panics_on_alloc;
 /// - full reset: [`reset`], [`reset_to_start`]
 ///
 /// # Change configuration values...
-/// - [`change_config`], [`ref_change_config`], [`mut_change_config`]
+/// - [`change_config`], [`ref_change_config`]
 ///
 /// [new]: Bump::new
 /// [new_in]: Bump::new_in
@@ -115,7 +115,6 @@ use crate::doc::panics_on_alloc;
 /// [`reset_to_start`]: Bump::reset_to_start
 /// [`change_config`]: Bump::change_config
 /// [`ref_change_config`]: Bump::ref_change_config
-/// [`mut_change_config`]: Bump::mut_change_config
 /// [`min_chunk_size`]: crate::config::BumpConfigBuilder::min_chunk_size
 /// [`BumpAllocator`]: crate::traits::BumpAllocator
 #[cfg_attr(not(feature = "alloc"), expect(private_interfaces))]
@@ -1737,35 +1736,6 @@ impl<'parent, const C: BumpConfig, A: Allocator> Bump<'parent, C, A> {
         );
 
         unsafe { transmute_ref(self) }
-    }
-
-    /// Changes this `&mut BumpScope`'s `C: BumpConfig` parameter.
-    ///
-    /// With this method you can:
-    /// - toggle [`shrinks`]
-    /// - toggle [`deallocates`]
-    /// - increase [`min_align`]
-    ///
-    /// # Compile-Time Assertions
-    /// - Fails to compile if [`upwards`] changes
-    /// - Fails to compile if [`min_align`] decreases
-    ///
-    /// [`shrinks`]: crate::config::BumpConfigBuilder::shrinks
-    /// [`deallocates`]: crate::config::BumpConfigBuilder::deallocates
-    /// [`upwards`]: crate::config::BumpConfigBuilder::upwards
-    /// [`min_align`]: crate::config::BumpConfigBuilder::min_align
-    #[inline]
-    pub fn mut_change_config<const NEW_C: BumpConfig>(&mut self) -> &mut Bump<'parent, NEW_C, A> {
-        const_assert_matches_upwards::<C, NEW_C>();
-
-        const_assert!(
-            config!(NEW_C, min_align) >= config!(min_align),
-            "can't decrease `min_align` using `mut_change_config`"
-        );
-
-        self.align_to(config!(NEW_C, min_align));
-
-        unsafe { transmute_mut(self) }
     }
 }
 

@@ -127,18 +127,6 @@ up_and_down! {
         bump.ref_change_config()
     }
 
-    // MUT CHANGE CONFIG
-
-    #[inline(never)]
-    pub fn bump_mut_change_config_identity<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>) -> &'a mut Bump<'p, DEFAULT> {
-        bump.mut_change_config()
-    }
-
-    #[inline(never)]
-    pub fn bump_mut_change_config_increase_align<'a, 'p>(bump: &'a mut Bump<'p, DEFAULT>) -> &'a mut Bump<'p, MIN_ALIGN_4> {
-        bump.mut_change_config()
-    }
-
     // DROP
 
     #[inline(never)]

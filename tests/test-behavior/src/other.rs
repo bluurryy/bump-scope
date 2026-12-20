@@ -157,28 +157,6 @@ up_and_down! {
     }
 
     #[test]
-    fn as_aligned() {
-        let mut bump: Bump<C> = Bump::new();
-
-        {
-            let bump = bump.mut_change_config::<MIN_ALIGN_8>();
-            assert_eq!(bump.allocated(), 0);
-        }
-
-        {
-            bump.alloc(1u8).into_boxu();
-            let bump = bump.mut_change_config::<MIN_ALIGN_8>();
-            assert_eq!(bump.allocated(), 8);
-            bump.alloc(2u16).into_boxu();
-            assert_eq!(bump.allocated(), 16);
-            bump.alloc(4u32).into_boxu();
-            assert_eq!(bump.allocated(), 24);
-            bump.alloc(8u64).into_boxu();
-            assert_eq!(bump.allocated(), 32);
-        }
-    }
-
-    #[test]
     fn zero_capacity() {
         let bump = Bump::<C>::new();
         bump.reserve_layout(Layout::new::<[u8; 0]>());
@@ -221,15 +199,6 @@ up_and_down! {
             bump.alloc(0u8).into_boxu();
             assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
             let bump = bump.change_config::<MIN_ALIGN_8>();
-            assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
-        }
-
-        // mut_change_config
-        {
-            let mut bump = Bump::<C>::new();
-            bump.alloc(0u8).into_boxu();
-            assert!(!bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
-            let bump = bump.mut_change_config::<MIN_ALIGN_8>();
             assert!(bump.chunks().bump_position().unwrap().cast::<AlignT>().is_aligned());
         }
 
