@@ -860,7 +860,12 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
     #[cfg(feature = "alloc")]
     fn alloc_box_slice_copy<E: ErrorMode, T: Copy>(&self, slice: &[T]) -> Result<Box<[T], &Self>, E> {
         if T::IS_ZST {
-            return Ok(boxed_slice_init_clone(box_uninit_zst_slice_in(slice.len(), self), slice));
+            let uninit = box_uninit_zst_slice_in(slice.len(), self);
+            // SAFETY: There are no invalid values for ZSTs and we are also not illegally
+            // conjuring ZSTs from nothing, since we only conjure T when the input slice
+            // is not empty.
+            let boxed = unsafe { Box::<[MaybeUninit<T>], &Self>::assume_init(uninit) };
+            return Ok(boxed);
         }
 
         let len = slice.len();

@@ -48,6 +48,7 @@ I recommend reacquainting yourself with `bump-scope` by reading the crate docs.*
 ### Fixed
 
 - Fix data race or panic when creating a scope from a claimed bump allocator; make `reset_to` safety laxer wrt claimed
+- Fix `alloc_slice_copy` calling `clone` for ZSTs
 
 ### Performance
 

@@ -1,6 +1,5 @@
 use std::{
     alloc::{AllocError, Global},
-    cell::Cell,
     mem::ManuallyDrop,
     panic::{RefUnwindSafe, catch_unwind},
     ptr::NonNull,

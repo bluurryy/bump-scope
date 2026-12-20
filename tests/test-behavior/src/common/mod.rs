@@ -32,6 +32,7 @@ macro_rules! up_and_down_imports {
         #[allow(unused_imports)]
         use core::{
             alloc::{Allocator, Layout},
+            cell::Cell,
             mem::forget,
         };
 

@@ -1,6 +1,5 @@
 use std::{
     alloc::{AllocError, Allocator, Layout, System},
-    cell::Cell,
     ptr::NonNull,
     sync::{Arc, Mutex, PoisonError},
 };

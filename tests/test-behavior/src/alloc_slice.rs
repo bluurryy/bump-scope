@@ -39,4 +39,33 @@ up_and_down! {
         let bump: Bump<C> = Bump::new();
         bump.alloc_slice_fill_with(usize::MAX, u64::default).into_boxu();
     }
+
+    #[test]
+    fn copy_doesnt_clone() {
+        thread_local! {
+            static CLONES: Cell<usize> = const { Cell::new(0) };
+        }
+
+        CLONES.set(0);
+
+        #[derive(Copy)]
+        struct Token;
+
+        impl Clone for Token {
+            fn clone(&self) -> Self {
+                CLONES.set(CLONES.get() + 1);
+                Token
+            }
+        }
+
+        let bump = Bump::<C>::new();
+
+        // sized
+        bump.alloc_slice_copy(&[(Token, 0u8); 2]).leak();
+        assert_eq!(CLONES.get(), 0);
+
+        // zero-sized
+        bump.alloc_slice_copy(&[Token; 2]).leak();
+        assert_eq!(CLONES.get(), 0);
+    }
 }
