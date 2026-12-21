@@ -18,57 +18,6 @@ pub(crate) fn unlikely(condition: bool) -> bool {
 
 pub(crate) const MIN_CHUNK_ALIGN: usize = 16;
 
-macro_rules! debug_assert_aligned {
-    ($addr:expr, $align:expr) => {
-        let addr = $addr;
-        let align = $align;
-
-        debug_assert!(align.is_power_of_two());
-        let is_aligned = addr & (align - 1) == 0;
-
-        debug_assert!(
-            is_aligned,
-            "expected `{}` ({}) to be aligned to `{}` ({})",
-            stringify!($addr),
-            addr,
-            stringify!($align),
-            align,
-        );
-    };
-}
-
-macro_rules! debug_assert_ge {
-    ($lhs:expr, $rhs:expr) => {
-        let lhs = $lhs;
-        let rhs = $rhs;
-
-        debug_assert!(
-            lhs >= rhs,
-            "expected `{}` ({}) to be greater or equal to `{}` ({})",
-            stringify!($lhs),
-            lhs,
-            stringify!($rhs),
-            rhs,
-        )
-    };
-}
-
-macro_rules! debug_assert_le {
-    ($lhs:expr, $rhs:expr) => {
-        let lhs = $lhs;
-        let rhs = $rhs;
-
-        debug_assert!(
-            lhs <= rhs,
-            "expected `{}` ({}) to be less than or equal to `{}` ({})",
-            stringify!($lhs),
-            lhs,
-            stringify!($rhs),
-            rhs,
-        )
-    };
-}
-
 /// Arguments for [`bump_up`], [`bump_down`]
 #[derive(Debug)]
 pub(crate) struct BumpProps {
@@ -209,16 +158,18 @@ pub(crate) fn bump_up(props: BumpProps) -> Option<BumpUp> {
         new_pos = up_align_unchecked(new_pos, min_align);
     }
 
-    debug_assert_aligned!(start, layout.align());
-    debug_assert_aligned!(start, min_align);
-    debug_assert_aligned!(new_pos, min_align);
-    debug_assert_ne!(new_pos, 0);
-    debug_assert_ne!(start, 0);
-    debug_assert_le!(start, end);
-    debug_assert_ge!(start, original_start);
-    debug_assert_ge!(new_pos - start, layout.size());
-    debug_assert_le!(new_pos, end);
-    debug_assert_ge!(new_pos, start);
+    debug_assert!(
+        start.is_multiple_of(layout.align())
+            && start.is_multiple_of(min_align)
+            && new_pos.is_multiple_of(min_align)
+            && new_pos != 0
+            && start != 0
+            && start <= end
+            && start >= original_start
+            && (new_pos - start) >= layout.size()
+            && new_pos <= end
+            && new_pos >= start
+    );
 
     Some(BumpUp { new_pos, ptr: start })
 }
@@ -322,11 +273,13 @@ pub(crate) fn bump_down(props: BumpProps) -> Option<usize> {
         }
     }
 
-    debug_assert_aligned!(end, layout.align());
-    debug_assert_aligned!(end, min_align);
-    debug_assert_ne!(end, 0);
-    debug_assert_ge!(end, start);
-    debug_assert_ge!(original_end - end, layout.size());
+    debug_assert!(
+        end.is_multiple_of(layout.align())
+            && end.is_multiple_of(min_align)
+            && end != 0
+            && end >= start
+            && (original_end - end) >= layout.size()
+    );
 
     Some(end)
 }
