@@ -386,14 +386,6 @@ const fn up_align_unchecked(addr: usize, align: usize) -> usize {
 #[cfg(kani)]
 #[kani::proof]
 fn bumping_upwards() {
-    let layout: Layout = match Layout::from_size_align(kani::any(), kani::any()) {
-        Ok(ok) => ok,
-        Err(_) => {
-            kani::assume(false);
-            unreachable!();
-        }
-    };
-
     // We can be dealing with a genuine chunk, allocated from the base allocator
     // or a dummy chunk with a negative capacity.
     //
@@ -437,6 +429,7 @@ fn bumping_upwards() {
     // The bump pointer must always be aligned to `min_align`.
     kani::assume(start % min_align == 0);
 
+    let layout: Layout = any_layout();
     let align_is_const: bool = kani::any();
     let size_is_const: bool = kani::any();
     let size_is_multiple_of_align: bool = kani::any();
@@ -461,14 +454,6 @@ fn bumping_upwards() {
 #[cfg(kani)]
 #[kani::proof]
 fn bumping_downwards() {
-    let layout: Layout = match Layout::from_size_align(kani::any(), kani::any()) {
-        Ok(ok) => ok,
-        Err(_) => {
-            kani::assume(false);
-            unreachable!();
-        }
-    };
-
     // We can be dealing with a genuine chunk, allocated from the base allocator
     // or a dummy chunk with a negative capacity.
     //
@@ -506,6 +491,7 @@ fn bumping_downwards() {
     // The bump pointer must always be aligned to `min_align`.
     kani::assume(end % min_align == 0);
 
+    let layout: Layout = any_layout();
     let align_is_const: bool = kani::any();
     let size_is_const: bool = kani::any();
     let size_is_multiple_of_align: bool = kani::any();
@@ -525,6 +511,17 @@ fn bumping_downwards() {
     };
 
     bump_down(props);
+}
+
+#[cfg(kani)]
+fn any_layout() -> Layout {
+    match Layout::from_size_align(kani::any(), kani::any()) {
+        Ok(ok) => ok,
+        Err(_) => {
+            kani::assume(false);
+            unreachable!();
+        }
+    }
 }
 
 #[cfg(kani)]
