@@ -163,8 +163,8 @@ fuzz seconds:
 
 # Verify via model checking with kani.
 [group('kani')]
-kani:
-    cargo kani -p=model-checking
+kani *args:
+    cargo kani -p=model-checking {{ args }}
 
 # Fuzz the chosen target for `seconds`.
 [group('fuzz')]

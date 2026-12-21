@@ -106,45 +106,6 @@ pub(crate) struct BumpProps {
     pub(crate) size_is_multiple_of_align: bool,
 }
 
-impl BumpProps {
-    #[inline(always)]
-    fn debug_assert_valid(&self, up: bool) {
-        debug_assert_ne!(self.start, 0);
-        debug_assert_ne!(self.end, 0);
-
-        debug_assert!(self.min_align.is_power_of_two());
-        debug_assert!(self.min_align <= MIN_CHUNK_ALIGN);
-
-        if self.size_is_multiple_of_align {
-            debug_assert_eq!(self.layout.size() % self.layout.align(), 0);
-        }
-
-        let is_dummy_chunk = self.start > self.end;
-
-        if is_dummy_chunk {
-            debug_assert_eq!(self.start, self.end + 16);
-            debug_assert_aligned!(self.start, MIN_CHUNK_ALIGN);
-            debug_assert_aligned!(self.end, MIN_CHUNK_ALIGN);
-        } else {
-            debug_assert_le!(self.start, self.end);
-
-            debug_assert!({
-                const MAX: i128 = isize::MAX as i128;
-                let size = self.end as i128 - self.start as i128;
-                (0..=MAX).contains(&size)
-            });
-
-            if up {
-                debug_assert_aligned!(self.start, self.min_align);
-                debug_assert_aligned!(self.end, MIN_CHUNK_ALIGN);
-            } else {
-                debug_assert_aligned!(self.start, MIN_CHUNK_ALIGN);
-                debug_assert_aligned!(self.end, self.min_align);
-            }
-        }
-    }
-}
-
 /// A successful upwards bump allocation. Returned from [`bump_up`].
 #[derive(Debug)]
 pub(crate) struct BumpUp {
@@ -160,7 +121,8 @@ pub(crate) struct BumpUp {
 /// - `end` must be a multiple of [`MIN_CHUNK_ALIGN`]
 #[inline(always)]
 pub(crate) fn bump_up(props: BumpProps) -> Option<BumpUp> {
-    props.debug_assert_valid(true);
+    #[cfg(debug_assertions)]
+    debug_assert!(bump_up_requires(&props));
 
     let BumpProps {
         mut start,
@@ -264,7 +226,8 @@ pub(crate) fn bump_up(props: BumpProps) -> Option<BumpUp> {
 /// Does downwards bump allocation.
 #[inline(always)]
 pub(crate) fn bump_down(props: BumpProps) -> Option<usize> {
-    props.debug_assert_valid(false);
+    #[cfg(debug_assertions)]
+    debug_assert!(bump_down_requires(&props));
 
     let BumpProps {
         start,
@@ -383,134 +346,91 @@ const fn up_align_unchecked(addr: usize, align: usize) -> usize {
     (addr + mask) & !mask
 }
 
-#[cfg(kani)]
-#[kani::proof]
-fn bumping_upwards() {
-    // We can be dealing with a genuine chunk, allocated from the base allocator
-    // or a dummy chunk with a negative capacity.
-    //
-    // The address, `pos` and `end` values of the dummy chunks are chosen so they
-    // satisfy the invariants assumed here.
-    let is_dummy_chunk: bool = kani::any();
-
-    // The bump pointer.
-    let start: usize = kani::any();
-
-    // The end of the chunk content range (and chunk proper).
-    let end: usize = kani::any();
-
-    // The chunk header at the start of the memory block has an alignment of 16 and mustn't be null.
-    // So the start address, coming after the header is > 16.
-    //
-    // For the dummy chunk, `start` is chosen to be non-null and aligned to 16,
-    // ensuring an address >= 16.
-    kani::assume(start >= 16);
-
-    // The chunk end must always be a multiple of 16. For the allocated chunk this is ensured by aligning
-    // the chunk size to 16 making the end aligned by the virtue of the chunk pointer also being aligned.
-    //
-    // For the dummy chunk, `end` is chosen to be non-null and aligned to 16,
-    // ensuring an address >= 16.
-    kani::assume(end != 0);
-    kani::assume(end % 16 == 0);
-
-    if is_dummy_chunk {
-        // This is so chosen for the dummy chunks.
-        kani::assume(start == end - 16);
-    } else {
-        kani::assume(start <= end);
-
-        // Valid allocations can't be > isize::MAX
-        kani::assume((end - start) <= isize::MAX as usize);
-    }
-
-    let min_align = any_min_align();
-
-    // The bump pointer must always be aligned to `min_align`.
-    kani::assume(start % min_align == 0);
-
-    let layout: Layout = any_layout();
-    let align_is_const: bool = kani::any();
-    let size_is_const: bool = kani::any();
-    let size_is_multiple_of_align: bool = kani::any();
-
-    if size_is_multiple_of_align {
-        kani::assume(layout.size() % layout.align() == 0);
-    }
-
-    let props = BumpProps {
+#[cfg(debug_assertions)]
+#[expect(clippy::checked_conversions)]
+fn bump_up_requires(
+    &BumpProps {
         start,
         end,
         min_align,
         layout,
-        align_is_const,
-        size_is_const,
+        align_is_const: _,
+        size_is_const: _,
         size_is_multiple_of_align,
-    };
+    }: &BumpProps,
+) -> bool {
+    start != 0 && end != 0
+    // The bump position must always be aligned to the minimum alignment.
+    // The chunk is allocated with an alignment of 16 and the chunk size is rounded to a multiple of 16, making the end also aligned to 16.
+    && start.is_multiple_of(min_align) && end.is_multiple_of(MIN_CHUNK_ALIGN)
+        && min_align.is_power_of_two()
+        && min_align <= MIN_CHUNK_ALIGN
+        && (!size_is_multiple_of_align || (layout.size() % layout.align() == 0))
+        && (if start <= end {
+            // allocated chunk
+            (end - start) <= (isize::MAX as usize)
+        } else {
+            // dummy chunk
+            start > end && (start - end == 16)
+        })
+}
 
+#[cfg(debug_assertions)]
+#[expect(clippy::checked_conversions)]
+fn bump_down_requires(
+    &BumpProps {
+        start,
+        end,
+        min_align,
+        layout,
+        align_is_const: _,
+        size_is_const: _,
+        size_is_multiple_of_align,
+    }: &BumpProps,
+) -> bool {
+    start != 0 && end != 0
+    // The chunk is allocated with an alignment of 16, making the start aligned to 16.
+    // The bump position must always be aligned to the minimum alignment.
+    && start.is_multiple_of(MIN_CHUNK_ALIGN) && end.is_multiple_of(min_align)
+        && min_align.is_power_of_two()
+        && min_align <= MIN_CHUNK_ALIGN
+        && (!size_is_multiple_of_align || (layout.size() % layout.align() == 0))
+        && (if start <= end {
+            // allocated chunk
+            (end - start) <= (isize::MAX as usize)
+        } else {
+            // dummy chunk
+            start > end && (start - end == 16)
+        })
+}
+
+#[cfg(kani)]
+#[kani::proof]
+fn bumping_upwards() {
+    let props = any_bump_props();
+    kani::assume(bump_up_requires(&props));
     bump_up(props);
 }
 
 #[cfg(kani)]
 #[kani::proof]
 fn bumping_downwards() {
-    // We can be dealing with a genuine chunk, allocated from the base allocator
-    // or a dummy chunk with a negative capacity.
-    //
-    // The address, `pos` and `end` values of the dummy chunks are chosen so they
-    // satisfy the invariants assumed here.
-    let is_dummy_chunk: bool = kani::any();
-
-    // The start of the chunk content range (and chunk proper).
-    let start: usize = kani::any();
-
-    // The bump pointer.
-    let end: usize = kani::any();
-
-    // The alignment of the chunk header (16) is chosen as the memory block's alignment.
-    kani::assume(start.is_multiple_of(16));
-
-    // The chunk header mustn't be a null pointer.
-    kani::assume(start != 0);
-
-    // The chunk end is greater or equal than the start, ensuring non-null.
-    kani::assume(end != 0);
-
-    if is_dummy_chunk {
-        // This is so chosen for the dummy chunks.
-        kani::assume(start - 16 == end);
-    } else {
-        kani::assume(start <= end);
-
-        // Valid allocations can't be > isize::MAX
-        kani::assume((end - start) <= isize::MAX as usize);
-    }
-
-    let min_align = any_min_align();
-
-    // The bump pointer must always be aligned to `min_align`.
-    kani::assume(end % min_align == 0);
-
-    let layout: Layout = any_layout();
-    let align_is_const: bool = kani::any();
-    let size_is_const: bool = kani::any();
-    let size_is_multiple_of_align: bool = kani::any();
-
-    if size_is_multiple_of_align {
-        kani::assume(layout.size() % layout.align() == 0);
-    }
-
-    let props = BumpProps {
-        start,
-        end,
-        min_align,
-        layout,
-        align_is_const,
-        size_is_const,
-        size_is_multiple_of_align,
-    };
-
+    let props = any_bump_props();
+    kani::assume(bump_down_requires(&props));
     bump_down(props);
+}
+
+#[cfg(kani)]
+fn any_bump_props() -> BumpProps {
+    BumpProps {
+        start: kani::any(),
+        end: kani::any(),
+        min_align: kani::any(),
+        layout: any_layout(),
+        align_is_const: kani::any(),
+        size_is_const: kani::any(),
+        size_is_multiple_of_align: kani::any(),
+    }
 }
 
 #[cfg(kani)]
