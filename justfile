@@ -161,6 +161,11 @@ fuzz seconds:
     just fuzz-target {{ seconds }} slice_split_off
     just fuzz-target {{ seconds }} vec_split_off
 
+# Verify via model checking with kani.
+[group('kani')]
+kani:
+    cargo kani -p=model-checking
+
 # Fuzz the chosen target for `seconds`.
 [group('fuzz')]
 fuzz-target seconds target:

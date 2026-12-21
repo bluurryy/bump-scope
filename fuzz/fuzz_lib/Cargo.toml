@@ -8,3 +8,6 @@ bump-scope = { path = "../.." }
 log = "0.4.35"
 rangemap = "1.8.0"
 zerocopy = { version = "0.8.63", features = ["derive"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

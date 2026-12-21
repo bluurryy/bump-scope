@@ -81,3 +81,6 @@ nightly = ["thread_local?/nightly"]
 bytemuck = { version = "1.23.0", default-features = false, optional = true }
 thread_local = { version = "1.1.10", default-features = false, optional = true }
 zerocopy-08 = { package = "zerocopy", version = "0.8.14", default-features = false, optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
