@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `#[must_use = ...]` to allocated cstrings, telling you to call `.into_ref()`
+
 ### Fixed
 
 - Fix unsound transmute in `change_config(_ref)` due to missing `repr(C)`

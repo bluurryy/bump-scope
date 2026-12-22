@@ -201,6 +201,7 @@ impl<T, A: Allocator> BumpAllocation<[T], A> {
 /// The only method you can call on this type is `.into_ref()`.
 ///
 /// This is only used for `CStr` allocation apis.
+#[must_use = "call `.into_ref()`"]
 pub struct IntoRef<T: ?Sized, A> {
     ptr: *const T,
     #[expect(dead_code)]
