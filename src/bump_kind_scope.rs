@@ -7,6 +7,7 @@ use crate::{Bump, Checkpoint, config::BumpConfig};
 ///
 /// We do want to be able to have a static lifetime for the `Owner` variant
 /// though. The `Scope` variant will always borrow from a `Bump`.
+#[repr(C)]
 pub(crate) struct BumpKindScope<'parent, const C: BumpConfig, A> {
     allocator: NonNull<A>,
     parent: NonNull<()>,
