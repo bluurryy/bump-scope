@@ -29,7 +29,7 @@ pub(crate) unsafe trait RawBumpAllocator: BumpAllocatorOrUnmanaged + Allocator +
     #[inline(always)]
     #[cfg(feature = "alloc")]
     #[cfg(any(feature = "bytemuck", feature = "zerocopy-08"))]
-    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<T, &Self>, E> {
+    fn alloc_box_uninit<E: ErrorMode, T>(&self) -> Result<Box<MaybeUninit<T>, &Self>, E> {
         if T::IS_ZST {
             return unsafe { Ok(Box::from_raw_in(ptr::dangling_mut(), self)) };
         }
