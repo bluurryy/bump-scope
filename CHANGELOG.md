@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix unsound transmute in `change_config(_ref)` due to missing `repr(C)`
+- Remove unsound `Send` impl for `Bump` causing data-race when dropping a scope in a different thread
 
 ## [3.0.3] - 2026-12-20
 

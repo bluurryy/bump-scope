@@ -71,9 +71,17 @@ use crate::{
 #[doc(alias = "Herd")]
 #[derive(Default)]
 pub struct PerThreadBump<const C: BumpConfig = DEFAULT_BUMP_CONFIG, A: Allocator + Send + Sync = Global> {
-    storage: ThreadLocal<Bump<'static, C, A>>,
+    storage: ThreadLocal<BumpOwner<C, A>>,
     allocator: A,
 }
+
+/// While `Bump` itself isn't `Send`, when it is the `Owner` variant, sending it to another thread
+/// can not cause Undefined Behavior. When such an `Owner` is sent, it is the only one with access to the chunk list and nothing references
+/// the `Bump` instance itself. So it is sound to implement `Send` for this type.
+struct BumpOwner<const C: BumpConfig, A: Allocator>(Bump<'static, C, A>);
+
+/// SAFETY: see type docs
+unsafe impl<const C: BumpConfig, A: Allocator> Send for BumpOwner<C, A> {}
 
 impl<const C: BumpConfig, A: Allocator + Send + Sync + fmt::Debug> fmt::Debug for PerThreadBump<C, A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -127,7 +135,7 @@ impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
     where
         A: AllocatorClone,
     {
-        self.storage.get_or(|| Bump::new_in(self.allocator.clone()))
+        &self.storage.get_or(|| BumpOwner(Bump::new_in(self.allocator.clone()))).0
     }
 
     /// Calls [`reset`](Bump::reset) on all `Bump`s.
@@ -151,12 +159,12 @@ impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
 
     /// Returns an iterator over the `Bump`s.
     pub fn iter(&mut self) -> impl Iterator<Item = &Bump<'static, C, A>> {
-        self.storage.iter_mut().map(|b| &*b)
+        self.storage.iter_mut().map(|b| &b.0)
     }
 
     /// Returns an iterator over the `Bump`s.
     pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Bump<'static, C, A>> {
-        self.storage.iter_mut()
+        self.storage.iter_mut().map(|b| &mut b.0)
     }
 
     /// Returns the sum of [`allocated`].

@@ -185,41 +185,6 @@ impl<'parent, const C: BumpConfig, A: Allocator> BumpKind<'parent, C, A> {
     }
 }
 
-/// This implementation might seem suspect, given we technically have `Cell` behind a reference.
-///
-/// However due to our *borrowing* behavior, see [`begin_scope`], only one `Bump` instance
-/// has access to bump allocation at a time. Not even diagnostic functions like [`allocated`] and
-/// [`chunks`] have access to the chunks while borrowed.
-///
-/// This means that you **can** move a scope to a scoped thread!
-///
-/// # Examples
-///
-/// ```
-/// use bump_scope::Bump;
-///
-/// let bump: Bump = Bump::new();
-/// let scope = bump.begin_scope();
-///
-/// std::thread::scope(|s| {
-///     s.spawn(|| {
-///         // use the scope in a thread
-///         let hello = scope.alloc_str("hello!").into_ref();
-///         assert_eq!(hello, "hello!");
-///
-///         // forces `scope` to be captured by value
-///         drop(scope);
-///     });
-/// });
-///
-/// assert_eq!(bump.allocated(), 0);
-/// ```
-///
-/// [`begin_scope`]: Bump::begin_scope
-/// [`allocated`]: Bump::allocated
-/// [`chunks`]: Bump::chunks
-unsafe impl<const C: BumpConfig, A: Allocator + Send + Sync> Send for Bump<'_, C, A> {}
-
 impl<const C: BumpConfig, A: Allocator + UnwindSafe + RefUnwindSafe> UnwindSafe for Bump<'_, C, A> {}
 impl<const C: BumpConfig, A: Allocator + RefUnwindSafe> RefUnwindSafe for Bump<'_, C, A> {}
 

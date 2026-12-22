@@ -33,13 +33,6 @@ up_and_down! {
     const NO_MIN_SIZE: BumpConfig = BumpConfigBuilder(C).min_chunk_size(1).build();
 
     #[test]
-    fn assert_send() {
-        fn must_be_send<T: Send>(_: &T) {}
-        let bump = Bump::<C>::default();
-        must_be_send(&bump);
-    }
-
-    #[test]
     fn alloc_iter() {
         let bump = Bump::<C>::new();
         bump.reserve_chunk(64);
