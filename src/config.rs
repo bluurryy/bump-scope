@@ -386,7 +386,7 @@ fn test_roundtrip() {
     for upwards in [false, true] {
     for deallocates in [false, true] {
     for shrinks in [false, true] {
-    for min_chunk_size in (0..(1 << 6)).map(|i| 1 << i) {
+    for min_chunk_size in (0u64..(1 << 6)).map(|i| 1 << i) {
 
         let config = BumpConfigBuilder::new()
             .min_align(min_align)
