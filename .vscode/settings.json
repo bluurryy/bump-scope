@@ -1,7 +1,7 @@
 {
     "rust-analyzer.cargo.features": "all",
-    "rust-analyzer.cargo.extraEnv": {
-        "RUSTFLAGS": "--cfg kani_ra --cfg kani",
-        "RUSTUP_TOOLCHAIN": "nightly"
-    },
+    // "rust-analyzer.cargo.extraEnv": {
+    //     "RUSTFLAGS": "--cfg kani_ra --cfg kani",
+    //     "RUSTUP_TOOLCHAIN": "nightly"
+    // },
 }
