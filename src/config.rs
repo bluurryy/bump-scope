@@ -155,18 +155,6 @@ macro_rules! bit_fields {
     ) => {
         $(#[$mod_fields_attr])*
         $mod_fields_vis mod $mod_fields {
-            #[expect(unused)]
-            const USED_BITS: u32 = 0 $(+$bits)*;
-            #[expect(unused)]
-            const UNUSED_BITS: u32 = 128 - USED_BITS;
-            #[expect(unused)]
-            const UNUSED_MASK: u128 = (1 << UNUSED_BITS) - 1;
-
-            #[expect(unused)]
-            pub(crate) const fn unused_bits_are_set(bits: u128) -> bool {
-                bits & UNUSED_MASK != 0
-            }
-
             bit_fields!(
                 @iter bit_offset = 1;
 
