@@ -396,11 +396,3 @@ fn any_layout() -> Layout {
         }
     }
 }
-
-#[cfg(kani)]
-fn any_min_align() -> usize {
-    let min_align: usize = kani::any();
-    kani::assume(min_align <= 16);
-    kani::assume(min_align.is_power_of_two());
-    min_align
-}
