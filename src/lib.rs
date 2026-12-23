@@ -186,7 +186,7 @@ extern crate alloc;
 
 mod allocator_impl;
 mod bump;
-mod bump_kind_scope;
+mod bump_kind;
 mod bumping;
 mod checkpoint;
 mod chunk_size;

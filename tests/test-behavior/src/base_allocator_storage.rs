@@ -25,11 +25,11 @@ unsafe impl<const SIZE: usize> Allocator for SmallAllocator<SIZE> {
 
 #[test]
 fn test_size() {
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Global>>(), PTR_SIZE * 6);
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, &Global>>(), PTR_SIZE * 6);
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Box<Global>>>(), PTR_SIZE * 6);
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<0>>>(), PTR_SIZE * 6);
-    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1>>>(), PTR_SIZE * 6);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Global>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, &Global>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, Box<Global>>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<0>>>(), PTR_SIZE * 5);
+    assert_eq!(size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1>>>(), PTR_SIZE * 5);
     assert_eq!(
         size_of::<Bump<DEFAULT_BUMP_CONFIG, SmallAllocator<1024>>>(),
         PTR_SIZE * 2 + 1024
