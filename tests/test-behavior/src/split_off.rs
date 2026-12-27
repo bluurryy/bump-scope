@@ -274,3 +274,35 @@ fn test_boxed_str_compare_to_std() {
     assert_eq!(&*std, "ab");
     assert_eq!(&*std_off, "cde");
 }
+
+#[test]
+fn test_vec_provenance_rhs() {
+    let bump: Bump = Bump::new();
+    let mut vec = bump.alloc_slice_copy(&[1u8, 2]).into_vec();
+    let _ = vec_split_off(&mut vec, 2..);
+
+    vec.push(3);
+    assert_eq!(&*vec, &[1, 2, 3]);
+}
+
+#[test]
+fn test_slice_provenance_rhs() {
+    let bump: Bump = Bump::new();
+    let mut boxed = bump.alloc_slice_copy(&[1u8, 2]).into_box();
+    let _ = boxed_slice_split_off(&mut boxed, 2..);
+
+    let mut vec = boxed.into_vec();
+    vec.push(3);
+    assert_eq!(&*vec, &[1, 2, 3]);
+}
+
+#[test]
+fn test_str_provenance_rhs() {
+    let bump: Bump = Bump::new();
+    let mut boxed = bump.alloc_str("\x01\x02").into_box();
+    let _ = boxed_str_split_off(&mut boxed, 2..);
+
+    let mut vec = Box::<[u8], _>::from(boxed).into_vec();
+    vec.push(3);
+    assert_eq!(&*vec, &[1, 2, 3]);
+}

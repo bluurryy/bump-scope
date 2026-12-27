@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optimize `Bump` struct size to need one less pointer size.
 
+### Fixed
+
+- Fix pointer provenance violation in `extra::*_split_off` functions
+
 ## [3.0.4] - 2026-12-23
 
 ### Added

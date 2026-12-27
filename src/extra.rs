@@ -35,7 +35,7 @@ mod split;
 
 use core::{
     alloc::{AllocError, Allocator},
-    mem::{self, MaybeUninit},
+    mem::MaybeUninit,
     ptr::{self, NonNull},
 };
 
@@ -346,44 +346,6 @@ where
 {
     let ptr = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr::dangling_mut(), 0));
     unsafe { Box::from_raw_in(ptr, alloc) }
-}
-
-#[inline(always)]
-unsafe fn vec_replace_buffer<T, A>(vec: &mut Vec<T, A>, ptr: *mut T, len: usize, cap: usize)
-where
-    A: Allocator,
-{
-    unsafe {
-        let (_, _, _, alloc) = ptr::read(vec).into_raw_parts_with_allocator();
-        let replacement = Vec::from_raw_parts_in(ptr, len, cap, alloc);
-        mem::forget(mem::replace(vec, replacement));
-    }
-}
-
-#[inline(always)]
-unsafe fn box_set_ptr<T, A>(boxed: &mut Box<T, A>, ptr: *mut T)
-where
-    T: ?Sized,
-    A: Allocator,
-{
-    unsafe {
-        let (_, alloc) = Box::into_raw_with_allocator(ptr::read(boxed));
-        let replacement = Box::from_raw_in(ptr, alloc);
-        mem::forget(mem::replace(boxed, replacement));
-    }
-}
-
-#[inline(always)]
-unsafe fn box_set_len<T, A>(boxed: &mut Box<[T], A>, len: usize)
-where
-    A: Allocator,
-{
-    unsafe {
-        let (old, alloc) = Box::into_raw_with_allocator(ptr::read(boxed));
-        let new = ptr::slice_from_raw_parts_mut(old.cast::<T>(), len);
-        let replacement = Box::from_raw_in(new, alloc);
-        mem::forget(mem::replace(boxed, replacement));
-    }
 }
 
 #[track_caller]

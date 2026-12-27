@@ -1,15 +1,14 @@
 use core::{
-    ops::{self, RangeBounds},
+    alloc::Allocator,
+    mem,
+    ops::{Range, RangeBounds},
     ptr,
 };
 
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    extra::{
-        assert_char_boundary, box_empty_slice_in, box_empty_str_in, box_set_len, box_set_ptr, ptr_from_utf8,
-        vec_replace_buffer,
-    },
+    extra::{assert_char_boundary, box_empty_slice_in, box_empty_str_in, ptr_from_utf8},
     polyfill,
     traits::BumpAllocatorOrUnmanaged,
     util::SizedTypeProperties,
@@ -59,8 +58,7 @@ where
     A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = vec.len();
-    let ops::Range { start, end } = polyfill::slice::range(range, ..len);
-    let alloc = vec.allocator().clone();
+    let Range { start, end } = polyfill::slice::range(range, ..len);
 
     unsafe {
         if T::IS_ZST {
@@ -73,43 +71,19 @@ where
             // see https://doc.rust-lang.org/stable/std/vec/struct.Vec.html#method.capacity
             let capacity = usize::MAX;
 
-            return Vec::from_raw_parts_in(ptr::dangling_mut(), range_len, capacity, alloc);
+            return Vec::from_raw_parts_in(ptr::dangling_mut(), range_len, capacity, vec.allocator().clone());
         }
 
         if end == len {
-            let ptr = vec.as_mut_ptr();
-
-            let lhs = ptr;
-            let rhs = ptr.add(start);
-
-            let lhs_len = start;
-            let rhs_len = len - start;
-
-            let lhs_cap = start;
-            let rhs_cap = vec.capacity() - lhs_cap;
-
-            vec_replace_buffer(vec, lhs, lhs_len, lhs_cap);
-            return Vec::from_raw_parts_in(rhs, rhs_len, rhs_cap, alloc);
+            return vec_split_off_at(vec, Retain::Lhs, start);
         }
 
         if start == 0 {
-            let ptr = vec.as_mut_ptr();
-
-            let lhs = ptr;
-            let rhs = ptr.add(end);
-
-            let lhs_len = end;
-            let rhs_len = len - end;
-
-            let lhs_cap = end;
-            let rhs_cap = vec.capacity() - lhs_cap;
-
-            vec_replace_buffer(vec, rhs, rhs_len, rhs_cap);
-            return Vec::from_raw_parts_in(lhs, lhs_len, lhs_cap, alloc);
+            return vec_split_off_at(vec, Retain::Rhs, end);
         }
 
         if start == end {
-            return Vec::new_in(alloc);
+            return Vec::new_in(vec.allocator().clone());
         }
 
         let head_len = start;
@@ -122,36 +96,12 @@ where
             // move the range of elements to split off to the start
             vec.get_unchecked_mut(..end).rotate_right(range_len);
 
-            let ptr = vec.as_mut_ptr();
-
-            let lhs = ptr;
-            let rhs = ptr.add(range_len);
-
-            let lhs_len = range_len;
-            let rhs_len = remaining_len;
-
-            let lhs_cap = range_len;
-            let rhs_cap = vec.capacity() - lhs_cap;
-
-            vec_replace_buffer(vec, rhs, rhs_len, rhs_cap);
-            Vec::from_raw_parts_in(lhs, lhs_len, lhs_cap, alloc)
+            vec_split_off_at(vec, Retain::Rhs, range_len)
         } else {
             // move the range of elements to split off to the end
             vec.get_unchecked_mut(start..).rotate_left(range_len);
 
-            let ptr = vec.as_mut_ptr();
-
-            let lhs = ptr;
-            let rhs = ptr.add(remaining_len);
-
-            let lhs_len = remaining_len;
-            let rhs_len = range_len;
-
-            let lhs_cap = remaining_len;
-            let rhs_cap = vec.capacity() - lhs_cap;
-
-            vec_replace_buffer(vec, lhs, lhs_len, lhs_cap);
-            Vec::from_raw_parts_in(rhs, rhs_len, rhs_cap, alloc)
+            vec_split_off_at(vec, Retain::Lhs, remaining_len)
         }
     }
 }
@@ -198,43 +148,22 @@ where
     A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = boxed.len();
-    let ops::Range { start, end } = polyfill::slice::range(range, ..len);
-    let alloc = Box::allocator(boxed).clone();
+    let Range { start, end } = polyfill::slice::range(range, ..len);
 
     if T::IS_ZST {
-        let range_len = end - start;
-        let remaining_len = len - range_len;
-
-        unsafe {
-            box_set_len(boxed, remaining_len);
-            return Box::from_raw_in(ptr::slice_from_raw_parts_mut(ptr::dangling_mut(), range_len), alloc);
-        }
+        return unsafe { boxed_slice_split_off_at(boxed, Retain::Rhs, end - start) };
     }
 
     if end == len {
-        unsafe {
-            let ptr = boxed.as_mut_ptr().cast::<T>();
-            let lhs = ptr::slice_from_raw_parts_mut(ptr, start);
-            let rhs = ptr::slice_from_raw_parts_mut(ptr.add(start), len - start);
-
-            box_set_ptr(boxed, lhs);
-            return Box::from_raw_in(rhs, alloc);
-        }
+        return unsafe { boxed_slice_split_off_at(boxed, Retain::Lhs, start) };
     }
 
     if start == 0 {
-        unsafe {
-            let ptr = boxed.as_mut_ptr().cast::<T>();
-            let lhs = ptr::slice_from_raw_parts_mut(ptr, end);
-            let rhs = ptr::slice_from_raw_parts_mut(ptr.add(end), len - end);
-
-            box_set_ptr(boxed, rhs);
-            return Box::from_raw_in(lhs, alloc);
-        }
+        return unsafe { boxed_slice_split_off_at(boxed, Retain::Rhs, end) };
     }
 
     if start == end {
-        return box_empty_slice_in(alloc);
+        return box_empty_slice_in(Box::allocator(boxed).clone());
     }
 
     let head_len = start;
@@ -248,22 +177,12 @@ where
             // move the range of elements to split off to the start
             boxed.get_unchecked_mut(..end).rotate_right(range_len);
 
-            let ptr = boxed.as_mut_ptr().cast::<T>();
-            let lhs = ptr::slice_from_raw_parts_mut(ptr, range_len);
-            let rhs = ptr::slice_from_raw_parts_mut(ptr.add(range_len), remaining_len);
-
-            box_set_ptr(boxed, rhs);
-            Box::from_raw_in(lhs, alloc)
+            boxed_slice_split_off_at(boxed, Retain::Rhs, end - start)
         } else {
             // move the range of elements to split off to the end
             boxed.get_unchecked_mut(start..).rotate_left(range_len);
 
-            let ptr = boxed.as_mut_ptr().cast::<T>();
-            let lhs = ptr::slice_from_raw_parts_mut(ptr, remaining_len);
-            let rhs = ptr::slice_from_raw_parts_mut(ptr.add(remaining_len), range_len);
-
-            box_set_ptr(boxed, lhs);
-            Box::from_raw_in(rhs, alloc)
+            boxed_slice_split_off_at(boxed, Retain::Lhs, remaining_len)
         }
     }
 }
@@ -312,41 +231,24 @@ where
     A: BumpAllocatorOrUnmanaged + Clone,
 {
     let len = boxed.len();
-    let ops::Range { start, end } = polyfill::slice::range(range, ..len);
-    let alloc = Box::allocator(boxed).clone();
+    let Range { start, end } = polyfill::slice::range(range, ..len);
 
     if end == len {
         assert_char_boundary(boxed, start);
-
-        unsafe {
-            let ptr = boxed.as_mut_ptr().cast::<u8>();
-            let lhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr, start));
-            let rhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr.add(start), len - start));
-
-            box_set_ptr(boxed, lhs);
-            return Box::from_raw_in(rhs, alloc);
-        }
+        return unsafe { boxed_str_split_off_at(boxed, Retain::Lhs, start) };
     }
 
     if start == 0 {
         assert_char_boundary(boxed, end);
+        return unsafe { boxed_str_split_off_at(boxed, Retain::Rhs, end) };
+    }
 
-        unsafe {
-            let ptr = boxed.as_mut_ptr().cast::<u8>();
-            let lhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr, end));
-            let rhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr.add(end), len - end));
-
-            box_set_ptr(boxed, rhs);
-            return Box::from_raw_in(lhs, alloc);
-        }
+    if start == end {
+        return box_empty_str_in(Box::allocator(boxed).clone());
     }
 
     assert_char_boundary(boxed, start);
     assert_char_boundary(boxed, end);
-
-    if start == end {
-        return box_empty_str_in(alloc);
-    }
 
     let head_len = start;
     let tail_len = len - end;
@@ -359,22 +261,108 @@ where
             // move the range of elements to split off to the start
             boxed.as_bytes_mut().get_unchecked_mut(..end).rotate_right(range_len);
 
-            let ptr = boxed.as_mut_ptr().cast::<u8>();
-            let lhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr, range_len));
-            let rhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr.add(range_len), remaining_len));
-
-            box_set_ptr(boxed, rhs);
-            Box::from_raw_in(lhs, alloc)
+            boxed_str_split_off_at(boxed, Retain::Rhs, end - start)
         } else {
             // move the range of elements to split off to the end
             boxed.as_bytes_mut().get_unchecked_mut(start..).rotate_left(range_len);
 
-            let ptr = boxed.as_mut_ptr().cast::<u8>();
-            let lhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr, remaining_len));
-            let rhs = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr.add(remaining_len), range_len));
+            boxed_str_split_off_at(boxed, Retain::Lhs, remaining_len)
+        }
+    }
+}
 
-            box_set_ptr(boxed, lhs);
-            Box::from_raw_in(rhs, alloc)
+#[derive(Clone, Copy)]
+enum Retain {
+    Lhs,
+    Rhs,
+}
+
+#[inline(always)]
+unsafe fn vec_split_off_at<T, A>(vec: &mut Vec<T, A>, retain: Retain, i: usize) -> Vec<T, A>
+where
+    A: BumpAllocatorOrUnmanaged + Clone,
+{
+    assert!(!T::IS_ZST, "not handled here, see `vec_split_off`");
+
+    let replacement = Vec::<T, A>::new_in(vec.allocator().clone());
+    let (ptr, len, cap, alloc) = Vec::into_raw_parts_with_allocator(mem::replace(vec, replacement));
+
+    unsafe {
+        match retain {
+            Retain::Lhs => {
+                let replacement = Vec::from_raw_parts_in(ptr, i, i, alloc);
+                let alloc = Vec::into_raw_parts_with_allocator(mem::replace(vec, replacement)).3;
+                Vec::from_raw_parts_in(ptr.add(i), len - i, cap - i, alloc)
+            }
+            Retain::Rhs => {
+                let replacement = Vec::from_raw_parts_in(ptr.add(i), len - i, cap - i, alloc);
+                let alloc = Vec::into_raw_parts_with_allocator(mem::replace(vec, replacement)).3;
+                Vec::from_raw_parts_in(ptr, i, i, alloc)
+            }
+        }
+    }
+}
+
+#[inline(always)]
+unsafe fn boxed_slice_split_off_at<T, A>(boxed: &mut Box<[T], A>, retain: Retain, i: usize) -> Box<[T], A>
+where
+    A: BumpAllocatorOrUnmanaged + Clone,
+{
+    unsafe fn from_raw<T, A: Allocator>(ptr: *mut T, len: usize, alloc: A) -> Box<[T], A> {
+        let slice: *mut [T] = ptr::slice_from_raw_parts_mut(ptr, len);
+        unsafe { Box::from_raw_in(slice, alloc) }
+    }
+
+    let len = <[T]>::len(boxed);
+    let replacement: Box<[T], A> = Box::<[T; 0], A>::new_in([], Box::allocator(boxed).clone());
+    let (ptr, alloc) = Box::into_raw_with_allocator(mem::replace(boxed, replacement));
+    let ptr = ptr.cast::<T>();
+
+    unsafe {
+        match retain {
+            Retain::Lhs => {
+                let replacement = from_raw(ptr, i, alloc);
+                let alloc = Box::into_raw_with_allocator(mem::replace(boxed, replacement)).1;
+                from_raw(ptr.add(i), len - i, alloc)
+            }
+            Retain::Rhs => {
+                let replacement = from_raw(ptr.add(i), len - i, alloc);
+                let alloc = Box::into_raw_with_allocator(mem::replace(boxed, replacement)).1;
+                from_raw(ptr, i, alloc)
+            }
+        }
+    }
+}
+
+#[inline(always)]
+unsafe fn boxed_str_split_off_at<A>(boxed: &mut Box<str, A>, retain: Retain, i: usize) -> Box<str, A>
+where
+    A: BumpAllocatorOrUnmanaged + Clone,
+{
+    unsafe fn from_raw<A: Allocator>(ptr: *mut u8, len: usize, alloc: A) -> Box<str, A> {
+        let slice: *mut [u8] = ptr::slice_from_raw_parts_mut(ptr, len);
+        let str: *mut str = slice as *mut str;
+        unsafe { Box::from_raw_in(str, alloc) }
+    }
+
+    let len = <str>::len(boxed);
+    let raw = ptr_from_utf8(ptr::slice_from_raw_parts_mut(ptr::dangling_mut(), 0));
+    let replacement = unsafe { Box::<str, A>::from_raw_in(raw, Box::allocator(boxed).clone()) };
+    let (ptr, alloc) = Box::into_raw_with_allocator(mem::replace(boxed, replacement));
+    let ptr = ptr.cast::<u8>();
+
+    unsafe {
+        match retain {
+            Retain::Lhs => {
+                let replacement = from_raw(ptr, i, alloc);
+                let alloc = Box::into_raw_with_allocator(mem::replace(boxed, replacement)).1;
+                from_raw(ptr.add(i), len - i, alloc)
+            }
+            Retain::Rhs => {
+                let replacement = from_raw(ptr.add(i), len - i, alloc);
+                let alloc = Box::into_raw_with_allocator(mem::replace(boxed, replacement)).1;
+                from_raw(ptr, i, alloc)
+            }
         }
     }
 }
