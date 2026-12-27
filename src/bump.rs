@@ -1982,18 +1982,20 @@ unsafe impl<const C: BumpConfig, A: Allocator> RawBumpAllocator for Bump<'_, C, 
                 let new_pos = up_align_usize_unchecked(end, config!(min_align));
 
                 chunk.set_pos_addr(new_pos);
-                Some(old_ptr.cast())
+                let new_ptr = chunk.as_ptr().cast().with_addr(old_ptr.addr());
+
+                Some(new_ptr)
             } else {
                 let old_addr = old_ptr.addr();
                 let old_addr_old_end = NonZeroUsize::new_unchecked(old_addr.get() + old_size);
 
                 let new_addr = bump_down(old_addr_old_end, new_size, T::ALIGN.max(config!(min_align)));
                 let new_addr = NonZeroUsize::new_unchecked(new_addr);
-                let new_ptr = old_ptr.with_addr(new_addr);
+                let new_ptr = chunk.as_ptr().cast().with_addr(new_addr);
 
                 old_ptr.copy_to(new_ptr, new_size);
-
                 chunk.set_pos(new_ptr);
+
                 Some(new_ptr.cast())
             }
         }
