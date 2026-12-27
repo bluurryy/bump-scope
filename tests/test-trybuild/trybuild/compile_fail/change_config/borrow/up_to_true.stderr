@@ -6,6 +6,9 @@ error[E0080]: evaluation panicked: can't change bump direction
   |
  ::: $WORKSPACE/src/util.rs
   |
+  | pub(crate) const fn const_assert_matches_upwards<const C: BumpConfig, const NEW_C: BumpConfig>() {
+  |     const {
+...
   |         assert!(old == new, "can't change bump direction");
   |         -------------------------------------------------- in this macro invocation
 
