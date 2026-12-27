@@ -140,15 +140,15 @@ impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
 
     /// Calls [`reset`](Bump::reset) on all `Bump`s.
     pub fn reset(&mut self) {
-        for bump in self.iter_mut() {
-            bump.reset();
+        for bump in &mut self.storage {
+            bump.0.reset();
         }
     }
 
     /// Calls [`reset_to_start`](Bump::reset_to_start) on all `Bump`s.
     pub fn reset_to_start(&mut self) {
-        for bump in self.iter_mut() {
-            bump.reset_to_start();
+        for bump in &mut self.storage {
+            bump.0.reset_to_start();
         }
     }
 
@@ -163,6 +163,7 @@ impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
     }
 
     /// Returns an iterator over the `Bump`s.
+    #[deprecated(note = "can cause UB when a `Bump` is swapped out", since = "3.0.5")]
     pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Bump<'static, C, A>> {
         self.storage.iter_mut().map(|b| &mut b.0)
     }

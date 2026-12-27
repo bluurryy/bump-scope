@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix pointer provenance violation in `Allocator::grow*` methods
 - Fix pointer provenance violation in `extra::*_split_off` functions
 
+### Deprecated
+
+- Deprecate `PerThreadBump::iter_mut` due to potential UB when a `Bump` is swapped out
+
 ## [3.0.4] - 2026-12-23
 
 ### Added
