@@ -2,7 +2,6 @@ use std::{
     alloc::{AllocError, Global},
     mem::ManuallyDrop,
     panic::{RefUnwindSafe, catch_unwind},
-    ptr::NonNull,
 };
 
 use bump_scope::{Bump, extra};

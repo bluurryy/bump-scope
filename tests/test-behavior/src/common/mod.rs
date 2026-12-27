@@ -33,6 +33,7 @@ macro_rules! up_and_down_imports {
             alloc::{Allocator, Layout},
             cell::Cell,
             mem::forget,
+            ptr::NonNull,
         };
 
         #[allow(unused_imports)]

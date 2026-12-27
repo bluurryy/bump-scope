@@ -306,4 +306,22 @@ up_and_down! {
             assert_ne!(old_ptr.addr(), new_ptr.addr());
         }
     }
+
+    #[test]
+    fn grow_must_update_provenance() {
+        let bump = Bump::<C>::new();
+
+        unsafe {
+            // The `Box` gives the pointer only a provenance of the two bytes,
+            // so growing must return a new pointer provenance.
+            let slice = bump.alloc_slice_copy(&[1u8, 2]).into_raw();
+            let old_ptr = NonNull::new_unchecked(slice).cast::<u8>();
+
+            let new_ptr = bump
+                .grow(old_ptr, Layout::new::<[u8; 2]>(), Layout::new::<[u8; 3]>())
+                .unwrap();
+
+            new_ptr.cast::<u8>().add(2).write(3);
+        }
+    }
 }

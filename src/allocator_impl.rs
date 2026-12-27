@@ -117,7 +117,10 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
 
                     chunk.set_pos_addr(new_pos);
 
-                    Ok(NonNull::slice_from_raw_parts(old_ptr, new_layout.size()))
+                    // We mustn't return the `old_ptr` because its provenance may not cover the grown region.
+                    let new_ptr = chunk.as_ptr().cast::<u8>().with_addr(old_addr);
+
+                    Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
                 } else {
                     // The current chunk doesn't have enough space to allocate this layout. We need to allocate in another chunk.
                     let new_ptr = bump.alloc_in_another_chunk::<AllocError>(new_layout)?;

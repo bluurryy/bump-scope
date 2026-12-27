@@ -1,10 +1,7 @@
 //! Some sanity checks for chunk size calculation.
 //! Chunk size also has a fuzz target called `chunk_size`.
 
-use std::{
-    alloc::{AllocError, Global},
-    ptr::NonNull,
-};
+use std::alloc::{AllocError, Global};
 
 use crate::common::up_and_down;
 
