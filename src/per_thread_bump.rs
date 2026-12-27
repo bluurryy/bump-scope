@@ -163,7 +163,7 @@ impl<const C: BumpConfig, A: Allocator + Send + Sync> PerThreadBump<C, A> {
     }
 
     /// Returns an iterator over the `Bump`s.
-    #[deprecated(note = "can cause UB when a `Bump` is swapped out", since = "3.0.5")]
+    #[deprecated(note = "can cause UB when a `Bump` is swapped out", since = "3.1.0")]
     pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Bump<'static, C, A>> {
         self.storage.iter_mut().map(|b| &mut b.0)
     }
