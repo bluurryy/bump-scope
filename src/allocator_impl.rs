@@ -150,7 +150,7 @@ pub(crate) unsafe fn grow<const C: BumpConfig, A: Allocator>(
                     // There is enough space in the current chunk! We will reuse the allocated space.
 
                     let new_addr = NonZeroUsize::new_unchecked(new_addr);
-                    let new_ptr = old_ptr.with_addr(new_addr);
+                    let new_ptr = chunk.as_ptr().cast::<u8>().with_addr(new_addr);
 
                     old_ptr.copy_to(new_ptr, old_layout.size());
 
@@ -257,24 +257,30 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
             let new_pos = up_align_usize_unchecked(end, config!(min_align));
 
             // `is_last` returned true, which guarantees a non-dummy
-            bump.chunk.get().as_allocated_unchecked().set_pos_addr(new_pos);
+            let chunk = bump.chunk.get().as_allocated_unchecked();
 
-            Ok(NonNull::slice_from_raw_parts(old_ptr, new_layout.size()))
+            chunk.set_pos_addr(new_pos);
+
+            // We mustn't return the `old_ptr` because its provenance may not cover the grown region.
+            let new_ptr = chunk.as_ptr().cast::<u8>().with_addr(old_ptr.addr());
+
+            Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
         } else {
             let old_addr = old_ptr.addr();
             let old_end_addr = NonZeroUsize::new_unchecked(old_addr.get() + old_layout.size());
+
+            // `is_last` returned true, which guarantees a non-dummy
+            let chunk = bump.chunk.get().as_allocated_unchecked();
 
             // The resulting `new_addr` will always be between `old_addr` and `old_end_addr` because:
             // - `new_layout`'s size must be less than `old_layout`'s size per `shrink`'s safety invariant
             // - downwards aligning can't create an address lower than `old_addr` since we checked in `align_fits` that `old_addr` is aligned to `new_layout`
             let new_addr = bump_down(old_end_addr, new_layout.size(), new_layout.align().max(config!(min_align)));
             let new_addr = NonZeroUsize::new_unchecked(new_addr);
-            let new_ptr = old_ptr.with_addr(new_addr);
+            let new_ptr = chunk.as_ptr().cast::<u8>().with_addr(new_addr);
 
             old_ptr.copy_to(new_ptr, new_layout.size());
-
-            // `is_last` returned true, which guarantees a non-dummy
-            bump.chunk.get().as_allocated_unchecked().set_pos(new_ptr);
+            chunk.set_pos(new_ptr);
 
             Ok(NonNull::slice_from_raw_parts(new_ptr, new_layout.size()))
         }
