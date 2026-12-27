@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Optimize `Bump` struct size to need one less pointer size.
+- Optimize `Bump` struct size to be smaller by one pointer size
 
 ### Fixed
 
