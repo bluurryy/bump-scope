@@ -1,6 +1,5 @@
 use core::{
     alloc::{AllocError, Allocator, Layout},
-    cell::Cell,
     num::NonZeroUsize,
     ptr::NonNull,
 };
@@ -16,11 +15,10 @@ use crate::{
 
 #[repr(C, align(16))]
 struct Header<const C: BumpConfig> {
-    pos: Cell<NonNull<u8>>,
-    end: NonNull<u8>,
-
+    pos: NonNull<u8>,
+    end: NonNull<u8>, // is never modified
     prev: Option<AllocatedChunk<C>>,
-    next: Cell<Option<AllocatedChunk<C>>>,
+    next: Option<AllocatedChunk<C>>,
 }
 
 #[repr(transparent)]
@@ -39,27 +37,37 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
 
     #[inline(always)]
     pub(crate) fn pos(self) -> NonNull<u8> {
-        unsafe { self.header.as_ref() }.pos.get()
-    }
-
-    #[inline(always)]
-    pub(crate) fn end(self) -> NonNull<u8> {
-        unsafe { self.header.as_ref() }.end
-    }
-
-    #[inline(always)]
-    pub(crate) fn prev(self) -> Option<Self> {
-        unsafe { self.header.as_ref() }.prev
-    }
-
-    #[inline(always)]
-    pub(crate) fn next(self) -> Option<Self> {
-        unsafe { self.header.as_ref() }.next.get()
+        unsafe { (&raw const (*self.header.as_ptr()).pos).read() }
     }
 
     #[inline(always)]
     pub(crate) fn set_pos(self, pos: NonNull<u8>) {
-        unsafe { self.header.as_ref() }.pos.set(pos);
+        unsafe { (&raw mut (*self.header.as_ptr()).pos).write(pos) }
+    }
+
+    #[inline(always)]
+    pub(crate) fn end(self) -> NonNull<u8> {
+        unsafe { (&raw const (*self.header.as_ptr()).end).read() }
+    }
+
+    #[inline(always)]
+    pub(crate) fn prev(self) -> Option<Self> {
+        unsafe { (&raw const (*self.header.as_ptr()).prev).read() }
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_prev_none(self) {
+        unsafe { (&raw mut (*self.header.as_ptr()).prev).write(None) }
+    }
+
+    #[inline(always)]
+    pub(crate) fn next(self) -> Option<Self> {
+        unsafe { (&raw const (*self.header.as_ptr()).next).read() }
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_next(self, next: Option<Self>) {
+        unsafe { (&raw mut (*self.header.as_ptr()).next).write(next) }
     }
 
     #[inline(always)]
@@ -91,16 +99,6 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
         let start = self.content_start().addr().get();
         let end = self.content_end().addr().get();
         addr >= start && addr <= end
-    }
-
-    #[inline(always)]
-    pub(crate) fn mut_clear_prev(mut self) {
-        unsafe { self.header.as_mut() }.prev = None;
-    }
-
-    #[inline(always)]
-    pub(crate) fn set_next(self, next: Option<Self>) {
-        unsafe { self.header.as_ref() }.next.set(next);
     }
 
     #[inline(always)]
@@ -261,10 +259,10 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
             }
 
             header.write(Header {
-                pos: Cell::new(pos),
+                pos,
                 end,
                 prev,
-                next: Cell::new(None),
+                next: None,
             });
 
             Self { header }

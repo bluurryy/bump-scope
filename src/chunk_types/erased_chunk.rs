@@ -1,4 +1,4 @@
-use core::{cell::Cell, fmt, mem::transmute, ptr::NonNull};
+use core::{fmt, mem::transmute, ptr::NonNull};
 
 use crate::{
     chunk_types::{Chunk, DummyChunk, dummy_chunk::is_dummy_chunk},
@@ -7,7 +7,7 @@ use crate::{
 
 #[repr(C, align(16))]
 struct Header {
-    pos: Cell<NonNull<u8>>,
+    pos: NonNull<u8>,
     end: NonNull<u8>,
 }
 
@@ -25,11 +25,6 @@ impl ErasedChunk {
     #[inline(always)]
     pub(crate) fn as_ptr(self) -> NonNull<()> {
         self.header.cast()
-    }
-
-    #[expect(unused)]
-    pub(crate) fn end(self) -> NonNull<u8> {
-        unsafe { self.header.as_ref() }.end
     }
 
     #[inline(always)]

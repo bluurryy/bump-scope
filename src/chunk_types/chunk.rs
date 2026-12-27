@@ -1,4 +1,4 @@
-use core::{alloc::Layout, cell::Cell, mem::transmute, ptr::NonNull};
+use core::{alloc::Layout, mem::transmute, ptr::NonNull};
 
 use crate::{
     bumping::{BumpProps, BumpUp, bump_down, bump_up},
@@ -9,7 +9,7 @@ use crate::{
 
 #[repr(C, align(16))]
 struct Header {
-    pos: Cell<NonNull<u8>>,
+    pos: NonNull<u8>,
     end: NonNull<u8>,
 }
 
@@ -30,7 +30,12 @@ impl<const C: BumpConfig> Chunk<C> {
 
     #[inline(always)]
     pub(crate) fn pos(self) -> NonNull<u8> {
-        unsafe { self.header.as_ref() }.pos.get()
+        unsafe { (&raw const (*self.header.as_ptr()).pos).read() }
+    }
+
+    #[inline(always)]
+    pub(crate) fn end(self) -> NonNull<u8> {
+        unsafe { (&raw const (*self.header.as_ptr()).end).read() }
     }
 
     #[inline(always)]
@@ -135,7 +140,7 @@ impl<const C: BumpConfig> Chunk<C> {
         L: LayoutProps,
     {
         let pos = self.pos().addr().get();
-        let end = unsafe { self.header.as_ref() }.end.addr().get();
+        let end = self.end().addr().get();
 
         let start = if config!(upwards) { pos } else { end };
         let end = if config!(upwards) { end } else { pos };

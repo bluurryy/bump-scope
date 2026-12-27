@@ -1556,7 +1556,7 @@ impl<const C: BumpConfig, A: Allocator> Bump<'_, C, A> {
                     chunk = next;
                 }
 
-                chunk.mut_clear_prev();
+                chunk.set_prev_none();
                 chunk.reset();
                 self.chunk.set(Chunk::from_allocated(chunk));
             }
