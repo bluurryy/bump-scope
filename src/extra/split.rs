@@ -243,11 +243,12 @@ where
         return unsafe { boxed_str_split_off_at(boxed, Retain::Rhs, end) };
     }
 
+    assert_char_boundary(boxed, start);
+
     if start == end {
         return box_empty_str_in(Box::allocator(boxed).clone());
     }
 
-    assert_char_boundary(boxed, start);
     assert_char_boundary(boxed, end);
 
     let head_len = start;

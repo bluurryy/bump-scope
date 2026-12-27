@@ -244,6 +244,15 @@ fn test_boxed_str_split_off_panic_middle_end() {
 }
 
 #[test]
+#[should_panic = "index is not on a char boundary"]
+fn test_boxed_str_split_off_panic_middle_same() {
+    let bump: Bump = Bump::new();
+    let mut string = bump.alloc_str("❤️❤️❤️").into_boxu();
+    let len = string.len();
+    boxed_str_split_off(&mut string, (len / 3) * 2 + 1..(len / 3) * 2 + 1);
+}
+
+#[test]
 fn test_vec_compare_to_std() {
     let bump: Bump = Bump::new();
 
