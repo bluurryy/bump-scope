@@ -1,6 +1,6 @@
 use core::{
     alloc::Allocator,
-    mem::{MaybeUninit, forget},
+    mem::{ManuallyDrop, MaybeUninit, forget},
     ptr,
 };
 
@@ -8,51 +8,62 @@ use alloc::boxed::Box;
 
 use crate::{destructure::destructure, util::SizedTypeProperties};
 
-/// Allows for initializing a `BoxU<[MaybeUninit<T>]>` by pushing values.
+/// Allows for initializing a `Box<[MaybeUninit<T>], A>` by pushing values.
 /// On drop, this will drop the values that have been pushed so far.
 pub(crate) struct BoxedSliceInitializer<T, A: Allocator> {
     pos: *mut T,
     end: *mut T, // if T is a ZST this is ptr + len
 
-    boxed: Box<[MaybeUninit<T>], A>,
+    slice: *mut [MaybeUninit<T>],
+    allocator: ManuallyDrop<A>,
 }
 
 impl<T, A: Allocator> Drop for BoxedSliceInitializer<T, A> {
     fn drop(&mut self) {
+        // Drop the elements that have been initialized so far.
         unsafe {
             let to_drop_len = self.init_len();
             let to_drop = ptr::slice_from_raw_parts_mut(self.start_mut(), to_drop_len);
             to_drop.drop_in_place();
         }
+
+        // Deallocate the slice via reconstructing the `Box`.
+        //
+        // SAFETY: the given arguments come from a `into_raw_with_allocator` call
+        unsafe { drop(Box::from_raw_in(self.slice, ManuallyDrop::take(&mut self.allocator))) };
     }
 }
 
 impl<T, A: Allocator> BoxedSliceInitializer<T, A> {
     #[inline(always)]
-    pub(crate) fn new(mut boxed: Box<[MaybeUninit<T>], A>) -> Self {
-        let len = boxed.len();
-        let pos = boxed.as_mut_ptr().cast::<T>();
+    pub(crate) fn new(boxed: Box<[MaybeUninit<T>], A>) -> Self {
+        let (slice, allocator) = Box::into_raw_with_allocator(boxed);
 
-        if T::IS_ZST {
-            let end = pos.wrapping_byte_add(len);
-            return Self { pos, end, boxed };
-        }
+        let len = slice.len();
+        let pos = slice.cast::<T>();
+
+        let end = if T::IS_ZST {
+            pos.wrapping_byte_add(len)
+        } else {
+            unsafe { pos.add(len) }
+        };
 
         Self {
             pos,
-            end: unsafe { pos.add(len) },
-            boxed,
+            end,
+            slice,
+            allocator: ManuallyDrop::new(allocator),
         }
     }
 
     #[inline(always)]
     fn start(&self) -> *const T {
-        self.boxed.as_ptr().cast()
+        self.slice.cast()
     }
 
     #[inline(always)]
     fn start_mut(&mut self) -> *mut T {
-        self.boxed.as_mut_ptr().cast()
+        self.slice.cast()
     }
 
     #[inline(always)]
@@ -112,10 +123,19 @@ impl<T, A: Allocator> BoxedSliceInitializer<T, A> {
         unsafe { self.into_init_unchecked() }
     }
 
+    /// # Safety
+    ///
+    /// `self.is_full()` must be `true`
     #[inline(always)]
     pub(crate) unsafe fn into_init_unchecked(self) -> Box<[T], A> {
         debug_assert!(self.is_full());
-        destructure!(let Self { boxed } = self);
-        unsafe { Box::<[MaybeUninit<T>], A>::assume_init(boxed) }
+        destructure!(let Self { slice, allocator } = self);
+        let allocator = ManuallyDrop::into_inner(allocator);
+
+        // SAFETY: the given arguments come from a `into_raw_with_allocator` call
+        let uninit = unsafe { Box::from_raw_in(slice, allocator) };
+
+        // SAFETY: per the safety conditions we initialized all elements
+        unsafe { Box::<[MaybeUninit<T>], A>::assume_init(uninit) }
     }
 }

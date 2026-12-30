@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix to not align bump pointer when dropping child scope
+- Fix `extra::boxed_slice_init_{clone, fill, fill_with}` violating stacked borrows when `A` is `Global`
 
 ## [3.1.0] - 2026-12-27
 

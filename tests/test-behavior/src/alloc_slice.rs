@@ -6,6 +6,18 @@ up_and_down! {
     const C: BumpConfig = DEFAULT_C;
 
     #[test]
+    fn simple() {
+        let bump: Bump<C> = Bump::new();
+
+        bump.alloc_slice_copy(&[0u8; 10]).into_boxu();
+        bump.alloc_slice_clone(&[0u8; 10]).into_boxu();
+        bump.alloc_slice_fill(10, 0u8).into_boxu();
+        bump.alloc_slice_fill_with(10, || 0u8).into_boxu();
+
+        assert_eq!(bump.allocated(), 40);
+    }
+
+    #[test]
     fn zst() {
         const ZST_U8: [u8; 0] = [0u8; 0];
         const ZST: [u64; 0] = [0u64; 0];
@@ -75,4 +87,15 @@ up_and_down! {
         bump.alloc_slice_copy(&[Token; 2]).leak();
         assert_eq!(CLONES.get(), 0);
     }
+}
+
+/// Test the initialization functions with the global allocator, since its magic-ness has
+/// implications on stacked-borrows.
+#[test]
+fn test_on_global() {
+    let _ = bump_scope::extra::boxed_slice_init_move(Box::<[u8]>::new_uninit_slice(3), [1, 2, 3]);
+    let _ = bump_scope::extra::boxed_slice_init_copy(Box::<[u8]>::new_uninit_slice(3), &[1, 2, 3]);
+    let _ = bump_scope::extra::boxed_slice_init_clone(Box::<[u8]>::new_uninit_slice(3), &[1, 2, 3]);
+    let _ = bump_scope::extra::boxed_slice_init_fill(Box::<[u8]>::new_uninit_slice(3), 0);
+    let _ = bump_scope::extra::boxed_slice_init_fill_with(Box::<[u8]>::new_uninit_slice(3), || 0);
 }

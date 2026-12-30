@@ -41,36 +41,52 @@ zst_or_not! {
 }
 
 fn init_clone<T: Testable>() {
+    let bump: Bump = Bump::new();
+
     expected_drops(3).panic_on_clone(3).run(|| {
         let original = ManuallyDrop::new(T::array::<5>());
-        let bump: Bump = Bump::new();
-        let uninit = bump.alloc_uninit_slice::<T>(5).into_boxu();
+        let uninit = bump.alloc_uninit_slice::<T>(5).into_box();
         let _init = extra::boxed_slice_init_clone(uninit, &*original);
     });
+
+    // on panic, the slice is deallocated
+    assert_eq!(bump.allocated(), 0);
 }
 
 fn init_fill<T: Testable>() {
+    let bump: Bump = Bump::new();
+
     expected_drops(4).panic_on_clone(3).run(|| {
-        let bump: Bump = Bump::new();
-        let uninit = bump.alloc_uninit_slice::<T>(5).into_boxu();
+        let uninit = bump.alloc_uninit_slice::<T>(5).into_box();
         let _init = extra::boxed_slice_init_fill(uninit, T::default());
     });
+
+    // on panic, the slice is deallocated
+    assert_eq!(bump.allocated(), 0);
 }
 
 fn init_fill_with<T: Testable>() {
+    let bump: Bump = Bump::new();
+
     expected_drops(3).panic_on_clone(3).run(|| {
         let original = ManuallyDrop::new(T::default());
-        let bump: Bump = Bump::new();
-        let uninit = bump.alloc_uninit_slice::<T>(5).into_boxu();
+        let uninit = bump.alloc_uninit_slice::<T>(5).into_box();
         let _init = extra::boxed_slice_init_fill_with(uninit, || (*original).clone());
     });
+
+    // on panic, the slice is deallocated
+    assert_eq!(bump.allocated(), 0);
 }
 
 fn vec_repeat_in<T: Testable>() {
+    let bump: Bump = Bump::new();
+
     expected_drops(4).panic_on_clone(3).run(|| {
-        let bump: Bump = Bump::new();
         let _vec = extra::vec![in &bump; T::default(); 5];
     });
+
+    // on panic, the slice is deallocated
+    assert_eq!(bump.allocated(), 0);
 }
 
 up_and_down! {
