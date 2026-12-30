@@ -202,10 +202,10 @@ impl<const C: BumpConfig> AllocatedChunk<C> {
 
         let required_size = chunk_layout.to_hint::<C>().ok_or_else(E::capacity_overflow)?;
 
-        let grown_size = match prev.size().get().checked_mul(2) {
-            Some(size) => ChunkSize(size),
-            None => return Err(E::capacity_overflow()),
-        };
+        // The previous chunk's size is that of a valid allocation.
+        // Due to `Layout`'s rules that means <= isize::MAX.
+        // Multiplying `isize::MAX as usize` by 2 does not overflow.
+        let grown_size = ChunkSize(prev.size().get() * 2);
 
         let chunk_size = required_size.max(grown_size);
         let chunk_layout = chunk_size.layout::<C>().ok_or_else(E::capacity_overflow)?;
