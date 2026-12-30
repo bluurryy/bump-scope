@@ -148,4 +148,35 @@ up_and_down! {
         std::thread::spawn(inner);
         std::thread::spawn(inner);
     }
+
+    #[test]
+    fn test_min_align_doesnt_affect_parent() {
+        const MIN_ALIGN_8: BumpConfig = BumpConfigBuilder(C).min_align(8).build();
+
+        let bump = Bump::<C>::new();
+
+        // disalign
+        let _b = bump.alloc(0u8).into_ref();
+        assert_eq!(bump.allocated(), 1);
+
+        {
+            // scope with alignment
+            let mut bump = bump.begin_scope().change_config::<MIN_ALIGN_8>();
+
+            // bump pointer got aligned
+            assert_eq!(bump.allocated(), 8);
+
+            // bump pointer stays aligned
+            _ = bump.alloc(0u8).into_ref();
+            assert_eq!(bump.allocated(), 16);
+
+            // after reset too
+            bump.reset();
+            assert_eq!(bump.allocated(), 8);
+        }
+
+        // the drop implementation of the child scope reset
+        // the bump pointer without aligning it
+        assert_eq!(bump.allocated(), 1);
+    }
 }

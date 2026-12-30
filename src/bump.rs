@@ -174,8 +174,20 @@ impl<const C: BumpConfig, A: Allocator> Drop for Bump<'_, C, A> {
         {
             debug_assert!(parent.is_borrowed());
 
-            // SAFETY: we checked above that the checkpoint is not a dummy
-            unsafe { parent.reset_to_non_dummy_checkpoint(checkpoint) };
+            // We don't use `parent.reset_to_non_dummy_checkpoint(checkpoint)` because we
+            // don't want to align  the bump pointer to `min_align` since
+            // the parent scope doesn't need `min_align`. The checkpoint
+            // address is sufficiently aligned for the parent.
+
+            let addr = checkpoint.address;
+            let pos = checkpoint.chunk.as_ptr().with_addr(addr).cast();
+
+            // SAFETY: We checked above that the checkpoint chunk is not a dummy chunk, ergo
+            // an allocated chunk.
+            let chunk = unsafe { AllocatedChunk::<C>::from_ptr(checkpoint.chunk.as_ptr()) };
+
+            chunk.set_pos(pos);
+            parent.chunk.set(Chunk::from_allocated(chunk));
         } else {
             unsafe { self.drop_slow() };
         }
