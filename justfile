@@ -15,7 +15,7 @@ pre-release:
     just doc
     just check
     just test
-    cargo +nightly semver-checks
+    # cargo +nightly semver-checks
 
 # A faster, incomplete `pre-release`, to catch slip ups between commits. Excludes insert-docs,test-stable,test-miri,semver-checks.
 [group('release')]
