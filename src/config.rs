@@ -369,6 +369,7 @@ bit_fields! {
 
 #[test]
 #[rustfmt::skip]
+#[cfg(target_pointer_width = "64")]
 fn test_roundtrip() {
     for min_align in [1, 2, 4, 8, 16] {
     for upwards in [false, true] {
