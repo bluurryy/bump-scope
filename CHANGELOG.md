@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix unsound `BumpAllocatorScope*<'a>` trait impls, potentially leading to use-after-free when `extra::*_replace_allocator` or `extra::*_leak` is called with a `&mut Bump`; Removes implementations for `&mut Bump` and blanket `&mut B` implementations
 - Remove unsound `PerThreadBump::iter_mut`; it allowed users to replace internal root `Bump`s with non-root `Bump`s, leading to data races on drop.
 - Amend safety conditions of `Bump::reset_to` to disallow *borrowed* `Bump`s
+- Don't call `allocate` for `extra::vec![try in $bump; $(elems),*]` with a zero-sized layout
 
 ## [3.1.0] - 2026-12-27
 

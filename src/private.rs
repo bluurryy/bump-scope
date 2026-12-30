@@ -1,5 +1,8 @@
 #[cfg(feature = "alloc")]
-use core::alloc::{AllocError, Allocator, Layout};
+use core::{
+    alloc::{AllocError, Allocator, Layout},
+    ptr,
+};
 
 #[cfg(feature = "alloc")]
 use alloc::{boxed::Box, vec::Vec};
@@ -18,8 +21,13 @@ where
     A: Allocator,
 {
     let layout = Layout::new::<T>();
-    let slice = alloc.allocate(layout)?;
-    let ptr = slice.as_ptr().cast::<T>();
+
+    let ptr: *mut T = if layout.size() == 0 {
+        ptr::dangling_mut()
+    } else {
+        let slice = alloc.allocate(layout)?;
+        slice.as_ptr().cast::<T>()
+    };
 
     unsafe {
         ptr.write(value);

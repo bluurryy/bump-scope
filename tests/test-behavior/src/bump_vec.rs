@@ -381,4 +381,23 @@ up_and_down! {
             test(&bump);
         }
     }
+
+    #[test]
+    fn test_macro_doesnt_allocate_for_zst() {
+        let bump = Bump::<C>::new();
+
+        // empty
+        let _: Vec<i32, _> = extra::vec![in &bump];
+        let _: Vec<i32, _> = extra::vec![try in &bump].unwrap();
+        let _: Vec<i32, _> = extra::vec![in &bump; 123; 0];
+        let _: Vec<i32, _> = extra::vec![try in &bump; 123; 0].unwrap();
+
+        // zsts
+        _ = extra::vec![in &bump; (); 3];
+        _ = extra::vec![in &bump; (), (), ()];
+        _ = extra::vec![try in &bump; (); 3].unwrap();
+        _ = extra::vec![try in &bump; (), (), ()].unwrap();
+
+        assert_eq!(bump.chunks().count(), 0);
+    }
 }
