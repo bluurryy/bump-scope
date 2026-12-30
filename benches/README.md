@@ -13,7 +13,7 @@ The benchmarks results in the tables below are shown in the format "instructions
 These are the results of a benchmark run with <!-- version start -->`rustc 1.100.1 (20ddd0171 2026-11-25)` on `x86_64-unknown-linux-musl` using `LLVM version 23.1.5`<!-- version end -->.
 
 We compare the following bump allocator crates:
-- **bump-scope** <!-- bump-scope-version start -->3.0.2<!-- bump-scope-version end -->
+- **bump-scope** <!-- bump-scope-version start -->3.1.0<!-- bump-scope-version end -->
 - **bumpalo** <!-- bumpalo-version start -->3.20.4<!-- bumpalo-version end -->
 - **blink-alloc** <!-- blink-alloc-version start -->0.4.0<!-- blink-alloc-version end -->
 
@@ -86,9 +86,9 @@ The following cases benchmark the `Allocator` trait implementations.
 | grow_same_align           | 19 \| 2         | 18 \| 2           | 24 \| 2  | 18 \| 4     |
 | grow_smaller_align        | 19 \| 2         | 18 \| 2           | 24 \| 2  | 18 \| 4     |
 | grow_larger_align         | 19 \| 2         | 18 \| 2           | 16 \| 2  | 18 \| 3     |
-| shrink_same_align [^2]    | 11 \| 2         | 13 \| 2           | 12 \| 1  | 5 \| 1      |
-| shrink_smaller_align [^2] | 11 \| 2         | 13 \| 2           | 12 \| 1  | 5 \| 1      |
-| shrink_larger_align [^2]  | 11 \| 2         | 13 \| 2           | 5 \| 1   | 18 \| 3     |
+| shrink_same_align [^2]    | 11 \| 2         | 11 \| 2           | 12 \| 1  | 5 \| 1      |
+| shrink_smaller_align [^2] | 11 \| 2         | 11 \| 2           | 12 \| 1  | 5 \| 1      |
+| shrink_larger_align [^2]  | 11 \| 2         | 11 \| 2           | 5 \| 1   | 18 \| 3     |
 | deallocate                | 6 \| 1          | 6 \| 1            | 7 \| 1   | 6 \| 2      |
 | deallocate_non_last       | 5 \| 1          | 4 \| 1            | 5 \| 1   | 6 \| 2      |
 
@@ -103,12 +103,12 @@ If the layout is not statically known then the compiler can not do as many optim
 | name                                | bump-scope (up) | bump-scope (down) | bumpalo   | blink-alloc |
 |-------------------------------------|-----------------|-------------------|-----------|-------------|
 | black_box_allocate                  | 15 \| 1         | 12 \| 1           | 29 \| 5   | 19 \| 3     |
-| black_box_grow_same_align           | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
-| black_box_grow_smaller_align        | 25 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
-| black_box_grow_larger_align         | 25 \| 2         | 58 \| 10          | 66 \| 13  | 60 \| 11    |
-| black_box_shrink_same_align [^2]    | 13 \| 2         | 56 \| 10          | 52 \| 10  | 23 \| 3     |
-| black_box_shrink_smaller_align [^2] | 13 \| 2         | 50 \| 8           | 46 \| 8   | 23 \| 3     |
-| black_box_shrink_larger_align [^2]  | 13 \| 2         | 56 \| 10          | 15 \| 2   | 60 \| 11    |
+| black_box_grow_same_align           | 30 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
+| black_box_grow_smaller_align        | 30 \| 2         | 58 \| 10          | 84 \| 15  | 31 \| 6     |
+| black_box_grow_larger_align         | 30 \| 2         | 58 \| 10          | 70 \| 13  | 60 \| 11    |
+| black_box_shrink_same_align [^2]    | 12 \| 2         | 52 \| 10          | 52 \| 10  | 23 \| 3     |
+| black_box_shrink_smaller_align [^2] | 12 \| 2         | 46 \| 8           | 46 \| 8   | 23 \| 3     |
+| black_box_shrink_larger_align [^2]  | 12 \| 2         | 52 \| 10          | 15 \| 2   | 60 \| 11    |
 | black_box_deallocate                | 6 \| 1          | 6 \| 1            | 7 \| 1    | 6 \| 2      |
 | black_box_deallocate_non_last       | 5 \| 1          | 4 \| 1            | 5 \| 1    | 6 \| 2      |
 
