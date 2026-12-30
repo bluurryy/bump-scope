@@ -1054,55 +1054,7 @@ error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::allocator_impl::deallocate_assume_last::<0, std::alloc::Global>::{constant#0}::{constant#0}` failed inside this call
-  |
- ::: $WORKSPACE/src/allocator_impl.rs
-  |
-  |     if const { !config!(deallocates) } {
-  |                 -------------------- in this macro invocation
-  |
-note: inside `deallocates`
- --> $WORKSPACE/src/config.rs
-  |
-  |                       assert_valid_config(config);
-  |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-...
-  | / bit_fields! {
-  | |     mod fields;
-  | |
-  | |     /// Read configuration parameters.
-... |
-  | | }
-  | |_- in this macro invocation
-note: inside `config::assert_valid_config`
- --> $RUST/core/src/panic.rs
-  |
-  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
-  |
- ::: $WORKSPACE/src/config.rs
-  |
-  |     assert!((config & (1u128 << 127)) != 0, "invalid bump config");
-  |     -------------------------------------------------------------- in this macro invocation
-
-note: erroneous constant encountered
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  |
- ::: $WORKSPACE/src/allocator_impl.rs
-  |
-  |     if const { !config!(deallocates) } {
-  |                 -------------------- in this macro invocation
-  |
-  = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
-
-error[E0080]: evaluation panicked: invalid bump config
- --> $WORKSPACE/src/config.rs
-  |
-  |         const { $crate::config::read::$name(C) }
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::allocator_impl::deallocate_assume_last::<0, std::alloc::Global>::{constant#1}` failed inside this call
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `bump_scope::allocator_impl::force_deallocate_assume_last::<0, std::alloc::Global>::{constant#0}` failed inside this call
   |
  ::: $WORKSPACE/src/allocator_impl.rs
   |
@@ -1134,12 +1086,6 @@ note: inside `config::assert_valid_config`
   |     -------------------------------------------------------------- in this macro invocation
 
 note: erroneous constant encountered
- --> $WORKSPACE/src/allocator_impl.rs
-  |
-  |     if const { !config!(deallocates) } {
-  |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-note: erroneous constant encountered
  --> $WORKSPACE/src/config.rs
   |
   |         const { $crate::config::read::$name(C) }
@@ -1152,11 +1098,11 @@ note: erroneous constant encountered
   |
   = note: this note originates in the macro `config` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-note: the above error was encountered while instantiating `fn bump_scope::allocator_impl::deallocate_assume_last::<0, std::alloc::Global>`
+note: the above error was encountered while instantiating `fn bump_scope::allocator_impl::force_deallocate_assume_last::<0, std::alloc::Global>`
  --> $WORKSPACE/src/allocator_impl.rs
   |
-  |             deallocate_assume_last(bump, ptr, layout);
-  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |             force_deallocate_assume_last(bump, ptr, layout);
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error[E0080]: evaluation panicked: invalid bump config
  --> $WORKSPACE/src/config.rs

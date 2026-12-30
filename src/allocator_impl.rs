@@ -33,21 +33,17 @@ pub(crate) unsafe fn deallocate<const C: BumpConfig, A: Allocator>(bump: &Bump<'
     unsafe {
         // free allocated space if this is the last allocation
         if is_last(bump, ptr, layout) {
-            deallocate_assume_last(bump, ptr, layout);
+            force_deallocate_assume_last(bump, ptr, layout);
         }
     }
 }
 
 #[inline(always)]
-unsafe fn deallocate_assume_last<const C: BumpConfig, A: Allocator>(
+unsafe fn force_deallocate_assume_last<const C: BumpConfig, A: Allocator>(
     bump: &Bump<'_, C, A>,
     ptr: NonNull<u8>,
     layout: Layout,
 ) {
-    if const { !config!(deallocates) } {
-        return;
-    }
-
     unsafe {
         let chunk = bump.chunk.get().as_allocated_unchecked();
 
@@ -214,7 +210,7 @@ pub(crate) unsafe fn shrink<const C: BumpConfig, A: Allocator>(
         unsafe {
             if config!(shrinks) && is_last(bump, old_ptr, old_layout) {
                 let old_pos = bump.chunk.get().pos();
-                deallocate_assume_last(bump, old_ptr, old_layout);
+                force_deallocate_assume_last(bump, old_ptr, old_layout);
 
                 let new_ptr = if let Some(in_chunk) = bump.chunk.get().alloc(CustomLayout(new_layout)) {
                     in_chunk
