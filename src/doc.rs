@@ -203,8 +203,10 @@ macro_rules! doc_reset_to {
         /// - This method invalidates all memory blocks allocated since creation of this checkpoint.
         /// - The provided checkpoint must have been created by this bump allocator.
         /// - The bump allocator must not have been [`reset`] since creation of this checkpoint.
+        /// - <code>self.[is_borrowed]\()</code> must be false now and when the checkpoint was created.
         ///
         /// [`reset`]: crate::Bump::reset
+        /// [is_borrowed]: crate::Bump::is_borrowed
         ///
         /// # Examples
         /// ```
