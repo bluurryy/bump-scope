@@ -2027,7 +2027,4 @@ unsafe impl<const C: BumpConfig, A: Allocator> BumpAllocator for Bump<'_, C, A> 
 }
 
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a Bump<'_, C, A> {}
-unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScope<'a> for &'a mut Bump<'_, C, A> {}
-
 unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for &'a Bump<'_, C, A> {}
-unsafe impl<'a, const C: BumpConfig, A: Allocator> BumpAllocatorScopeOrUnmanaged<'a> for &'a mut Bump<'_, C, A> {}

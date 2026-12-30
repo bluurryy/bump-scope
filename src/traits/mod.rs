@@ -49,6 +49,4 @@ assert_implements! {
 
     &Bump
     &&Bump
-    &mut Bump
-    &mut &mut Bump
 }
