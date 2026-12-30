@@ -15,7 +15,7 @@ macro_rules! destructure {
 
         $(
             #[allow(unused_unsafe)] // we might or might not already be in an unsafe context
-            let $crate::destructure::or!($($field_alias)? $field) = unsafe { ::core::ptr::read(&value.$field) };
+            let $crate::destructure::or!($($field_alias)? $field) = unsafe { ::core::ptr::read(&raw const value.$field) };
         )*
     };
 }
