@@ -1,21 +1,8 @@
 #[cfg(feature = "alloc")]
-use core::{
-    alloc::{AllocError, Allocator, Layout},
-    ptr,
-};
+use core::alloc::{AllocError, Allocator, Layout};
 
 #[cfg(feature = "alloc")]
 use alloc::{boxed::Box, vec::Vec};
-
-#[cfg(feature = "alloc")]
-use crate::{
-    extra::{OwnedSlice, TakeOwnedSlice as _},
-    traits::BumpAllocator,
-};
-
-#[cfg(feature = "alloc")]
-#[cfg(feature = "panic-on-alloc")]
-use crate::error_mode::panic_on_err;
 
 pub extern crate core;
 
@@ -68,50 +55,4 @@ where
     vec.try_reserve_exact(count).map_err(|_| AllocError)?;
     vec.extend(core::iter::repeat_n(value, count));
     Ok(vec)
-}
-
-/// See [`Bump::alloc_slice_move`].
-///
-/// [`Bump::alloc_slice_move`]: crate::Bump::alloc_slice_move
-#[cfg(feature = "alloc")]
-#[cfg(feature = "panic-on-alloc")]
-pub fn vec_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Vec<T, A>
-where
-    A: BumpAllocator,
-{
-    unsafe {
-        let mut owned_slice = slice.into_take_owned_slice();
-        let owned_slice_ref = owned_slice.owned_slice_ref();
-
-        let len = owned_slice_ref.len();
-        let src = owned_slice_ref.as_ptr();
-        let layout = Layout::for_value(owned_slice_ref);
-        let dst = panic_on_err(alloc.raw_alloc::<!>(layout)).as_ptr().cast();
-        ptr::copy_nonoverlapping(src, dst, len);
-
-        owned_slice.take_owned_slice();
-        Vec::from_raw_parts_in(dst, len, len, alloc)
-    }
-}
-
-/// See [`Bump::try_alloc_slice_move`].
-///
-/// [`Bump::try_alloc_slice_move`]: crate::Bump::try_alloc_slice_move
-#[cfg(feature = "alloc")]
-pub fn vec_try_from_owned_slice_in<T, A>(slice: impl OwnedSlice<Item = T>, alloc: A) -> Result<Vec<T, A>, AllocError>
-where
-    A: BumpAllocator,
-{
-    unsafe {
-        let mut owned_slice = slice.into_take_owned_slice();
-        let owned_slice_ref = owned_slice.owned_slice_ref();
-
-        let len = owned_slice_ref.len();
-        let src = owned_slice_ref.as_ptr();
-        let dst = alloc.raw_alloc(Layout::for_value(owned_slice_ref))?.as_ptr().cast();
-        ptr::copy_nonoverlapping(src, dst, len);
-
-        owned_slice.take_owned_slice();
-        Ok(Vec::from_raw_parts_in(dst, len, len, alloc))
-    }
 }
