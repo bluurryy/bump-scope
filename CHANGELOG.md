@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Don't skip deallocating in `shrink` (when called with a layout that doesn't fit) when `deallocates` is disabled
-
 ### Fixed
 
 - Fix to not align bump pointer when dropping child scope
@@ -19,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove unsound `PerThreadBump::iter_mut`; it allowed users to replace internal root `Bump`s with non-root `Bump`s, leading to data races on drop.
 - Amend safety conditions of `Bump::reset_to` to disallow *borrowed* `Bump`s
 - Don't call `allocate` for `extra::vec![try in $bump; $(elems),*]` with a zero-sized layout
+- Don't skip deallocating in `shrink` (when called with a layout that doesn't fit) when `deallocates` is disabled
 
 ## [3.1.0] - 2026-12-27
 
