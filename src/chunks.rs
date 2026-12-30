@@ -277,7 +277,7 @@ impl<'a, const C: BumpConfig> Chunk<'a, C> {
 /// Iterator that iterates over previous chunks by continuously calling [`Chunk::prev`].
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 pub struct ChunkPrevIter<'a, const C: BumpConfig> {
-    #[expect(missing_docs)]
+    /// The next chunk that will be yielded by this iterator.
     pub chunk: Option<Chunk<'a, C>>,
 }
 
@@ -303,7 +303,7 @@ impl<const C: BumpConfig> fmt::Debug for ChunkPrevIter<'_, C> {
 /// Iterator that iterates over next chunks by continuously calling [`Chunk::next`].
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 pub struct ChunkNextIter<'a, const C: BumpConfig> {
-    #[expect(missing_docs)]
+    /// The next chunk that will be yielded by this iterator.
     pub chunk: Option<Chunk<'a, C>>,
 }
 
