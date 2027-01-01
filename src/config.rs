@@ -149,7 +149,10 @@ macro_rules! bit_fields {
                 bits: $bits:literal,
                 encode: |$en_val:ident| $en_expr:expr,
                 decode: |$de_val:ident| $de_expr:expr,
-                $(validate: |$vl_val:ident| $vl_expr:expr,)?
+                $(
+                    validate: |$vl_val:ident| $vl_expr:expr,
+                    validate_message: $vl_msg:literal,
+                )?
             }
         )*
     ) => {
@@ -163,7 +166,10 @@ macro_rules! bit_fields {
                     bits: $bits,
                     encode: |$en_val| $en_expr,
                     decode: |$de_val| $de_expr,
-                    $(validate: |$vl_val| $vl_expr,)?
+                    $(
+                        validate: |$vl_val| $vl_expr,
+                        validate_message: $vl_msg,
+                    )?
                 })*
             );
         }
@@ -224,7 +230,10 @@ macro_rules! bit_fields {
             bits: $bits:literal,
             encode: |$en_val:ident| $en_expr:expr,
             decode: |$de_val:ident| $de_expr:expr,
-            $(validate: |$vl_val:ident| $vl_expr:expr,)?
+            $(
+                validate: |$vl_val:ident| $vl_expr:expr,
+                validate_message: $vl_msg:literal,
+            )?
         }
         $($rest:tt)*
     ) => {
@@ -253,7 +262,7 @@ macro_rules! bit_fields {
             #[warn(clippy::as_conversions)]
             pub(crate) const fn encode(bits: u128, $en_val: $ty) -> u128 {
                 if_exists!($($vl_val)? {
-                    validate($en_val);
+                    assert_valid($en_val);
                 } else {});
 
                 let value_bits = $en_expr;
@@ -266,16 +275,36 @@ macro_rules! bit_fields {
 
                 if_exists!($($vl_val)? {{
                     let result = $de_expr;
-                    validate(result);
+                    assert_valid(result);
                     result
                 }} else {
                     $de_expr
                 })
             }
 
+            #[cfg(kani)]
+            pub(crate) const fn try_decode(bits: u128) -> Option<$ty> {
+                let $de_val = read(bits);
+
+                if_exists!($($vl_val)? {{
+                    let result = $de_expr;
+                    if is_valid(result) {
+                        Some(result)
+                    } else {
+                        None
+                    }
+                }} else {
+                    Some($de_expr)
+                })
+            }
+
             $(
-                const fn validate($vl_val: $ty) {
-                    $vl_expr;
+                pub(crate) const fn is_valid($vl_val: $ty) -> bool {
+                    $vl_expr
+                }
+
+                pub(crate) const fn assert_valid(value: $ty) {
+                    assert!(is_valid(value), concat!(stringify!($name), " ", $vl_msg));
                 }
             )?
         }
@@ -311,10 +340,8 @@ bit_fields! {
         bits: 3,
         encode: |v| u32_as_u128(v.highest_one().expect("due to validation, min_align is not zero")),
         decode: |v| u128_as_usize(1 << v),
-        validate: |v| {
-            assert!(v.is_power_of_two(), "min_align must be a power of two");
-            assert!(v <= 16, "min_align must be <= 16");
-        },
+        validate: |v| v.is_power_of_two() && v <= 16,
+        validate_message: "must be a power of two <= 16",
     }
 
     /// Sets the bump direction.
@@ -361,9 +388,8 @@ bit_fields! {
         bits: 6,
         encode: |v| u32_as_u128(v.highest_one().expect("due to validation, min_chunk_size is not zero")),
         decode: |v| u128_as_usize(1 << v),
-        validate: |v| {
-            assert!(v.is_power_of_two(), "min_chunk_size must be a power of two");
-        },
+        validate: |v| v.is_power_of_two(),
+        validate_message: "must be a power of two",
     }
 }
 
@@ -395,4 +421,53 @@ fn test_roundtrip() {
         assert_eq!(min_chunk_size, read::min_chunk_size(config));
 
     }}}}}
+}
+
+#[cfg(kani)]
+#[kani::proof]
+fn verify_roundtrip() {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    struct BumpConfigStruct {
+        min_align: usize,
+        upwards: bool,
+        deallocates: bool,
+        shrinks: bool,
+        min_chunk_size: usize,
+    }
+
+    impl BumpConfigStruct {
+        fn new(c: BumpConfig) -> Option<Self> {
+            Some(Self {
+                min_align: fields::min_align::try_decode(c)?,
+                upwards: fields::upwards::try_decode(c)?,
+                deallocates: fields::deallocates::try_decode(c)?,
+                shrinks: fields::shrinks::try_decode(c)?,
+                min_chunk_size: fields::min_chunk_size::try_decode(c)?,
+            })
+        }
+
+        fn encode(self) -> BumpConfig {
+            BumpConfigBuilder::new()
+                .min_align(self.min_align)
+                .upwards(self.upwards)
+                .deallocates(self.deallocates)
+                .shrinks(self.shrinks)
+                .min_chunk_size(self.min_chunk_size)
+                .build()
+        }
+    }
+
+    let raw: BumpConfig = kani::any();
+
+    let Some(original) = BumpConfigStruct::new(raw) else {
+        kani::assume(false);
+        unreachable!();
+    };
+
+    let encoded = original.encode();
+    let decoded = BumpConfigStruct::new(encoded).unwrap();
+    let reencoded = decoded.encode();
+
+    assert_eq!(original, decoded);
+    assert_eq!(encoded, reencoded);
 }

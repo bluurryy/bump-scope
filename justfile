@@ -15,7 +15,7 @@ pre-release:
     just doc
     just check
     just test
-    # cargo +nightly semver-checks
+    cargo +nightly semver-checks
 
 # A faster, incomplete `pre-release`, to catch slip ups between commits. Excludes insert-docs,test-stable,test-miri,semver-checks.
 [group('release')]
@@ -117,6 +117,7 @@ test:
     just test-nightly
     just test-nightly --miri
     just test-no-panic
+    just kani
 
 # Runs tests for the stable toolchain.
 [group('test')]
@@ -164,7 +165,7 @@ fuzz seconds:
 # Verify via model checking with kani.
 [group('kani')]
 kani *args:
-    cargo kani -p=model-checking {{ args }}
+    cargo kani -p=bump-scope
 
 # Fuzz the chosen target for `seconds`.
 [group('fuzz')]
